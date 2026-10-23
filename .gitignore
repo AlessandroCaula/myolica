@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.env
+*.gen.ts
+.DS_Store
+config/dashboard.json

@@ -1,0 +1,77 @@
+// Client state, fed by the server's event stream. Each widget subscribes to its own
+// entry only, so an update re-renders exactly one panel.
+
+import { useCallback, useSyncExternalStore } from "react";
+import { EVENTS, type DashboardConfig, type WidgetUpdate } from "../shared/protocol";
+
+export interface WidgetState {
+  data?: unknown;
+  error?: string;
+  updatedAt?: number;
+}
+
+type Listener = () => void;
+
+const widgetStates = new Map<string, WidgetState>();
+const widgetListeners = new Map<string, Set<Listener>>();
+let config: DashboardConfig | undefined;
+let connected = false;
+const globalListeners = new Set<Listener>();
+
+function notifyGlobal() {
+  for (const listener of globalListeners) listener();
+}
+
+function applyUpdate(update: WidgetUpdate) {
+  const previous = widgetStates.get(update.id);
+  widgetStates.set(update.id, {
+    data: "data" in update ? update.data : previous?.data,
+    error: update.error,
+    updatedAt: update.updatedAt,
+  });
+  for (const listener of widgetListeners.get(update.id) ?? []) listener();
+}
+
+export function connect() {
+  const source = new EventSource("/api/events");
+  source.addEventListener("open", () => {
+    connected = true;
+    notifyGlobal();
+  });
+  source.addEventListener("error", () => {
+    // EventSource reconnects by itself; the server re-sends layout + snapshot on reconnect.
+    connected = false;
+    notifyGlobal();
+  });
+  source.addEventListener(EVENTS.layout, (event) => {
+    config = JSON.parse(event.data);
+    notifyGlobal();
+  });
+  source.addEventListener(EVENTS.update, (event) => applyUpdate(JSON.parse(event.data)));
+}
+
+function subscribeGlobal(listener: Listener) {
+  globalListeners.add(listener);
+  return () => globalListeners.delete(listener);
+}
+
+export function useConfig(): DashboardConfig | undefined {
+  return useSyncExternalStore(subscribeGlobal, () => config);
+}
+
+export function useConnected(): boolean {
+  return useSyncExternalStore(subscribeGlobal, () => connected);
+}
+
+export function useWidgetState(id: string): WidgetState | undefined {
+  const subscribe = useCallback(
+    (listener: Listener) => {
+      let set = widgetListeners.get(id);
+      if (!set) widgetListeners.set(id, (set = new Set()));
+      set.add(listener);
+      return () => set.delete(listener);
+    },
+    [id],
+  );
+  return useSyncExternalStore(subscribe, () => widgetStates.get(id));
+}

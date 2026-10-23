@@ -1,0 +1,22 @@
+{
+  "name": "myolica",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "gen": "bun scripts/gen-registry.ts",
+    "dev": "bun run gen && bun --hot src/server/index.ts",
+    "start": "bun run gen && NODE_ENV=production bun src/server/index.ts",
+    "new": "bun scripts/new-widget.ts",
+    "typecheck": "bun run gen && tsc --noEmit",
+    "screenshot": "bun scripts/screenshot.ts"
+  },
+  "dependencies": {
+    "preact": "^11.0.1",
+    "react": "npm:@preact/compat@^18.3.2",
+    "react-dom": "npm:@preact/compat@^18.3.2"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.4",
+    "typescript": "^7.0.2"
+  }
+}

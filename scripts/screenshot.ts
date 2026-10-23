@@ -1,0 +1,97 @@
+// Screenshot the running dashboard and report browser-side cost, via headless Chrome.
+// usage: bun run screenshot [out.png] [--width=1920] [--height=1080] [--url=http://127.0.0.1:7777/]
+//
+// Prints: JS heap, DOM node count, and main-thread time (script + style + layout)
+// spent over 10s of idle — the numbers the performance budget in CLAUDE.md refers to.
+
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const args = process.argv.slice(2);
+const flag = (name: string, fallback: string) =>
+  args.find((a) => a.startsWith(`--${name}=`))?.split("=")[1] ?? fallback;
+const out = args.find((a) => !a.startsWith("--")) ?? join(tmpdir(), "myolica.png");
+const width = Number(flag("width", "1920"));
+const height = Number(flag("height", "1080"));
+const url = flag("url", "http://127.0.0.1:7777/");
+const PORT = 9333;
+
+const CHROME_PATHS: Partial<Record<NodeJS.Platform, string>> = {
+  darwin: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  linux: "google-chrome",
+  win32: "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+};
+
+const chrome = Bun.spawn(
+  [
+    process.env.CHROME_PATH ?? CHROME_PATHS[process.platform] ?? "google-chrome",
+    "--headless=new",
+    `--remote-debugging-port=${PORT}`,
+    `--user-data-dir=${join(tmpdir(), "myolica-chrome-profile")}`,
+    "--hide-scrollbars",
+    "about:blank",
+  ],
+  { stdout: "ignore", stderr: "ignore" },
+);
+
+try {
+  const cdp = await connect();
+  await cdp.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+  await cdp.send("Performance.enable");
+  await cdp.send("Page.navigate", { url });
+  await Bun.sleep(4_000); // let data arrive
+
+  const before = await metrics(cdp);
+  await Bun.sleep(10_000);
+  const after = await metrics(cdp);
+  const busy = ["ScriptDuration", "RecalcStyleDuration", "LayoutDuration"].reduce(
+    (sum, key) => sum + (after[key]! - before[key]!),
+    0,
+  );
+
+  const shot = await cdp.send("Page.captureScreenshot", { format: "png" });
+  await Bun.write(out, Buffer.from(shot.data, "base64"));
+
+  console.log(`screenshot     ${out}`);
+  console.log(`JS heap        ${(after.JSHeapUsedSize! / 2 ** 20).toFixed(1)} MB`);
+  console.log(`DOM nodes      ${after.Nodes}`);
+  console.log(`main thread    ${(busy * 1000).toFixed(1)} ms busy over 10 s idle`);
+} finally {
+  chrome.kill();
+}
+
+async function metrics(cdp: Cdp): Promise<Record<string, number>> {
+  const { metrics } = await cdp.send("Performance.getMetrics");
+  return Object.fromEntries(metrics.map((m: { name: string; value: number }) => [m.name, m.value]));
+}
+
+type Cdp = { send: (method: string, params?: object) => Promise<any> };
+
+async function connect(): Promise<Cdp> {
+  let targets: { type: string; webSocketDebuggerUrl: string }[] = [];
+  for (let i = 0; i < 50 && !targets.length; i++) {
+    try {
+      targets = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json();
+    } catch {
+      await Bun.sleep(200);
+    }
+  }
+  const page = targets.find((t) => t.type === "page");
+  if (!page) throw new Error("could not connect to headless Chrome");
+
+  const ws = new WebSocket(page.webSocketDebuggerUrl);
+  await new Promise((resolve) => ws.addEventListener("open", resolve));
+  let nextId = 0;
+  const pending = new Map<number, (result: any) => void>();
+  ws.addEventListener("message", (event) => {
+    const message = JSON.parse(String(event.data));
+    pending.get(message.id)?.(message.result);
+  });
+  return {
+    send: (method, params = {}) =>
+      new Promise((resolve) => {
+        pending.set(++nextId, resolve);
+        ws.send(JSON.stringify({ id: nextId, method, params }));
+      }),
+  };
+}

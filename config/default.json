@@ -1,0 +1,10 @@
+{
+  "grid": { "columns": 12, "rows": 6, "gap": 10 },
+  "widgets": [
+    { "id": "clock", "type": "clock", "x": 0, "y": 0, "w": 4, "h": 2 },
+    { "id": "weather", "type": "weather", "x": 4, "y": 0, "w": 4, "h": 4 },
+    { "id": "cpu", "type": "cpu", "x": 8, "y": 0, "w": 4, "h": 2, "settings": { "showCores": true } },
+    { "id": "system", "type": "system", "x": 0, "y": 2, "w": 4, "h": 2 },
+    { "id": "memory", "type": "memory", "x": 8, "y": 2, "w": 4, "h": 2 }
+  ]
+}

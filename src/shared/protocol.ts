@@ -1,0 +1,46 @@
+// Types shared by the server and the browser. This is the wire contract:
+// change it deliberately and update both sides together.
+
+export interface GridConfig {
+  /** Number of columns the screen is divided into. */
+  columns: number;
+  /** Number of rows. The grid always fills exactly one screen (no scrolling). */
+  rows: number;
+  /** Gap between panels in px. */
+  gap: number;
+}
+
+export interface WidgetInstance {
+  /** Unique per dashboard. Several instances of the same widget type are allowed. */
+  id: string;
+  /** Widget type = folder name under `widgets/`. */
+  type: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** Overrides the widget's default title. `null` hides the title bar. */
+  title?: string | null;
+  /** Overrides for the widget's declared settings. */
+  settings?: Record<string, unknown>;
+}
+
+export interface DashboardConfig {
+  grid: GridConfig;
+  widgets: WidgetInstance[];
+}
+
+/** One widget instance's latest server result. */
+export interface WidgetUpdate {
+  id: string;
+  /** Present on success. Omitted on error so the client keeps showing the last good data. */
+  data?: unknown;
+  error?: string;
+  updatedAt: number;
+}
+
+/** Server-sent event names. */
+export const EVENTS = {
+  layout: "layout",
+  update: "update",
+} as const;
