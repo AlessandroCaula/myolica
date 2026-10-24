@@ -1,4 +1,4 @@
-// Building blocks for widgets. Styling lives in src/web/styles.css under `.sdk-*`.
+// Building blocks for widgets. Styling lives in src/sdk/styles.css under `.sdk-*`.
 // Keep these dumb and cheap: no internal state, no timers, SVG/CSS only.
 
 import type { ReactNode } from "react";

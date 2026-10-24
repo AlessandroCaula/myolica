@@ -132,14 +132,17 @@ function IntervalField(props: {
   onChange: (value: Duration | undefined) => void;
 }) {
   const fastest = parseDuration(props.minInterval ?? "1s");
-  const choices = INTERVALS.filter((choice) => parseDuration(choice) >= fastest && choice !== props.interval);
+  const sameAsDefault = (value: Duration) => parseDuration(value) === parseDuration(props.interval);
+  const choices = INTERVALS.filter((choice) => parseDuration(choice) >= fastest && !sameAsDefault(choice));
+  // A saved value equal to the default (e.g. "5s", or "60s" for "1m") shows as the default.
+  const value = props.value && !sameAsDefault(props.value) ? props.value : "";
   // Keep a hand-written value from the config file selectable.
-  if (props.value && props.value !== props.interval && !choices.includes(props.value)) choices.push(props.value);
+  if (value && !choices.includes(value)) choices.push(value);
   return (
     <label>
       Update every
       <select
-        value={props.value ?? ""}
+        value={value}
         onChange={(event) => props.onChange((event.currentTarget.value as Duration) || undefined)}
       >
         <option value="">{props.interval} (default)</option>

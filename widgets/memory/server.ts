@@ -48,9 +48,7 @@ function readGeneric(): Memory {
 }
 
 const server = defineServer({
-  interval: "1m",
-  // Each update spawns vm_stat and sysctl on macOS.
-  minInterval: "5s",
+  interval: "5s",
   initialState: () => ({ history: [] as number[] }),
 
   async fetch({ state, signal }: ServerContext<{}, { history: number[] }>) {

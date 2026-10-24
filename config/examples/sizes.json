@@ -3,7 +3,7 @@
   "widgets": [
     {"id":"cpu-1x1","type":"cpu","x":0,"y":0,"w":1,"h":1,"title":"CPU 1×1"},
     {"id":"cpu-2x1","type":"cpu","x":1,"y":0,"w":2,"h":1,"title":"CPU 2×1"},
-    {"id":"cpu-2x2","type":"cpu","x":3,"y":0,"w":2,"h":2,"title":"CPU 2×2","settings":{"showCores":true}},
+    {"id":"cpu-2x2","type":"cpu","x":3,"y":0,"w":2,"h":2,"title":"CPU 2×2"},
     {"id":"memory-1x1","type":"memory","x":0,"y":1,"w":1,"h":1,"title":"Mem 1×1"},
     {"id":"memory-2x1","type":"memory","x":1,"y":1,"w":2,"h":1,"title":"Memory 2×1"},
     {"id":"weather-1x1","type":"weather","x":5,"y":0,"w":1,"h":1,"title":"1×1"},

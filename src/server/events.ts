@@ -40,6 +40,20 @@ export class EventHub {
     if (this.clients.size > 0) this.sendAll(encode(event, data));
   }
 
+  /** Ends every stream (browsers reconnect by themselves) and stops the heartbeat. */
+  close() {
+    for (const client of this.clients) {
+      try {
+        client.close();
+      } catch {
+        // Already closed by the browser.
+      }
+    }
+    this.clients.clear();
+    clearInterval(this.heartbeat);
+    this.heartbeat = undefined;
+  }
+
   private sendAll(chunk: Uint8Array) {
     for (const client of this.clients) {
       try {

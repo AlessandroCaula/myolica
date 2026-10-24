@@ -11,11 +11,16 @@ const knownTypes = new Set(Object.keys(widgets));
 
 let config: DashboardConfig = await loadConfig(knownTypes);
 
+// `bun --hot` re-runs this file on every save, but the previous run's timers, file watcher and open
+// streams would keep running the old code. Stop them; open dashboards reconnect to the new run.
+const hot = globalThis as { stopMyolica?: () => void };
+hot.stopMyolica?.();
+
 const hub = new EventHub((clients) => scheduler.setActive(clients > 0));
 const scheduler = new Scheduler(widgets, (update) => hub.broadcast(EVENTS.update, update));
 scheduler.sync(config);
 
-watchConfig(async () => {
+const stopWatching = watchConfig(async () => {
   try {
     config = await loadConfig(knownTypes);
     scheduler.sync(config);
@@ -25,6 +30,12 @@ watchConfig(async () => {
     console.error(`config not reloaded: ${err instanceof Error ? err.message : err}`);
   }
 });
+
+hot.stopMyolica = () => {
+  stopWatching();
+  scheduler.setActive(false);
+  hub.close();
+};
 
 const server = Bun.serve({
   port: PORT,

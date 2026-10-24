@@ -1,6 +1,5 @@
 import os from "node:os";
 import { defineServer, type DataOf, type ServerContext } from "@myolica/sdk/server";
-import type { CpuSettings } from "./widget";
 
 const HISTORY = 60;
 
@@ -28,16 +27,24 @@ const server = defineServer({
   interval: "5s",
   initialState: (): State => ({ history: [] }),
 
-  fetch({ state, settings }: ServerContext<CpuSettings, State>) {
+  async fetch({ state }: ServerContext<{}, State>) {
+    // Usage is the difference between two readings. On the first run there's no earlier one (and
+    // comparing with zero would give the average since boot), so take one now and measure briefly.
+    if (!state.previous) {
+      state.previous = readTimes();
+      await Bun.sleep(500);
+    }
+    const previous = state.previous;
     const current = readTimes();
-    const previous = state.previous ?? current.map(() => ({ busy: 0, total: 0 }));
     state.previous = current;
 
-    const perCore = current.map((t, i) => {
-      const total = t.total - previous[i]!.total;
-      return total > 0 ? round((t.busy - previous[i]!.busy) / total) : 0;
+    let busy = 0;
+    let total = 0;
+    current.forEach((t, i) => {
+      busy += t.busy - previous[i]!.busy;
+      total += t.total - previous[i]!.total;
     });
-    const usage = round(perCore.reduce((a, b) => a + b, 0) / perCore.length);
+    const usage = total > 0 ? round(busy / total) : 0;
 
     state.history.push(usage);
     if (state.history.length > HISTORY) state.history.shift();
@@ -46,9 +53,8 @@ const server = defineServer({
     return {
       usage,
       history: [...state.history],
-      perCore: settings.showCores ? perCore : undefined,
       load: [load1!, load5!, load15!] as const,
-      cores: perCore.length,
+      cores: current.length,
     };
   },
 });
