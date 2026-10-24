@@ -63,3 +63,18 @@ function isValid(spec: SettingSpec, value: unknown): boolean {
       return typeof value === "string" && spec.options.includes(value);
   }
 }
+
+/**
+ * A list setting: "DR: https://…; https://…; Apple: AAPL" → [{ name: "DR", value: "https://…" }, { value: "https://…" }, …].
+ * Entries are separated by ";", an optional name comes before ": " (URLs and tickers like "EURDKK=X" never contain it).
+ */
+export function parseNamedList(text: string): { name?: string; value: string }[] {
+  return text
+    .split(";")
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => {
+      const at = part.indexOf(": ");
+      return at > 0 ? { name: part.slice(0, at).trim(), value: part.slice(at + 2).trim() } : { value: part };
+    });
+}

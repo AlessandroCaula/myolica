@@ -1,7 +1,7 @@
 // Building blocks for widgets. Styling lives in src/sdk/styles.css under `.sdk-*`.
 // Keep these dumb and cheap: no internal state, no timers, SVG/CSS only.
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 export type Tone = "ok" | "warn" | "crit" | "info" | "muted";
 
@@ -111,4 +111,42 @@ export function KeyValue(props: { items: readonly (readonly [ReactNode, ReactNod
       ))}
     </dl>
   );
+}
+
+export interface ListItem {
+  key: string;
+  title: ReactNode;
+  /** A faint line under the title, e.g. "DR · 12 min". */
+  meta?: ReactNode;
+  /** Opens in a new tab when the title is clicked. Only http(s) links are used. */
+  href?: string;
+}
+
+/**
+ * Rows of title + meta. Titles wrap to at most `lines` lines. With `fill`, the list takes its parent's
+ * height and shows only the rows that fit completely — pass more items than can fit (CSS only, no measuring).
+ */
+export function List(props: { items: readonly ListItem[]; lines?: number; fill?: boolean }) {
+  return (
+    <ul className={props.fill ? "sdk-list sdk-list-fill" : "sdk-list"} style={{ "--lines": props.lines ?? 2 } as CSSProperties}>
+      {props.items.map((item) => (
+        <li key={item.key}>
+          {item.href && /^https?:\/\//.test(item.href) ? (
+            <a className="sdk-list-title" href={item.href} target="_blank" rel="noreferrer">
+              {item.title}
+            </a>
+          ) : (
+            <span className="sdk-list-title">{item.title}</span>
+          )}
+          {item.meta && <span className="sdk-list-meta">{item.meta}</span>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** A faint line naming sources that couldn't be loaded (e.g. `data.failed` from `loadEach`); nothing if none. */
+export function FailedNote({ names }: { names: readonly string[] }) {
+  if (names.length === 0) return null;
+  return <span className="sdk-faint" style={{ fontSize: 11 }}>Couldn't load {names.join(", ")}</span>;
 }

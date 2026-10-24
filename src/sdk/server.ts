@@ -4,6 +4,7 @@
 import type { Duration } from "./duration";
 
 export type { Duration } from "./duration";
+export { parseNamedList } from "./settings";
 
 export interface ServerContext<S = {}, St = undefined> {
   /** Resolved settings for this instance (defaults + overrides). */
@@ -44,9 +45,44 @@ export async function run(cmd: string[], signal?: AbortSignal): Promise<string> 
   return stdout;
 }
 
-/** fetch + status check + JSON parse. */
-export async function fetchJson<T>(url: string | URL, signal?: AbortSignal): Promise<T> {
-  const res = await fetch(url, { signal });
-  if (!res.ok) throw new Error(`${new URL(url).host} responded ${res.status}`);
-  return (await res.json()) as T;
+/** fetch + status check. `headers` for APIs that need e.g. a User-Agent or a key. */
+async function request(url: string | URL, signal?: AbortSignal, headers?: HeadersInit): Promise<Response> {
+  const res = await fetch(url, { signal, headers });
+  if (!res.ok) {
+    // Many APIs explain the error in a JSON "message" (e.g. "Your API token is invalid."): show it, briefly.
+    const message = await res.json().then((body: { message?: unknown }) => body.message, () => undefined);
+    const detail = typeof message === "string" ? `: ${message.slice(0, 80)}` : "";
+    throw new Error(`${new URL(url).host} responded ${res.status}${detail}`);
+  }
+  return res;
+}
+
+/** fetch as text (e.g. RSS/XML, CSV). Throws a short message on HTTP errors. */
+export async function fetchText(url: string | URL, signal?: AbortSignal, headers?: HeadersInit): Promise<string> {
+  return (await request(url, signal, headers)).text();
+}
+
+/** fetch + JSON parse. Throws a short message on HTTP errors. */
+export async function fetchJson<T>(url: string | URL, signal?: AbortSignal, headers?: HeadersInit): Promise<T> {
+  return (await (await request(url, signal, headers)).json()) as T;
+}
+
+/**
+ * Loads every item (feeds, symbols, …) in parallel. One failing item doesn't hide the others: it's listed in
+ * `failed` (by `nameOf`) for the widget to mention. Throws the first error only when every item failed.
+ */
+export async function loadEach<T, R>(
+  items: readonly T[],
+  load: (item: T) => Promise<R>,
+  nameOf: (item: T) => string,
+): Promise<{ loaded: { item: T; result: R }[]; failed: string[] }> {
+  const results = await Promise.allSettled(items.map(load));
+  const loaded: { item: T; result: R }[] = [];
+  const failed: string[] = [];
+  results.forEach((result, i) => {
+    if (result.status === "fulfilled") loaded.push({ item: items[i]!, result: result.value });
+    else failed.push(nameOf(items[i]!));
+  });
+  if (loaded.length === 0 && results[0]?.status === "rejected") throw results[0].reason;
+  return { loaded, failed };
 }

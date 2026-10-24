@@ -9,7 +9,7 @@ export * from "./components";
 export * from "./format";
 export * from "./hooks";
 export * from "./metric";
-export { defineSettings, type InferSettings, type SettingSpec, type SettingsSchema } from "./settings";
+export { defineSettings, parseNamedList, type InferSettings, type SettingSpec, type SettingsSchema } from "./settings";
 export { SIZES, type GridSize, type PanelSize, type SizeMap } from "./size";
 
 export interface WidgetProps<D = undefined, S extends SettingsSchema = {}, Z extends SizeMap = SizeMap> {
@@ -27,6 +27,11 @@ export interface WidgetDefinition<D = undefined, S extends SettingsSchema = {}, 
   sizes: Z;
   /** The layout new instances start at. */
   defaultSize: keyof Z & string;
+  /**
+   * Whether a bigger panel enlarges the layout (text, spacing) to fill it. Defaults to true. Set false for
+   * widgets that fill extra space with more content instead, e.g. more rows of a `<List fill>`.
+   */
+  scale?: boolean;
   /** Shown as a card (title bar + background) unless the instance overrides it. Defaults to true. */
   card?: boolean;
   settings?: S;

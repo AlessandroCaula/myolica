@@ -37,6 +37,7 @@ export function EditOverlay(props: {
   const startDrag = (mode: Drag["mode"]) => (event: PointerEvent<HTMLElement>) => {
     if (event.button !== 0 || !gridRef.current) return;
     event.stopPropagation(); // the resize handle sits inside the movable overlay
+    event.preventDefault(); // no text selection or native drag while dragging
     // Capture on the overlay, so it keeps receiving the pointer even outside its (moving) box.
     root.current?.setPointerCapture(event.pointerId);
     const { x, y, w, h } = instance;

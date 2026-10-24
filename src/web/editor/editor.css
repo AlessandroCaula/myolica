@@ -62,6 +62,12 @@ button.edit-primary {
   color: var(--text);
 }
 
+/* Dragging must never start a text selection (it would steal the drag). */
+.grid-editing {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 /* Layering inside the editing grid: empty cells < panels < handles. */
 .grid-editing > .edit-cell {
   z-index: 0;
@@ -106,7 +112,18 @@ button.edit-primary {
   white-space: nowrap;
 }
 
+/* A generous invisible grab area; the visible corner is drawn by ::after. */
 .edit-resize {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 32px;
+  height: 32px;
+  cursor: nwse-resize;
+}
+
+.edit-resize::after {
+  content: "";
   position: absolute;
   right: 0;
   bottom: 0;
@@ -115,7 +132,6 @@ button.edit-primary {
   border-right: 3px solid var(--info);
   border-bottom: 3px solid var(--info);
   border-bottom-right-radius: var(--radius);
-  cursor: nwse-resize;
 }
 
 .edit-toolbar {

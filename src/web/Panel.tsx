@@ -32,7 +32,8 @@ export const Panel = memo(function Panel({ instance }: { instance: WidgetInstanc
     const cells = { w: instance.w, h: instance.h };
     const name = layoutFor(sizes, cells);
     if (name === undefined) return undefined;
-    return { size: { name, cells }, style: { "--zoom": zoomFor(sizes[name]!, cells) } as CSSProperties };
+    const zoom = entry.definition.scale === false ? 1 : zoomFor(sizes[name]!, cells);
+    return { size: { name, cells }, style: { "--zoom": zoom } as CSSProperties };
   }, [entry, instance.w, instance.h]);
 
   const style = gridArea(instance);

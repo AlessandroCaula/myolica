@@ -1,0 +1,55 @@
+import { defineSettings, defineWidget, SIZES, Stat, useNow } from "@myolica/sdk";
+import { inWeeks, needsMinutes, parseTarget, remaining } from "./target";
+
+const settings = defineSettings({
+  name: { type: "string", default: "Christmas", label: "Name" },
+  date: {
+    type: "string",
+    default: "12-24",
+    label: "Date",
+    description: '"2026-11-30", with a time "2026-12-14 09:00", or "12-24" to repeat every year. One date per widget.',
+  },
+});
+
+const LONG_DATE = new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const SHORT_DATE = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short" });
+const TIME = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
+
+export default defineWidget()({
+  title: "Countdown",
+  description: "How long until a date you care about. Add one widget per date. Runs entirely in the browser.",
+  sizes: SIZES.compact,
+  defaultSize: "medium",
+  settings,
+
+  // small: what's left + name · medium: + the date · large: + full date and the span in weeks
+  Component({ settings, size }) {
+    // Hourly is enough for days; every minute only when a timed date is less than a day away.
+    const upcoming = parseTarget(settings.date, new Date());
+    const now = useNow(upcoming && needsMinutes(upcoming, new Date()) ? 60_000 : 3_600_000);
+    const target = parseTarget(settings.date, now);
+    if (!target) return <div className="sdk-muted" style={{ fontSize: 12 }}>Set a date in the settings, e.g. "2026-12-24".</div>;
+
+    const { value, unit } = remaining(target, now);
+    const time = target.timed ? ` ${TIME.format(target.date)}` : "";
+    if (size.name === "small") return <Stat fill value={value} unit={unit} label={settings.name} />;
+    if (size.name === "medium") {
+      return (
+        <div className="sdk-row" style={{ alignItems: "center", height: "100%", gap: 16 }}>
+          <Stat value={value} unit={unit} />
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4, minWidth: 0 }}>
+            <span style={{ fontSize: 15, fontWeight: 500 }}>{settings.name}</span>
+            <span className="sdk-muted" style={{ fontSize: 12 }}>{SHORT_DATE.format(target.date)}{time}</span>
+          </div>
+        </div>
+      );
+    }
+    return (
+      <div className="sdk-col" style={{ justifyContent: "center", gap: 10 }}>
+        <span style={{ fontSize: 16, fontWeight: 500 }}>{settings.name}</span>
+        <Stat value={value} unit={unit} label={inWeeks(target, now)} />
+        <span className="sdk-muted" style={{ fontSize: 12 }}>{LONG_DATE.format(target.date)}{time}</span>
+      </div>
+    );
+  },
+});
