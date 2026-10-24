@@ -23,21 +23,20 @@ const pascal = name.replace(/(^|-)(\w)/g, (_, __, c: string) => c.toUpperCase())
 const title = name.replace(/-/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 
 const widget = clientOnly
-  ? `import { defineWidget } from "@myolica/sdk";
+  ? `import { defineWidget, SIZES } from "@myolica/sdk";
 
-export default defineWidget({
+export default defineWidget()({
   title: "${title}",
-  defaultSize: { w: 4, h: 2 },
-  minSize: { w: 2, h: 1 },
+  // Layouts in grid cells; the panel shows the largest one that fits (see SIZES for ready-made sets).
+  sizes: SIZES.compact,
+  defaultSize: "large",
 
-  // size.tier is "xs" | "s" | "m" | "l" and size.shape is "wide" | "square" | "tall":
-  // show more or less as the panel grows.
   Component({ size }) {
-    return <div>Hello from ${name} ({size.tier}, {size.shape})</div>;
+    return <div>Hello from ${name} ({size.name} layout)</div>;
   },
 });
 `
-  : `import { atLeast, defineSettings, defineWidget, Stat, type InferSettings } from "@myolica/sdk";
+  : `import { defineSettings, defineWidget, SIZES, Stat, type InferSettings } from "@myolica/sdk";
 import type { ${pascal}Data } from "./server";
 
 const settings = defineSettings({
@@ -46,16 +45,17 @@ const settings = defineSettings({
 
 export type ${pascal}Settings = InferSettings<typeof settings>;
 
-export default defineWidget<${pascal}Data, typeof settings>({
+export default defineWidget<${pascal}Data>()({
   title: "${title}",
-  defaultSize: { w: 4, h: 2 },
-  minSize: { w: 2, h: 1 },
+  // Layouts in grid cells; the panel shows the largest one that fits (see SIZES for ready-made sets).
+  sizes: SIZES.compact,
+  defaultSize: "large",
   settings,
 
-  // size.tier is "xs" | "s" | "m" | "l" and size.shape is "wide" | "square" | "tall":
-  // show more or less as the panel grows.
+  // small: just the number · medium and large: the number with its label
   Component({ data, settings, size }) {
-    return <Stat value={data.value} label={atLeast(size.tier, "s") ? settings.label : undefined} />;
+    if (size.name === "small") return <Stat fill value={data.value} />;
+    return <Stat value={data.value} label={settings.label} />;
   },
 });
 `;
@@ -82,6 +82,5 @@ await Bun.write(join(dir, "widget.tsx"), widget);
 if (!clientOnly) await Bun.write(join(dir, "server.ts"), server);
 await $`bun ${join(import.meta.dir, "gen-registry.ts")}`.quiet();
 
-console.log(`created widgets/${name}/ — add it to config/dashboard.json:
-  { "id": "${name}", "type": "${name}", "x": 0, "y": 0, "w": 4, "h": 2 }
-then restart \`bun run dev\` (new folders are picked up on start).`);
+console.log(`created widgets/${name}/ — restart \`bun run dev\` (new folders are picked up on start),
+then press E on the dashboard and add it with "+ Add widget".`);

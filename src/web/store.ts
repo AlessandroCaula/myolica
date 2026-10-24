@@ -4,7 +4,7 @@
 import { useCallback, useSyncExternalStore } from "react";
 import { EVENTS, type DashboardConfig, type WidgetUpdate } from "../shared/protocol";
 
-export interface WidgetState {
+interface WidgetState {
   data?: unknown;
   error?: string;
   updatedAt?: number;
@@ -48,6 +48,12 @@ export function connect() {
     notifyGlobal();
   });
   source.addEventListener(EVENTS.update, (event) => applyUpdate(JSON.parse(event.data)));
+}
+
+/** Show a layout right away (e.g. one just saved) instead of waiting for the server to send it back. */
+export function showConfig(next: DashboardConfig) {
+  config = next;
+  notifyGlobal();
 }
 
 function subscribeGlobal(listener: Listener) {

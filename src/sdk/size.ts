@@ -1,57 +1,54 @@
-// Panel sizing. Widgets adapt to the pixel size of their panel, not to grid cells:
-// the same number of cells is a very different size on a laptop and on a 4K monitor.
-// Within a tier content scales fluidly (cqw/cqh units); between tiers widgets show more or less.
+// Widget layouts, chosen by the grid cells a panel occupies (never by pixels, so the same panel
+// always shows the same content — whatever the screen, and whether it's shown as a card or not).
+//
+// A widget declares named layouts in cells, e.g. { small: 1×1, medium: 2×1, large: 2×2 }. A panel
+// shows the largest declared layout that fits inside it (enough columns AND rows). A bigger panel
+// keeps that layout and enlarges all of it — text, spacing, icons — by `zoomFor()`.
 
-export type Tier = "xs" | "s" | "m" | "l";
-export type Shape = "wide" | "square" | "tall";
-
-/** Size in grid cells. */
+/** A size in grid cells: `w` columns × `h` rows. */
 export interface GridSize {
   w: number;
   h: number;
 }
 
-export interface PanelSize {
-  /** Usable content area in CSS pixels. */
-  width: number;
-  height: number;
-  tier: Tier;
-  /** "square" means roughly square: anything between tall and wide. */
-  shape: Shape;
-  /** Size in grid cells, as set in the layout. */
+/** A widget's layouts: name → minimum size in cells. */
+export type SizeMap = Readonly<Record<string, GridSize>>;
+
+export interface PanelSize<Name extends string = string> {
+  /** The layout to show: the largest declared one that fits the panel. */
+  name: Name;
+  /** The panel's actual size in cells (at least the layout's size). */
   cells: GridSize;
 }
 
-const TIERS: readonly Tier[] = ["xs", "s", "m", "l"];
+/** Ready-made layout sets, so widgets that behave alike also resize alike. */
+export const SIZES = {
+  /** Number → number + context → full detail. */
+  compact: {
+    small: { w: 1, h: 1 },
+    medium: { w: 2, h: 1 },
+    large: { w: 2, h: 2 },
+  },
+} as const satisfies Record<string, SizeMap>;
 
 /**
- * A tier starts when √(width × height) reaches this many px — so a wide, short panel and a
- * square one with the same space get the same tier. Thresholds are where the content of the
- * next tier starts to fit (checked on a 14" MacBook Pro at 1512×982 and on 1920×1080, 12×6 grid).
+ * How much a layout is enlarged to fill a bigger panel: the largest factor at which it still fits
+ * both ways (a 2×2 layout in a 3×3 panel → 1.5; in a 4×2 panel → 1, it only gets wider).
  */
-const TIER_START = { s: 140, m: 260, l: 440 } as const;
-/** Medium and large content puts details beside the main number, which needs width whatever the area. */
-const MIN_WIDTH = { m: 340, l: 400 } as const;
-/** Below this many px on the short side there is only room for one line: always xs. */
-const MIN_SIDE = 80;
-const WIDE_FROM = 2.5;
-const TALL_UNTIL = 0.6;
-
-function tierFor(width: number, height: number): Tier {
-  const scale = Math.sqrt(width * height);
-  if (Math.min(width, height) < MIN_SIDE || scale < TIER_START.s) return "xs";
-  if (scale >= TIER_START.l && width >= MIN_WIDTH.l) return "l";
-  if (scale >= TIER_START.m && width >= MIN_WIDTH.m) return "m";
-  return "s";
+export function zoomFor(layout: GridSize, cells: GridSize): number {
+  return Math.min(cells.w / layout.w, cells.h / layout.h);
 }
 
-export function measurePanel(width: number, height: number, cells: GridSize): PanelSize {
-  const ratio = width / Math.max(1, height);
-  const shape: Shape = ratio >= WIDE_FROM ? "wide" : ratio <= TALL_UNTIL ? "tall" : "square";
-  return { width, height, tier: tierFor(width, height), shape, cells };
-}
-
-/** `atLeast(size.tier, "m")` — true for "m" and "l". */
-export function atLeast(tier: Tier, min: Tier): boolean {
-  return TIERS.indexOf(tier) >= TIERS.indexOf(min);
+/**
+ * The layout a panel of `cells` shows: the largest declared size that fits (by area; on a tie the
+ * one declared later wins). Undefined when the panel is smaller than every layout.
+ */
+export function layoutFor<Name extends string>(sizes: Readonly<Record<Name, GridSize>>, cells: GridSize): Name | undefined {
+  let best: Name | undefined;
+  for (const name of Object.keys(sizes) as Name[]) {
+    const size = sizes[name];
+    if (size.w > cells.w || size.h > cells.h) continue;
+    if (best === undefined || size.w * size.h >= sizes[best].w * sizes[best].h) best = name;
+  }
+  return best;
 }

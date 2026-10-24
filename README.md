@@ -7,8 +7,10 @@ bun install
 bun run dev                # http://127.0.0.1:7777 — open it fullscreen on the spare monitor
 ```
 
-On first start, `config/default.json` is copied to `config/dashboard.json`. Edit that file to move, resize or
-configure widgets. Open dashboards update as soon as you save.
+Press **E** (or hover the top-right corner and click **✎ Edit**) to rearrange the dashboard: drag widgets to move
+them, drag a corner to resize, add widgets from the gallery and change their settings with ⚙. **Save** writes your
+layout to `config/dashboard.json` (created from `config/default.json` on first start). You can also edit that file
+by hand; open dashboards update as soon as it changes.
 
 ## Writing a widget
 
@@ -18,11 +20,13 @@ bun run new my-widget      # creates widgets/my-widget/{widget.tsx,server.ts}
 
 ```tsx
 // widgets/my-widget/widget.tsx: the UI (runs in the browser)
-export default defineWidget<MyWidgetData, typeof settings>({
+export default defineWidget<MyWidgetData>()({
   title: "My widget",
-  defaultSize: { w: 4, h: 2 },
+  sizes: SIZES.compact,   // small 1×1 · medium 2×1 · large 2×2
+  defaultSize: "large",
   settings,
-  Component({ data, settings }) {
+  Component({ data, settings, size }) {
+    if (size.name === "small") return <Stat fill value={data.value} />;
     return <Stat value={data.value} label={settings.label} />;
   },
 });
@@ -40,18 +44,16 @@ export default server;
 export type MyWidgetData = DataOf<typeof server>;
 ```
 
-Add `{ "id": "my-widget", "type": "my-widget", "x": 0, "y": 4, "w": 4, "h": 2 }` to `config/dashboard.json`
-and restart `bun run dev`. The `widgets/` folder has real examples.
+Restart `bun run dev`, press **E** and add it with **+ Add widget**. The `widgets/` folder has real examples.
 
-### Adapting to the panel size
+### Layouts by size
 
-The same layout runs on a laptop, a 4K monitor or a wide bar display, so widgets don't think in grid cells.
-`Component` gets `size` with the panel's pixels plus a **tier** (`xs` · `s` · `m` · `l`) and a **shape**
-(`wide` · `square` · `tall`). Text scales by itself (`cqh`/`cqw` units). Between tiers, show more or less with
-`atLeast(size.tier, "m")` or `className="sdk-hide-below-m"`. For wide strips, wrap the parts in `<Split>` and
-they go side by side.
+Like Apple's widgets, a widget has a few layouts, each with a size in grid cells, e.g. `small` 1×1 (a number),
+`medium` 2×1 (+ a chart), `large` 2×2 (+ details). A panel shows the **largest layout that fits** the cells it
+occupies; sizes in between keep that layout and scale it. `Component` gets it as `size.name`. Use a ready-made set
+(`sizes: SIZES.compact`) or declare your own.
 
-To see every widget at many sizes:
+To see every widget at each of its layouts:
 
 ```sh
 MYOLICA_CONFIG=config/examples/sizes.json PORT=7788 bun src/server/index.ts   # then open http://127.0.0.1:7788

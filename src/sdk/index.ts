@@ -3,46 +3,46 @@
 
 import type { ComponentType } from "react";
 import type { InferSettings, SettingsSchema } from "./settings";
-import type { GridSize, PanelSize } from "./size";
+import type { PanelSize, SizeMap } from "./size";
 
 export * from "./components";
 export * from "./format";
 export * from "./hooks";
+export * from "./metric";
 export { defineSettings, type InferSettings, type SettingSpec, type SettingsSchema } from "./settings";
-export { atLeast, type GridSize, type PanelSize, type Shape, type Tier } from "./size";
+export { SIZES, type GridSize, type PanelSize, type SizeMap } from "./size";
 
-export interface WidgetProps<D = undefined, S extends SettingsSchema = {}> {
+export interface WidgetProps<D = undefined, S extends SettingsSchema = {}, Z extends SizeMap = SizeMap> {
   /** Latest result of the widget's `server.ts`. Always present (the host shows a loader until then). */
   data: D;
   settings: InferSettings<S>;
-  /** The panel's real size: pixels, tier (xs/s/m/l) and shape (wide/square/tall). Show more or less based on it. */
-  size: PanelSize;
+  /** Which of the widget's layouts to show (`size.name`), and the panel's size in cells. */
+  size: PanelSize<keyof Z & string>;
 }
 
-export interface WidgetDefinition<D = undefined, S extends SettingsSchema = {}> {
+export interface WidgetDefinition<D = undefined, S extends SettingsSchema = {}, Z extends SizeMap = SizeMap> {
   title: string;
   description?: string;
-  /** Size in grid cells when added to a board. */
-  defaultSize: GridSize;
-  /** Smallest size (in cells) the editor allows. */
-  minSize?: GridSize;
-  /** Largest size (in cells) the editor allows. */
-  maxSize?: GridSize;
-  /** Show the panel title bar. Defaults to true. */
-  chrome?: boolean;
+  /** The widget's layouts, in cells (see `SIZES` for ready-made sets). The smallest is its minimum size. */
+  sizes: Z;
+  /** The layout new instances start at. */
+  defaultSize: keyof Z & string;
+  /** Shown as a card (title bar + background) unless the instance overrides it. Defaults to true. */
+  card?: boolean;
   settings?: S;
-  Component: ComponentType<WidgetProps<D, S>>;
+  Component: ComponentType<WidgetProps<D, S, Z>>;
 }
 
-/** Type-erased definition, used by the host's widget registry. */
-export type AnyWidgetDefinition = WidgetDefinition<any, any>;
+/** Type-erased definition, used by the host's widget registry (its `sizes` stay typed for layout math). */
+export type AnyWidgetDefinition = Omit<WidgetDefinition<any, any, any>, "sizes"> & { sizes: SizeMap };
 
 /**
- * Declare a widget. `D` is the data type returned by the widget's server part
- * (export it from `server.ts` with `DataOf`), `S` is `typeof settings`.
+ * Declare a widget: `export default defineWidget<MyData>()({ ... })`. You name only the data type
+ * (exported by your server.ts); the settings and layout names are inferred from the object.
+ * TypeScript can't mix a given type with inferred ones in one call — hence the extra `()`.
  */
-export function defineWidget<D = undefined, S extends SettingsSchema = {}>(
-  definition: WidgetDefinition<D, S>,
-): WidgetDefinition<D, S> {
-  return definition;
+export function defineWidget<D = undefined>() {
+  return <S extends SettingsSchema = {}, Z extends SizeMap = SizeMap>(
+    definition: WidgetDefinition<D, S, Z>,
+  ): WidgetDefinition<D, S, Z> => definition;
 }

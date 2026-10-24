@@ -19,8 +19,10 @@ export interface WidgetInstance {
   y: number;
   w: number;
   h: number;
-  /** Overrides the widget's default title. `null` hides the title bar. */
-  title?: string | null;
+  /** Overrides the widget's title. */
+  title?: string;
+  /** Show as a card (title bar + background). Defaults to the widget's own preference. */
+  card?: boolean;
   /** Overrides for the widget's declared settings. */
   settings?: Record<string, unknown>;
 }

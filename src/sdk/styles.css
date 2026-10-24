@@ -1,0 +1,141 @@
+/* Styles of the SDK's building blocks (components.tsx, metric.tsx) and the .sdk-* helper classes
+   widgets may use. Colours come from the theme variables in src/web/styles.css. */
+
+.sdk-muted {
+  color: var(--muted);
+}
+
+.sdk-faint {
+  color: var(--faint);
+}
+
+.sdk-stat {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+}
+
+.sdk-stat-value {
+  font-size: clamp(18px, min(34cqh, 20cqw), 72px);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* The number is the whole layout: centred, as big as the panel allows. */
+.sdk-stat-fill {
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+}
+
+.sdk-stat-fill .sdk-stat-value {
+  font-size: clamp(18px, min(60cqh, 34cqw), 140px);
+}
+
+.sdk-stat-unit {
+  margin-left: 2px;
+  font-size: 0.5em;
+  color: var(--muted);
+}
+
+.sdk-stat-label {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.sdk-sparkline {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.sdk-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sdk-meter-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sdk-meter-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.sdk-meter-fill {
+  height: 100%;
+  transform-origin: left;
+}
+
+.sdk-kv {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+}
+
+.sdk-kv > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sdk-kv dt {
+  color: var(--muted);
+}
+
+.sdk-kv dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Text that is also a button (e.g. a location name that switches location). */
+.sdk-text-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.sdk-text-button:hover {
+  color: var(--text);
+  text-decoration: underline dotted;
+}
+
+/* Generic layout helpers for widgets. */
+
+.sdk-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  min-height: 0;
+}
+
+.sdk-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sdk-fill {
+  flex: 1;
+  min-height: 0;
+}

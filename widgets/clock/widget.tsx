@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { atLeast, defineSettings, defineWidget, useNow } from "@myolica/sdk";
+import { defineSettings, defineWidget, SIZES, useNow } from "@myolica/sdk";
 
 const settings = defineSettings({
   showSeconds: { type: "boolean", default: false, label: "Show seconds" },
@@ -7,72 +7,87 @@ const settings = defineSettings({
   timeZone: { type: "string", default: "", label: "Time zone", description: 'IANA name, e.g. "Europe/Copenhagen". Empty = local.' },
 });
 
-export default defineWidget<undefined, typeof settings>({
+/** Splits "1:30 PM" into the time and the day period, so AM/PM can be shown smaller. */
+function splitTime(formatter: Intl.DateTimeFormat, date: Date): { time: string; period?: string } {
+  const parts = formatter.formatToParts(date);
+  return {
+    time: parts.filter((part) => part.type !== "dayPeriod").map((part) => part.value).join("").trim(),
+    period: parts.find((part) => part.type === "dayPeriod")?.value,
+  };
+}
+
+/**
+ * The largest font size at which the text still fits on one line: as tall as `heightShare` of the
+ * panel, but never wider than it. Widths are in em, estimated from tabular digits (~0.6 em each).
+ */
+function fitFontSize(time: string, period: string | undefined, heightShare: number): string {
+  const widthEm = time.length * 0.6 + (period ? 0.15 + period.length * 0.26 : 0);
+  return `min(${heightShare}cqh, ${Math.floor(92 / widthEm)}cqw)`;
+}
+
+export default defineWidget()({
   title: "Clock",
   description: "Time and date. Runs entirely in the browser.",
-  defaultSize: { w: 4, h: 2 },
-  minSize: { w: 2, h: 1 },
-  chrome: false,
+  sizes: SIZES.compact,
+  defaultSize: "large",
+  card: false,
   settings,
 
+  // small: the time · medium: time + short date · large: time + full date
   Component({ settings, size }) {
     // Re-render once a minute unless seconds are shown.
     const now = useNow(settings.showSeconds ? 1_000 : 60_000);
     const timeZone = settings.timeZone || undefined;
-    const longDate = atLeast(size.tier, "m");
+    const fullDate = size.name === "large";
 
     const [time, date] = useMemo(
       () => [
         new Intl.DateTimeFormat(undefined, {
-          hour: "2-digit",
+          hour: settings.hour12 ? "numeric" : "2-digit",
           minute: "2-digit",
           second: settings.showSeconds ? "2-digit" : undefined,
           hour12: settings.hour12,
           timeZone,
         }),
         new Intl.DateTimeFormat(undefined, {
-          weekday: longDate ? "long" : "short",
+          weekday: fullDate ? "long" : "short",
           day: "numeric",
-          month: longDate ? "long" : "short",
+          month: fullDate ? "long" : "short",
           timeZone,
         }),
       ],
-      [settings.showSeconds, settings.hour12, timeZone, longDate],
+      [settings.showSeconds, settings.hour12, timeZone, fullDate],
     );
 
-    const timeText = (fontSize: string) => (
+    const { time: clock, period } = splitTime(time, now);
+    const timeText = (
       <div
-        style={{ fontSize, fontWeight: 300, lineHeight: 1, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}
+        style={{
+          fontSize: fitFontSize(clock, period, size.name === "small" ? 60 : 55),
+          fontWeight: 300,
+          lineHeight: 1,
+          letterSpacing: "-0.03em",
+          fontVariantNumeric: "tabular-nums",
+          whiteSpace: "nowrap",
+        }}
       >
-        {time.format(now)}
+        {clock}
+        {period && (
+          <span className="sdk-muted" style={{ marginLeft: "0.15em", fontSize: "0.4em", fontWeight: 400, letterSpacing: 0 }}>
+            {period}
+          </span>
+        )}
       </div>
     );
-    const dateText = (fontSize: string) => (
-      <div className="sdk-muted" style={{ fontSize }}>
-        {date.format(now)}
-        {timeZone && longDate && ` · ${timeZone}`}
-      </div>
-    );
-
-    // Tiny: just the time, as big as it fits.
-    if (size.tier === "xs") {
-      return <div style={{ display: "grid", placeItems: "center", height: "100%" }}>{timeText("min(80cqh, 30cqw)")}</div>;
-    }
-
-    // Wide strip: time and date side by side.
-    if (size.shape === "wide") {
-      return (
-        <div style={{ display: "flex", alignItems: "center", gap: "4cqw", height: "100%" }}>
-          {timeText("min(75cqh, 18cqw)")}
-          {dateText("min(22cqh, 4.5cqw)")}
-        </div>
-      );
-    }
+    if (size.name === "small") return <div style={{ display: "grid", placeItems: "center", height: "100%" }}>{timeText}</div>;
 
     return (
       <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: "4cqh", height: "100%" }}>
-        {timeText("min(55cqh, 26cqw)")}
-        {dateText("min(14cqh, 6cqw)")}
+        {timeText}
+        <div className="sdk-muted" style={{ fontSize: "min(14cqh, 6cqw)" }}>
+          {date.format(now)}
+          {timeZone && fullDate && ` · ${timeZone}`}
+        </div>
       </div>
     );
   },

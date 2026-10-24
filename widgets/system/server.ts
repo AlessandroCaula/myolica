@@ -7,19 +7,24 @@ interface Battery {
   level: number;
   charging: boolean;
   pluggedIn: boolean;
+  /** "h:mm" until empty (on battery) or full (charging), when the OS has an estimate. */
+  remaining?: string;
 }
 
 async function readBattery(signal: AbortSignal): Promise<Battery | undefined> {
   if (process.platform === "darwin") {
-    // e.g. " -InternalBattery-0 (id=…)	80%; AC attached; not charging present: true"
+    // e.g. " -InternalBattery-0 (id=…)	75%; discharging; 3:12 remaining present: true"
+    // (the estimate reads "(no estimate)" while macOS is still calculating, "0:00" when full)
     const out = await run(["pmset", "-g", "batt"], signal);
     const match = /(\d+)%;\s*([^;]+);/.exec(out);
     if (!match) return undefined; // desktop Mac
     const status = match[2]!.trim();
+    const remaining = /(\d+:\d{2}) remaining/.exec(out)?.[1];
     return {
       level: Number(match[1]) / 100,
       charging: status === "charging",
       pluggedIn: out.includes("AC Power"),
+      remaining: remaining === "0:00" ? undefined : remaining,
     };
   }
   if (process.platform === "linux") {

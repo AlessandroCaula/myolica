@@ -1,0 +1,253 @@
+/* Edit mode: the hidden Edit button, handles over panels, toolbar, dialogs and the settings form. */
+
+/* A corner hotspot: the Edit button only appears while the mouse is up there. */
+.edit-corner {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 56px;
+}
+
+.edit-toggle {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.edit-corner:hover .edit-toggle,
+.edit-toggle:focus-visible {
+  opacity: 1;
+}
+
+.edit-toggle,
+.edit-toolbar button,
+.edit-form footer button {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.edit-toolbar button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+button.edit-primary {
+  border-color: var(--info);
+  background: var(--info);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+.edit-icon {
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.edit-icon:hover {
+  background: var(--border);
+  color: var(--text);
+}
+
+/* Layering inside the editing grid: empty cells < panels < handles. */
+.grid-editing > .edit-cell {
+  z-index: 0;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+}
+
+.grid-editing > .panel {
+  position: relative;
+  z-index: 1;
+}
+
+.edit-overlay {
+  position: relative;
+  z-index: 2;
+  border: 1px solid var(--info);
+  border-radius: var(--radius);
+  background: rgb(110 159 255 / 0.06);
+  cursor: grab;
+  touch-action: none; /* let pointer events drive dragging on touch screens too */
+}
+
+.edit-overlay:active {
+  cursor: grabbing;
+  background: rgb(110 159 255 / 0.12);
+}
+
+.edit-overlay-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 4px 4px 10px;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: rgb(22 24 29 / 0.92);
+  font-size: 12px;
+}
+
+.edit-overlay-title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.edit-resize {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 18px;
+  height: 18px;
+  border-right: 3px solid var(--info);
+  border-bottom: 3px solid var(--info);
+  border-bottom-right-radius: var(--radius);
+  cursor: nwse-resize;
+}
+
+.edit-toolbar {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgb(11 12 14 / 0.94);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+  transform: translateX(-50%);
+  font-size: 12px;
+}
+
+.edit-error {
+  max-width: 320px;
+  color: var(--crit);
+}
+
+.edit-dialog {
+  width: min(440px, 90vw);
+  max-height: 80vh;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+}
+
+.edit-dialog::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+
+.edit-dialog > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 12px 0 16px;
+}
+
+.edit-dialog h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.edit-gallery {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 16px 16px;
+  list-style: none;
+}
+
+.edit-gallery button {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.edit-gallery button:hover:not(:disabled) {
+  border-color: var(--info);
+}
+
+.edit-gallery button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 16px 16px;
+  font-size: 13px;
+}
+
+.edit-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.edit-form label.edit-check {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.edit-form input[type="text"],
+.edit-form input[type="number"],
+.edit-form select {
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.edit-form input:disabled {
+  opacity: 0.5;
+}
+
+.edit-form small {
+  width: 100%;
+  font-size: 11px;
+}
+
+.edit-form p {
+  margin: 0;
+  font-size: 11px;
+}
+
+.edit-form footer {
+  display: flex;
+  justify-content: flex-end;
+}

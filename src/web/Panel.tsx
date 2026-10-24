@@ -1,12 +1,23 @@
-import { Component, memo, useMemo, useRef, type ReactNode } from "react";
+import { Component, memo, useMemo, type CSSProperties, type ReactNode } from "react";
 import { InstanceContext } from "../sdk/context";
 import { resolveSettings } from "../sdk/settings";
+import { layoutFor, zoomFor } from "../sdk/size";
+import type { Rect } from "../shared/layout";
 import type { WidgetInstance } from "../shared/protocol";
 import { widgets } from "./registry";
 import { useWidgetState } from "./store";
-import { usePanelSize } from "./usePanelSize";
 
-/** One grid cell: title bar + the widget, isolated so a failing widget never affects others. */
+/** CSS Grid placement for a rect in cells (CSS Grid lines count from 1). */
+export function gridArea(rect: Rect): CSSProperties {
+  return { gridColumn: `${rect.x + 1} / span ${rect.w}`, gridRow: `${rect.y + 1} / span ${rect.h}` };
+}
+
+/** Whether the instance is shown as a card (title bar + background): its own choice, else the widget's default. */
+export function showsCard(instance: WidgetInstance): boolean {
+  return instance.card ?? widgets[instance.type]?.definition.card ?? true;
+}
+
+/** One grid cell: the widget (optionally in a card), isolated so a failing widget never affects others. */
 export const Panel = memo(function Panel({ instance }: { instance: WidgetInstance }) {
   const entry = widgets[instance.type];
   const state = useWidgetState(instance.id);
@@ -14,13 +25,17 @@ export const Panel = memo(function Panel({ instance }: { instance: WidgetInstanc
     () => resolveSettings(entry?.definition.settings, instance.settings),
     [entry, instance.settings],
   );
-  const bodyRef = useRef<HTMLDivElement>(null);
-  const size = usePanelSize(bodyRef, { w: instance.w, h: instance.h });
+  // Which layout to show, and how much to enlarge it, depend only on the cells occupied.
+  const layout = useMemo(() => {
+    if (!entry) return undefined;
+    const { sizes } = entry.definition;
+    const cells = { w: instance.w, h: instance.h };
+    const name = layoutFor(sizes, cells);
+    if (name === undefined) return undefined;
+    return { size: { name, cells }, style: { "--zoom": zoomFor(sizes[name]!, cells) } as CSSProperties };
+  }, [entry, instance.w, instance.h]);
 
-  const style = {
-    gridColumn: `${instance.x + 1} / span ${instance.w}`,
-    gridRow: `${instance.y + 1} / span ${instance.h}`,
-  };
+  const style = gridArea(instance);
 
   if (!entry) {
     return (
@@ -31,28 +46,31 @@ export const Panel = memo(function Panel({ instance }: { instance: WidgetInstanc
   }
 
   const { definition, hasServer } = entry;
-  const title = instance.title === undefined ? definition.title : instance.title;
-  const showChrome = definition.chrome !== false && title !== null;
+  const card = showsCard(instance);
   const waiting = hasServer && state?.data === undefined;
 
   return (
-    <section className={showChrome ? "panel" : "panel panel-bare"} style={style}>
-      {showChrome && (
+    <section className={card ? "panel" : "panel panel-bare"} style={style}>
+      {card && (
         <header className="panel-header">
-          <h2>{title}</h2>
-          {state?.error && <span className="panel-status" title={state.error} />}
+          <h2>{instance.title ?? definition.title}</h2>
         </header>
       )}
-      {/* data-tier/data-shape drive the CSS-only helpers (.sdk-hide-below-*, <Split>). */}
-      <div className="panel-body" ref={bodyRef} data-tier={size?.tier} data-shape={size?.shape}>
-        {!size ? null : waiting ? (
+      {state?.error && <span className="panel-status" title={state.error} />}
+      <div className="panel-body">
+        {!layout ? (
+          <div className="panel-message">Too small for this widget</div>
+        ) : waiting ? (
           <div className="panel-message">{state?.error ?? "Loading…"}</div>
         ) : (
-          <WidgetBoundary resetKey={state?.updatedAt}>
-            <InstanceContext.Provider value={instance.id}>
-              <definition.Component data={state?.data} settings={settings} size={size} />
-            </InstanceContext.Provider>
-          </WidgetBoundary>
+          // The layout is drawn at its own size and enlarged as a whole to fill a bigger panel.
+          <div className="panel-layout" style={layout.style}>
+            <WidgetBoundary resetKey={state?.updatedAt}>
+              <InstanceContext.Provider value={instance.id}>
+                <definition.Component data={state?.data} settings={settings} size={layout.size} />
+              </InstanceContext.Provider>
+            </WidgetBoundary>
+          </div>
         )}
       </div>
     </section>

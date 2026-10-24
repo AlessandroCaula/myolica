@@ -1,6 +1,6 @@
 import index from "../web/index.html";
 import { EVENTS, type DashboardConfig } from "../shared/protocol";
-import { loadConfig, watchConfig } from "./config";
+import { loadConfig, saveConfig, watchConfig } from "./config";
 import { EventHub } from "./events";
 import { widgets } from "./registry";
 import { Scheduler } from "./scheduler";
@@ -39,6 +39,24 @@ const server = Bun.serve({
         send(EVENTS.layout, config);
         for (const update of scheduler.snapshot()) send(EVENTS.update, update);
       });
+    },
+    // Saves the layout from the editor. The config watcher then reloads it and updates every dashboard.
+    "/api/config": {
+      PUT: async (request) => {
+        // Only the dashboard's own page may save. Requiring JSON also makes a cross-site request need a
+        // CORS preflight, which this server never approves.
+        const origin = request.headers.get("origin");
+        if (origin && origin !== new URL(request.url).origin) return new Response("Forbidden", { status: 403 });
+        if (!request.headers.get("content-type")?.startsWith("application/json")) {
+          return new Response("Expected JSON", { status: 415 });
+        }
+        try {
+          await saveConfig(await request.json(), knownTypes);
+          return new Response(null, { status: 204 });
+        } catch (err) {
+          return Response.json({ error: err instanceof Error ? err.message : String(err) }, { status: 400 });
+        }
+      },
     },
   },
 });

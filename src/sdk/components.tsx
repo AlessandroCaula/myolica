@@ -1,12 +1,12 @@
 // Building blocks for widgets. Styling lives in src/web/styles.css under `.sdk-*`.
 // Keep these dumb and cheap: no internal state, no timers, SVG/CSS only.
 
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 
 export type Tone = "ok" | "warn" | "crit" | "info" | "muted";
 
 /** Steps of [from, tone], ascending. Default suits "fraction used" values (0–1). */
-export const USAGE_THRESHOLDS: readonly (readonly [number, Tone])[] = [
+const USAGE_THRESHOLDS: readonly (readonly [number, Tone])[] = [
   [0, "ok"],
   [0.7, "warn"],
   [0.9, "crit"],
@@ -20,10 +20,13 @@ export function toneFor(value: number, steps = USAGE_THRESHOLDS): Tone {
 
 export const toneColor = (tone: Tone) => `var(--${tone})`;
 
-/** Big number that scales with the panel size. */
-export function Stat(props: { value: ReactNode; unit?: string; label?: ReactNode; tone?: Tone }) {
+/**
+ * Big number that scales with the panel size. `fill`: the number is the whole layout (e.g. a 1×1
+ * panel), so it's centred and as large as the panel allows.
+ */
+export function Stat(props: { value: ReactNode; unit?: string; label?: ReactNode; tone?: Tone; fill?: boolean }) {
   return (
-    <div className="sdk-stat">
+    <div className={props.fill ? "sdk-stat sdk-stat-fill" : "sdk-stat"}>
       <span className="sdk-stat-value" style={props.tone && { color: toneColor(props.tone) }}>
         {props.value}
         {props.unit && <span className="sdk-stat-unit">{props.unit}</span>}
@@ -85,26 +88,6 @@ export function Meter(props: { value: number; label?: ReactNode; text?: ReactNod
       </div>
     </div>
   );
-}
-
-/**
- * Lays out its children stacked (top to bottom), or side by side in equal columns when the
- * panel is wide. Pure CSS. A child with `className="sdk-fill"` takes the remaining space.
- */
-export function Split(props: { children: ReactNode; style?: CSSProperties }) {
-  return (
-    <div className="sdk-split" style={props.style}>
-      {props.children}
-    </div>
-  );
-}
-
-/**
- * The key number(s) of a widget: a row across the top when stacked, a compact column
- * on the left when the panel is wide. Use as the first child of `<Split>`.
- */
-export function Summary(props: { children: ReactNode }) {
-  return <div className="sdk-summary">{props.children}</div>;
 }
 
 /** Text that is also a button: looks like the surrounding text, underlines on hover. */
