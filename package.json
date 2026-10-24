@@ -5,7 +5,8 @@
   "scripts": {
     "gen": "bun scripts/gen-registry.ts",
     "dev": "bun run gen && bun --hot src/server/index.ts",
-    "start": "bun run gen && NODE_ENV=production bun src/server/index.ts",
+    "build": "bun run gen && bun scripts/build.ts",
+    "start": "bun run build && NODE_ENV=production bun src/server/index.ts",
     "new": "bun scripts/new-widget.ts",
     "typecheck": "bun run gen && tsc --noEmit",
     "screenshot": "bun scripts/screenshot.ts"

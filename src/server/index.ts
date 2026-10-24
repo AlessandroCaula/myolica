@@ -1,15 +1,21 @@
-import index from "../web/index.html";
 import { EVENTS, type DashboardConfig } from "../shared/protocol";
 import { loadConfig, saveConfig, watchConfig } from "./config";
 import { EventHub } from "./events";
 import { widgets } from "./registry";
 import { Scheduler } from "./scheduler";
+import { staticRoutes } from "./static";
 
 const PORT = Number(process.env.PORT ?? 7777);
 const isProduction = process.env.NODE_ENV === "production";
 const knownTypes = new Set(Object.keys(widgets));
 
 let config: DashboardConfig = await loadConfig(knownTypes);
+
+// Development: Bun bundles the page on request, with live reload. Production: the page was prebuilt into
+// dist/ and is served as plain files — bundling in-process would keep ~28 MB of the server's memory.
+const pageRoutes: Record<string, Bun.HTMLBundle | (() => Response)> = isProduction
+  ? await staticRoutes()
+  : { "/": (await import("../web/index.html")).default };
 
 // `bun --hot` re-runs this file on every save, but the previous run's timers, file watcher and open
 // streams would keep running the old code. Stop them; open dashboards reconnect to the new run.
@@ -43,7 +49,7 @@ const server = Bun.serve({
   hostname: "127.0.0.1",
   development: !isProduction && { hmr: true, console: true },
   routes: {
-    "/": index,
+    ...pageRoutes,
     "/api/events": (request, srv) => {
       srv.timeout(request, 0); // long-lived stream
       return hub.connect(request, (send) => {
