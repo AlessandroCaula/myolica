@@ -8,7 +8,7 @@ import { Grid } from "../Grid";
 import { gridArea } from "../Panel";
 import { widgets } from "../registry";
 import { showConfig } from "../store";
-import { saveLayout } from "./api";
+import { saveLayout } from "../api";
 import { addWidget, placementFor, removeWidget, updateWidget } from "./draft";
 import { EditOverlay } from "./EditOverlay";
 import { Gallery } from "./Gallery";

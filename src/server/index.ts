@@ -1,3 +1,4 @@
+import { isValidSetting, resolveSettings, settingsOverrides } from "../sdk/settings";
 import { EVENTS, type DashboardConfig } from "../shared/protocol";
 import { loadConfig, saveConfig, watchConfig } from "./config";
 import { EventHub } from "./events";
@@ -8,6 +9,8 @@ import { staticRoutes } from "./static";
 const PORT = Number(process.env.PORT ?? 7777);
 const isProduction = process.env.NODE_ENV === "production";
 const knownTypes = new Set(Object.keys(widgets));
+/** A layout, or a note's text, is a few KB: anything near this is a mistake. */
+const MAX_WRITE_BYTES = 256 * 1024;
 
 let config: DashboardConfig = await loadConfig(knownTypes);
 
@@ -43,6 +46,28 @@ hot.stopMyolica = () => {
   hub.close();
 };
 
+/**
+ * Every write must come from the dashboard's own page, as JSON: requiring JSON makes a cross-site request
+ * need a CORS preflight, which this server never approves. Returns the refusal, or undefined if allowed.
+ */
+function refuseWrite(request: Request): Response | undefined {
+  const origin = request.headers.get("origin");
+  if (origin && origin !== new URL(request.url).origin) return new Response("Forbidden", { status: 403 });
+  if (!request.headers.get("content-type")?.startsWith("application/json")) return new Response("Expected JSON", { status: 415 });
+  if (Number(request.headers.get("content-length")) > MAX_WRITE_BYTES) return new Response("Too large", { status: 413 });
+  return undefined;
+}
+
+/** Runs a save; validation errors go back to the page as `{ error }`. */
+async function save(write: () => Promise<void>): Promise<Response> {
+  try {
+    await write();
+    return new Response(null, { status: 204 });
+  } catch (err) {
+    return Response.json({ error: err instanceof Error ? err.message : String(err) }, { status: 400 });
+  }
+}
+
 const server = Bun.serve({
   port: PORT,
   // Local only: the dashboard exposes system stats and (later) API keys.
@@ -57,23 +82,28 @@ const server = Bun.serve({
         for (const update of scheduler.snapshot()) send(EVENTS.update, update);
       });
     },
-    // Saves the layout from the editor. The config watcher then reloads it and updates every dashboard.
+    // Both writes save the layout file; the config watcher then reloads it and updates every dashboard.
+    // Saves the whole layout from the editor.
     "/api/config": {
-      PUT: async (request) => {
-        // Only the dashboard's own page may save. Requiring JSON also makes a cross-site request need a
-        // CORS preflight, which this server never approves.
-        const origin = request.headers.get("origin");
-        if (origin && origin !== new URL(request.url).origin) return new Response("Forbidden", { status: 403 });
-        if (!request.headers.get("content-type")?.startsWith("application/json")) {
-          return new Response("Expected JSON", { status: 415 });
-        }
-        try {
-          await saveConfig(await request.json(), knownTypes);
-          return new Response(null, { status: 204 });
-        } catch (err) {
-          return Response.json({ error: err instanceof Error ? err.message : String(err) }, { status: 400 });
-        }
-      },
+      PUT: async (request) => refuseWrite(request) ?? save(async () => saveConfig(await request.json(), knownTypes)),
+    },
+    // Changes some settings of one widget, from inside its panel (e.g. a note's text).
+    "/api/widgets/:id/settings": {
+      PATCH: async (request) =>
+        refuseWrite(request) ??
+        save(async () => {
+          const instance = config.widgets.find((w) => w.id === request.params.id);
+          if (!instance) throw new Error(`No widget "${request.params.id}"`);
+          const schema = widgets[instance.type]?.definition.settings ?? {};
+          const patch = (await request.json()) as Record<string, unknown>;
+          for (const [key, value] of Object.entries(patch ?? {})) {
+            const spec = schema[key];
+            if (!spec || !isValidSetting(spec, value)) throw new Error(`Invalid setting "${key}"`);
+          }
+          const settings = settingsOverrides(schema, { ...resolveSettings(schema, instance.settings), ...patch });
+          const updated = config.widgets.map((w) => (w === instance ? { ...w, settings } : w));
+          await saveConfig({ ...config, widgets: updated }, knownTypes);
+        }),
     },
   },
 });

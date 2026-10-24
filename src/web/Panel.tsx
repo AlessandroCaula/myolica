@@ -1,9 +1,10 @@
-import { Component, memo, useMemo, type CSSProperties, type ReactNode } from "react";
+import { Component, memo, useCallback, useMemo, type CSSProperties, type ReactNode } from "react";
 import { InstanceContext } from "../sdk/context";
 import { resolveSettings } from "../sdk/settings";
 import { layoutFor, zoomFor } from "../sdk/size";
 import type { Rect } from "../shared/layout";
 import type { WidgetInstance } from "../shared/protocol";
+import { saveSettings } from "./api";
 import { widgets } from "./registry";
 import { useWidgetState } from "./store";
 
@@ -36,6 +37,7 @@ export const Panel = memo(function Panel({ instance }: { instance: WidgetInstanc
     return { size: { name, cells }, style: { "--zoom": zoom } as CSSProperties };
   }, [entry, instance.w, instance.h]);
 
+  const updateSettings = useCallback((patch: Record<string, unknown>) => saveSettings(instance.id, patch), [instance.id]);
   const style = gridArea(instance);
 
   if (!entry) {
@@ -68,7 +70,7 @@ export const Panel = memo(function Panel({ instance }: { instance: WidgetInstanc
           <div className="panel-layout" style={layout.style}>
             <WidgetBoundary resetKey={state?.updatedAt}>
               <InstanceContext.Provider value={instance.id}>
-                <definition.Component data={state?.data} settings={settings} size={layout.size} />
+                <definition.Component data={state?.data} settings={settings} size={layout.size} updateSettings={updateSettings} />
               </InstanceContext.Provider>
             </WidgetBoundary>
           </div>

@@ -7,7 +7,7 @@ interface BaseSpec {
 }
 
 export type SettingSpec =
-  | (BaseSpec & { type: "string"; default: string })
+  | (BaseSpec & { type: "string"; default: string; /** Several lines (a text area in the settings form). */ multiline?: boolean })
   | (BaseSpec & { type: "number"; default: number; min?: number; max?: number })
   | (BaseSpec & { type: "boolean"; default: boolean })
   | (BaseSpec & { type: "select"; default: string; options: readonly string[] });
@@ -41,12 +41,13 @@ export function resolveSettings<S extends SettingsSchema>(
   const out: Record<string, unknown> = {};
   for (const [key, spec] of Object.entries(schema ?? {})) {
     const value = overrides?.[key];
-    out[key] = isValid(spec, value) ? value : spec.default;
+    out[key] = isValidSetting(spec, value) ? value : spec.default;
   }
   return out as InferSettings<S>;
 }
 
-function isValid(spec: SettingSpec, value: unknown): boolean {
+/** Whether `value` fits the setting's type (and range, for numbers). */
+export function isValidSetting(spec: SettingSpec, value: unknown): boolean {
   switch (spec.type) {
     case "string":
       return typeof value === "string";
@@ -62,6 +63,15 @@ function isValid(spec: SettingSpec, value: unknown): boolean {
     case "select":
       return typeof value === "string" && spec.options.includes(value);
   }
+}
+
+/**
+ * The settings worth storing: only values that differ from the defaults, so the layout file stays short
+ * and a widget's improved defaults reach everyone who never changed that setting.
+ */
+export function settingsOverrides(schema: SettingsSchema, values: Record<string, unknown>): Record<string, unknown> | undefined {
+  const overrides = Object.fromEntries(Object.entries(values).filter(([key, value]) => value !== schema[key]?.default));
+  return Object.keys(overrides).length > 0 ? overrides : undefined;
 }
 
 /**

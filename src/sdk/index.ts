@@ -18,6 +18,11 @@ export interface WidgetProps<D = undefined, S extends SettingsSchema = {}, Z ext
   settings: InferSettings<S>;
   /** Which of the widget's layouts to show (`size.name`), and the panel's size in cells. */
   size: PanelSize<keyof Z & string>;
+  /**
+   * Saves some of this instance's settings from inside the widget (e.g. text typed into a note), for every
+   * screen showing the dashboard. The new values come back as `settings` once saved. Rejects if invalid.
+   */
+  updateSettings: (patch: Partial<InferSettings<S>>) => Promise<void>;
 }
 
 export interface WidgetDefinition<D = undefined, S extends SettingsSchema = {}, Z extends SizeMap = SizeMap> {

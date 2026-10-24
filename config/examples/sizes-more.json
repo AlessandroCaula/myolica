@@ -11,7 +11,7 @@
     {"id":"countdown-2x1","type":"countdown","x":10,"y":0,"w":2,"h":1},
     {"id":"countdown-2x2","type":"countdown","x":10,"y":1,"w":2,"h":2,"settings":{"name":"Deadline","date":"2026-11-30"}},
     {"id":"countdown-2x1-bad","type":"countdown","x":0,"y":2,"w":2,"h":1,"title":"Countdown (bad date)","settings":{"date":"next week"}},
-    {"id":"countdown-2x1-past","type":"countdown","x":2,"y":2,"w":2,"h":1,"title":"Countdown (past)","settings":{"name":"Launch","date":"2026-01-10"}},
+    {"id":"note-2x1","type":"note","x":2,"y":2,"w":2,"h":1,"settings":{"text":"Note 2×1: type here.\nSecond line."}},
     {"id":"stocks-1x1","type":"stocks","x":8,"y":3,"w":1,"h":1},
     {"id":"stocks-2x1","type":"stocks","x":0,"y":3,"w":2,"h":1,"title":"Stocks 2×1"},
     {"id":"stocks-2x2","type":"stocks","x":2,"y":3,"w":2,"h":2,"title":"Stocks 2×2","settings":{"symbols":"MSCI World: IWDA.AS; S&P 500: CSPX.AS; Apple: AAPL; NOPE.XX"}},

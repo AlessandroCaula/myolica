@@ -1,11 +1,10 @@
 import type { SettingSpec, SettingsSchema } from "../../sdk";
 import { parseDuration, type Duration } from "../../sdk/duration";
-import { resolveSettings } from "../../sdk/settings";
+import { resolveSettings, settingsOverrides } from "../../sdk/settings";
 import type { WidgetInstance } from "../../shared/protocol";
 import { showsCard } from "../Panel";
 import { widgets } from "../registry";
 import { Dialog } from "./Dialog";
-import { settingsOverrides } from "./draft";
 
 /**
  * A form generated from the widget's settings schema, plus card and title. Changes apply to the layout
@@ -115,7 +114,11 @@ function Field(props: { name: string; spec: SettingSpec; value: unknown; onChang
       return (
         <label>
           {label}
-          <input type="text" value={String(props.value)} onInput={(event) => onChange(event.currentTarget.value)} />
+          {spec.multiline ? (
+            <textarea rows={6} value={String(props.value)} onInput={(event) => onChange(event.currentTarget.value)} />
+          ) : (
+            <input type="text" value={String(props.value)} onInput={(event) => onChange(event.currentTarget.value)} />
+          )}
           {help}
         </label>
       );
