@@ -219,6 +219,100 @@ body,
   text-align: right;
 }
 
+/* Responsive helpers. The host sets data-tier (xs/s/m/l) and data-shape (wide/square/tall)
+   on every .panel-body, so widgets can adapt without any JavaScript. */
+
+[data-tier="xs"] .sdk-hide-below-s,
+[data-tier="xs"] .sdk-hide-below-m,
+[data-tier="s"] .sdk-hide-below-m,
+[data-tier="xs"] .sdk-hide-below-l,
+[data-tier="s"] .sdk-hide-below-l,
+[data-tier="m"] .sdk-hide-below-l {
+  display: none !important;
+}
+
+/* An xs panel shows only its main number: center it and make it as big as fits. */
+[data-tier="xs"] .sdk-stat {
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+}
+
+[data-tier="xs"] .sdk-stat-value {
+  font-size: clamp(18px, min(55cqh, 30cqw), 80px);
+}
+
+/* Wide strips are short, so the number takes a bigger share of the height. */
+[data-shape="wide"] .sdk-stat-value {
+  font-size: clamp(20px, 42cqh, 64px);
+}
+
+.sdk-split {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.sdk-split > * {
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Side by side: items are vertically centered, except fills (charts) which take the full height. */
+[data-shape="wide"] .sdk-split {
+  flex-direction: row;
+  align-items: center;
+  gap: 20px;
+}
+
+[data-shape="wide"] .sdk-split > .sdk-fill {
+  align-self: stretch;
+}
+
+[data-shape="wide"] .sdk-split > * {
+  flex: 1 1 0;
+}
+
+[data-shape="wide"] .sdk-split > .sdk-summary {
+  flex: 0 0 auto;
+}
+
+.sdk-split > .sdk-fill {
+  flex: 1 1 0;
+}
+
+.sdk-summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+[data-shape="wide"] .sdk-summary {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+/* Text that is also a button (e.g. a location name that switches location). */
+.sdk-text-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.sdk-text-button:hover {
+  color: var(--text);
+  text-decoration: underline dotted;
+}
+
 /* Generic layout helpers for widgets. */
 
 .sdk-col {

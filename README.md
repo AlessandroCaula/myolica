@@ -42,3 +42,17 @@ export type MyWidgetData = DataOf<typeof server>;
 
 Add `{ "id": "my-widget", "type": "my-widget", "x": 0, "y": 4, "w": 4, "h": 2 }` to `config/dashboard.json`
 and restart `bun run dev`. The `widgets/` folder has real examples.
+
+### Adapting to the panel size
+
+The same layout runs on a laptop, a 4K monitor or a wide bar display, so widgets don't think in grid cells.
+`Component` gets `size` with the panel's pixels plus a **tier** (`xs` · `s` · `m` · `l`) and a **shape**
+(`wide` · `square` · `tall`). Text scales by itself (`cqh`/`cqw` units). Between tiers, show more or less with
+`atLeast(size.tier, "m")` or `className="sdk-hide-below-m"`. For wide strips, wrap the parts in `<Split>` and
+they go side by side.
+
+To see every widget at many sizes:
+
+```sh
+MYOLICA_CONFIG=config/examples/sizes.json PORT=7788 bun src/server/index.ts   # then open http://127.0.0.1:7788
+```

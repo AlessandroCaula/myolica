@@ -3,30 +3,31 @@
 
 import type { ComponentType } from "react";
 import type { InferSettings, SettingsSchema } from "./settings";
+import type { GridSize, PanelSize } from "./size";
 
 export * from "./components";
 export * from "./format";
 export * from "./hooks";
 export { defineSettings, type InferSettings, type SettingSpec, type SettingsSchema } from "./settings";
-
-/** Size of a widget instance, in grid cells. */
-export interface Size {
-  w: number;
-  h: number;
-}
+export { atLeast, type GridSize, type PanelSize, type Shape, type Tier } from "./size";
 
 export interface WidgetProps<D = undefined, S extends SettingsSchema = {}> {
   /** Latest result of the widget's `server.ts`. Always present (the host shows a loader until then). */
   data: D;
   settings: InferSettings<S>;
-  size: Size;
+  /** The panel's real size: pixels, tier (xs/s/m/l) and shape (wide/square/tall). Show more or less based on it. */
+  size: PanelSize;
 }
 
 export interface WidgetDefinition<D = undefined, S extends SettingsSchema = {}> {
   title: string;
   description?: string;
-  defaultSize: Size;
-  minSize?: Size;
+  /** Size in grid cells when added to a board. */
+  defaultSize: GridSize;
+  /** Smallest size (in cells) the editor allows. */
+  minSize?: GridSize;
+  /** Largest size (in cells) the editor allows. */
+  maxSize?: GridSize;
   /** Show the panel title bar. Defaults to true. */
   chrome?: boolean;
   settings?: S;

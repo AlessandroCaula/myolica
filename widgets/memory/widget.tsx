@@ -1,4 +1,14 @@
-import { defineWidget, formatBytes, formatPercent, Sparkline, Stat, toneFor, type Tone } from "@myolica/sdk";
+import {
+  defineWidget,
+  formatBytes,
+  formatPercent,
+  Sparkline,
+  Split,
+  Stat,
+  Summary,
+  toneFor,
+  type Tone,
+} from "@myolica/sdk";
 import type { MemoryData } from "./server";
 
 const PRESSURE_TONE: Record<NonNullable<MemoryData["pressure"]>, Tone> = {
@@ -11,8 +21,9 @@ export default defineWidget<MemoryData>({
   title: "Memory",
   description: "RAM in use (like Activity Monitor's “Memory Used”), with a 5-minute history.",
   defaultSize: { w: 4, h: 2 },
+  minSize: { w: 2, h: 1 },
 
-  Component({ data }) {
+  Component({ data, size }) {
     // On macOS, pressure is a better health signal than % used (the OS fills RAM on purpose).
     const tone = data.pressure ? PRESSURE_TONE[data.pressure] : toneFor(data.fraction);
     const details = [
@@ -21,22 +32,21 @@ export default defineWidget<MemoryData>({
       data.pressure && `pressure ${data.pressure}`,
     ].filter(Boolean);
 
+    const percent = formatPercent(data.fraction);
+    if (size.tier === "xs") return <Stat value={percent} tone={tone} />;
+
     return (
-      <div className="sdk-col">
-        <div className="sdk-row">
-          <Stat
-            value={formatPercent(data.fraction)}
-            tone={tone}
-            label={`${formatBytes(data.used)} of ${formatBytes(data.total, 0)}`}
-          />
-          <span className="sdk-muted" style={{ fontSize: 12, textAlign: "right" }}>
+      <Split>
+        <Summary>
+          <Stat value={percent} tone={tone} label={`${formatBytes(data.used)} of ${formatBytes(data.total, 0)}`} />
+          <span className="sdk-muted sdk-hide-below-m" style={{ fontSize: 12 }}>
             {details.join(" · ")}
           </span>
-        </div>
+        </Summary>
         <div className="sdk-fill">
           <Sparkline values={data.history} min={0} max={1} tone={tone} />
         </div>
-      </div>
+      </Split>
     );
   },
 });

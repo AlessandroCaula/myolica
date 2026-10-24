@@ -1,0 +1,154 @@
+{
+  "grid": {
+    "columns": 12,
+    "rows": 6,
+    "gap": 10
+  },
+  "widgets": [
+    {
+      "id": "cpu-xs",
+      "type": "cpu",
+      "x": 0,
+      "y": 0,
+      "w": 2,
+      "h": 1,
+      "title": "CPU xs"
+    },
+    {
+      "id": "cpu-s",
+      "type": "cpu",
+      "x": 2,
+      "y": 0,
+      "w": 2,
+      "h": 2,
+      "title": "CPU s"
+    },
+    {
+      "id": "cpu-m",
+      "type": "cpu",
+      "x": 4,
+      "y": 0,
+      "w": 4,
+      "h": 2,
+      "title": "CPU m",
+      "settings": {
+        "showCores": true
+      }
+    },
+    {
+      "id": "cpu-wide",
+      "type": "cpu",
+      "x": 8,
+      "y": 0,
+      "w": 4,
+      "h": 1,
+      "title": "CPU wide s"
+    },
+    {
+      "id": "weather-xs",
+      "type": "weather",
+      "x": 0,
+      "y": 1,
+      "w": 2,
+      "h": 1,
+      "title": "Weather xs"
+    },
+    {
+      "id": "mem-wide",
+      "type": "memory",
+      "x": 8,
+      "y": 1,
+      "w": 4,
+      "h": 1,
+      "title": "Memory wide s"
+    },
+    {
+      "id": "weather-s",
+      "type": "weather",
+      "x": 0,
+      "y": 2,
+      "w": 2,
+      "h": 2,
+      "title": "Weather s",
+      "settings": {
+        "locations": "Copenhagen; Kongens Lyngby; Rome, IT"
+      }
+    },
+    {
+      "id": "weather-m",
+      "type": "weather",
+      "x": 2,
+      "y": 2,
+      "w": 4,
+      "h": 2,
+      "title": "Weather m",
+      "settings": {
+        "locations": "Copenhagen; Kongens Lyngby; Rome, IT"
+      }
+    },
+    {
+      "id": "weather-wide",
+      "type": "weather",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2,
+      "title": "Weather wide l",
+      "settings": {
+        "locations": "Copenhagen; Kongens Lyngby; Rome, IT"
+      }
+    },
+    {
+      "id": "mem-xs",
+      "type": "memory",
+      "x": 0,
+      "y": 4,
+      "w": 2,
+      "h": 1,
+      "title": "Memory xs"
+    },
+    {
+      "id": "clock-xs",
+      "type": "clock",
+      "x": 0,
+      "y": 5,
+      "w": 2,
+      "h": 1
+    },
+    {
+      "id": "system-s",
+      "type": "system",
+      "x": 2,
+      "y": 4,
+      "w": 2,
+      "h": 2,
+      "title": "System s"
+    },
+    {
+      "id": "system-m",
+      "type": "system",
+      "x": 4,
+      "y": 4,
+      "w": 4,
+      "h": 2,
+      "title": "System m"
+    },
+    {
+      "id": "system-wide",
+      "type": "system",
+      "x": 8,
+      "y": 4,
+      "w": 4,
+      "h": 1,
+      "title": "System wide s"
+    },
+    {
+      "id": "clock-wide",
+      "type": "clock",
+      "x": 8,
+      "y": 5,
+      "w": 4,
+      "h": 1
+    }
+  ]
+}

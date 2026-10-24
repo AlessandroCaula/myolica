@@ -1,22 +1,30 @@
 import { existsSync, watch } from "node:fs";
 import { copyFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import type { DashboardConfig, WidgetInstance } from "../shared/protocol";
 
 const CONFIG_DIR = join(import.meta.dir, "../../config");
-/** Personal layout (git-ignored). Created from the default on first start. */
-const USER_CONFIG = join(CONFIG_DIR, "dashboard.json");
 const DEFAULT_CONFIG = join(CONFIG_DIR, "default.json");
+/**
+ * The layout in use. Normally the personal, git-ignored config/dashboard.json (created from the
+ * default on first start). `MYOLICA_CONFIG=path/to/layout.json` uses another file, e.g. for testing.
+ */
+const CONFIG_FILE = process.env.MYOLICA_CONFIG
+  ? resolve(process.env.MYOLICA_CONFIG)
+  : join(CONFIG_DIR, "dashboard.json");
 
 export async function loadConfig(knownTypes: ReadonlySet<string>): Promise<DashboardConfig> {
-  if (!existsSync(USER_CONFIG)) await copyFile(DEFAULT_CONFIG, USER_CONFIG);
-  return validateConfig(await Bun.file(USER_CONFIG).json(), knownTypes);
+  if (!existsSync(CONFIG_FILE)) {
+    if (process.env.MYOLICA_CONFIG) throw new Error(`config: ${CONFIG_FILE} does not exist`);
+    await copyFile(DEFAULT_CONFIG, CONFIG_FILE);
+  }
+  return validateConfig(await Bun.file(CONFIG_FILE).json(), knownTypes);
 }
 
-/** Calls `onChange` (debounced) whenever a file in config/ changes. Returns a stop function. */
+/** Calls `onChange` (debounced) whenever the config's folder changes. Returns a stop function. */
 export function watchConfig(onChange: () => void): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const watcher = watch(CONFIG_DIR, () => {
+  const watcher = watch(dirname(CONFIG_FILE), () => {
     clearTimeout(timer);
     timer = setTimeout(onChange, 150);
   });

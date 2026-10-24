@@ -28,13 +28,16 @@ const widget = clientOnly
 export default defineWidget({
   title: "${title}",
   defaultSize: { w: 4, h: 2 },
+  minSize: { w: 2, h: 1 },
 
-  Component() {
-    return <div>Hello from ${name}</div>;
+  // size.tier is "xs" | "s" | "m" | "l" and size.shape is "wide" | "square" | "tall":
+  // show more or less as the panel grows.
+  Component({ size }) {
+    return <div>Hello from ${name} ({size.tier}, {size.shape})</div>;
   },
 });
 `
-  : `import { defineSettings, defineWidget, Stat, type InferSettings } from "@myolica/sdk";
+  : `import { atLeast, defineSettings, defineWidget, Stat, type InferSettings } from "@myolica/sdk";
 import type { ${pascal}Data } from "./server";
 
 const settings = defineSettings({
@@ -46,10 +49,13 @@ export type ${pascal}Settings = InferSettings<typeof settings>;
 export default defineWidget<${pascal}Data, typeof settings>({
   title: "${title}",
   defaultSize: { w: 4, h: 2 },
+  minSize: { w: 2, h: 1 },
   settings,
 
-  Component({ data, settings }) {
-    return <Stat value={data.value} label={settings.label} />;
+  // size.tier is "xs" | "s" | "m" | "l" and size.shape is "wide" | "square" | "tall":
+  // show more or less as the panel grows.
+  Component({ data, settings, size }) {
+    return <Stat value={data.value} label={atLeast(size.tier, "s") ? settings.label : undefined} />;
   },
 });
 `;

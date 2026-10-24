@@ -1,7 +1,7 @@
 // Building blocks for widgets. Styling lives in src/web/styles.css under `.sdk-*`.
 // Keep these dumb and cheap: no internal state, no timers, SVG/CSS only.
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 export type Tone = "ok" | "warn" | "crit" | "info" | "muted";
 
@@ -84,6 +84,35 @@ export function Meter(props: { value: number; label?: ReactNode; text?: ReactNod
         />
       </div>
     </div>
+  );
+}
+
+/**
+ * Lays out its children stacked (top to bottom), or side by side in equal columns when the
+ * panel is wide. Pure CSS. A child with `className="sdk-fill"` takes the remaining space.
+ */
+export function Split(props: { children: ReactNode; style?: CSSProperties }) {
+  return (
+    <div className="sdk-split" style={props.style}>
+      {props.children}
+    </div>
+  );
+}
+
+/**
+ * The key number(s) of a widget: a row across the top when stacked, a compact column
+ * on the left when the panel is wide. Use as the first child of `<Split>`.
+ */
+export function Summary(props: { children: ReactNode }) {
+  return <div className="sdk-summary">{props.children}</div>;
+}
+
+/** Text that is also a button: looks like the surrounding text, underlines on hover. */
+export function TextButton(props: { children: ReactNode; onClick: () => void; title?: string }) {
+  return (
+    <button type="button" className="sdk-text-button" title={props.title} onClick={props.onClick}>
+      {props.children}
+    </button>
   );
 }
 
