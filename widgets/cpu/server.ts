@@ -38,13 +38,10 @@ const server = defineServer({
     const current = readTimes();
     state.previous = current;
 
-    let busy = 0;
-    let total = 0;
-    current.forEach((t, i) => {
-      busy += t.busy - previous[i]!.busy;
-      total += t.total - previous[i]!.total;
-    });
-    const usage = total > 0 ? round(busy / total) : 0;
+    const share = (busy: number, total: number) => (total > 0 ? round(busy / total) : 0);
+    const perCore = current.map((t, i) => share(t.busy - previous[i]!.busy, t.total - previous[i]!.total));
+    const sum = (key: keyof Times) => current.reduce((s, t, i) => s + t[key] - previous[i]![key], 0);
+    const usage = share(sum("busy"), sum("total"));
 
     state.history.push(usage);
     if (state.history.length > HISTORY) state.history.shift();
@@ -53,6 +50,7 @@ const server = defineServer({
     return {
       usage,
       history: [...state.history],
+      perCore,
       load: [load1!, load5!, load15!] as const,
       cores: current.length,
     };

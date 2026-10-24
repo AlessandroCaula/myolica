@@ -6,7 +6,7 @@ import { Sparkline, Stat, type Tone } from "./components";
 import type { PanelSize, SIZES } from "./size";
 
 /**
- * small → the number · medium → number + chart · large → number + details + chart.
+ * small → the number · medium → number + chart · large → number + details + extra + chart.
  */
 export function MetricView(props: {
   size: PanelSize<keyof typeof SIZES.compact>;
@@ -19,6 +19,8 @@ export function MetricView(props: {
   label?: ReactNode;
   /** Large: a line of context under the number, e.g. the load average. */
   details?: ReactNode;
+  /** Large: anything between the number and the chart, e.g. per-core bars. */
+  extra?: ReactNode;
 }) {
   const { size, value, tone } = props;
   if (size.name === "small") return <Stat fill value={value} tone={tone} />;
@@ -46,6 +48,7 @@ export function MetricView(props: {
           {props.details}
         </span>
       )}
+      {props.extra}
       {chart}
     </div>
   );
