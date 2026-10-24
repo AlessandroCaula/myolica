@@ -1,5 +1,5 @@
 // Screenshot the running dashboard and report browser-side cost, via headless Chrome.
-// usage: bun run screenshot [out.png] [--width=1920] [--height=1080] [--url=http://127.0.0.1:7777/] [--click=<css selector>]
+// usage: bun run screenshot [out.png] [--width=1920] [--height=1080] [--url=http://127.0.0.1:7777/] [--click=<css selector>]...
 //
 // Prints: JS heap, DOM node count, and main-thread time (script + style + layout)
 // spent over 10s of idle — the numbers the performance budget in CLAUDE.md refers to.
@@ -14,8 +14,8 @@ const out = args.find((a) => !a.startsWith("--")) ?? join(tmpdir(), "myolica.png
 const width = Number(flag("width", "1920"));
 const height = Number(flag("height", "1080"));
 const url = flag("url", "http://127.0.0.1:7777/");
-/** Click every element matching this selector before measuring — to test interactive widgets. */
-const click = flag("click", "");
+/** Before measuring, click every element matching each `--click` selector, in order — to test interactive UI. */
+const clicks = args.filter((a) => a.startsWith("--click=")).map((a) => a.slice("--click=".length));
 const PORT = 9333;
 
 const CHROME_PATHS: Partial<Record<NodeJS.Platform, string>> = {
@@ -42,7 +42,7 @@ try {
   await cdp.send("Performance.enable");
   await cdp.send("Page.navigate", { url });
   await Bun.sleep(4_000); // let data arrive
-  if (click) {
+  for (const click of clicks) {
     const { result } = await cdp.send("Runtime.evaluate", {
       expression: `(() => { const els = document.querySelectorAll(${JSON.stringify(click)}); els.forEach((el) => el.click()); return els.length; })()`,
       returnByValue: true,

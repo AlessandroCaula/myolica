@@ -25,7 +25,7 @@ function readTimes(): Times[] {
 const round = (n: number) => Math.round(n * 1000) / 1000;
 
 const server = defineServer({
-  interval: "2s",
+  interval: "5s",
   initialState: (): State => ({ history: [] }),
 
   fetch({ state, settings }: ServerContext<CpuSettings, State>) {

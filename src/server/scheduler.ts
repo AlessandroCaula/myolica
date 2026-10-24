@@ -37,7 +37,11 @@ class Job {
   ) {
     const { server, definition } = entry;
     this.key = jobKey(instance);
-    this.interval = Math.max(MIN_INTERVAL_MS, parseDuration(server.interval));
+    this.interval = Math.max(
+      MIN_INTERVAL_MS,
+      server.minInterval ? parseDuration(server.minInterval) : 0,
+      parseDuration(instance.interval ?? server.interval),
+    );
     this.timeout = server.timeout ? parseDuration(server.timeout) : DEFAULT_TIMEOUT_MS;
     this.settings = resolveSettings(definition.settings, instance.settings);
     this.state = server.initialState?.();
@@ -100,7 +104,7 @@ class Job {
 }
 
 /** Identity of a job: if any of this changes, the job is recreated. */
-const jobKey = (i: WidgetInstance) => JSON.stringify([i.id, i.type, i.settings ?? {}]);
+const jobKey = (i: WidgetInstance) => JSON.stringify([i.id, i.type, i.interval, i.settings ?? {}]);
 
 export class Scheduler {
   private jobs = new Map<string, Job>();

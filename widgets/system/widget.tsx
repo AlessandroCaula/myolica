@@ -1,4 +1,4 @@
-import { defineWidget, formatBytes, formatDuration, formatPercent, KeyValue, Meter, SIZES, toneFor } from "@myolica/sdk";
+import { defineWidget, formatBytes, formatDuration, formatPercent, KeyValue, Meter, SIZES, toneFor, useNow } from "@myolica/sdk";
 import type { SystemData } from "./server";
 
 /** Low battery is bad, so the scale is inverted compared to "usage" meters. */
@@ -55,7 +55,7 @@ export default defineWidget<SystemData>()({
         <KeyValue
           items={[
             [data.hostname, data.osVersion],
-            ["Uptime", formatDuration(data.uptime)],
+            ["Uptime", <Uptime since={data.bootTime} />],
           ]}
         />
         {meters}
@@ -63,3 +63,9 @@ export default defineWidget<SystemData>()({
     );
   },
 });
+
+/** Counts up in the browser, so only this text re-renders, once a minute. */
+function Uptime({ since }: { since: number }) {
+  const now = useNow(60_000);
+  return <>{formatDuration((now.getTime() - since) / 1000)}</>;
+}

@@ -16,8 +16,10 @@ export interface ServerContext<S = {}, St = undefined> {
 }
 
 export interface ServerDefinition<D, S = {}, St = undefined> {
-  /** How often `fetch` runs while a dashboard is open. Minimum 1s. */
+  /** How often `fetch` runs while a dashboard is open, unless the instance sets its own. Minimum 1s. */
   interval: Duration;
+  /** The fastest interval an instance may choose, e.g. to respect an API's rate limit. Defaults to 1s. */
+  minInterval?: Duration;
   /** Max time a single run may take. Defaults to 10s. */
   timeout?: Duration;
   initialState?: () => St;

@@ -45,9 +45,9 @@ export const Panel = memo(function Panel({ instance }: { instance: WidgetInstanc
     );
   }
 
-  const { definition, hasServer } = entry;
+  const { definition } = entry;
   const card = showsCard(instance);
-  const waiting = hasServer && state?.data === undefined;
+  const waiting = entry.server && state?.data === undefined;
 
   return (
     <section className={card ? "panel" : "panel panel-bare"} style={style}>

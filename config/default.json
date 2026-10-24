@@ -5,6 +5,7 @@
     {"id":"weather","type":"weather","x":2,"y":0,"w":4,"h":2},
     {"id":"cpu","type":"cpu","x":6,"y":0,"w":2,"h":2,"settings":{"showCores":true}},
     {"id":"memory","type":"memory","x":8,"y":0,"w":2,"h":2},
-    {"id":"system","type":"system","x":10,"y":0,"w":2,"h":2}
+    {"id":"system","type":"system","x":10,"y":0,"w":2,"h":2},
+    {"id":"calendar","type":"calendar","x":0,"y":2,"w":2,"h":2}
   ]
 }

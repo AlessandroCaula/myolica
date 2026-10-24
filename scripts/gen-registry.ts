@@ -3,19 +3,29 @@
 
 import { Glob } from "bun";
 import { join, relative } from "node:path";
+import type { ServerDefinition } from "../src/sdk/server";
 
 const ROOT = join(import.meta.dir, "..");
 const WIDGETS_DIR = join(ROOT, "widgets");
 const NAME = /^[a-z][a-z0-9-]*$/;
 
-const types: { name: string; hasServer: boolean }[] = [];
+const types: { name: string; hasServer: boolean; intervals?: Record<string, string> }[] = [];
 for await (const file of new Glob("*/widget.tsx").scan(WIDGETS_DIR)) {
   const name = file.split("/")[0]!;
   if (!NAME.test(name)) {
     console.warn(`skipping widgets/${name}: folder names must be kebab-case`);
     continue;
   }
-  types.push({ name, hasServer: await Bun.file(join(WIDGETS_DIR, name, "server.ts")).exists() });
+  const serverFile = join(WIDGETS_DIR, name, "server.ts");
+  const hasServer = await Bun.file(serverFile).exists();
+  // The browser shows the update intervals in the settings form but must not import server code,
+  // so they are copied into the web registry here.
+  let intervals: Record<string, string> | undefined;
+  if (hasServer) {
+    const { interval, minInterval } = (await import(serverFile)).default as ServerDefinition<unknown>;
+    intervals = { interval, ...(minInterval && { minInterval }) };
+  }
+  types.push({ name, hasServer, intervals });
 }
 types.sort((a, b) => a.name.localeCompare(b.name));
 
@@ -35,7 +45,9 @@ await write("src/web/registry.gen.ts", [
   ...types.map((t) => `import ${ident(t.name)} from "{{${t.name}:widget.tsx}}";`),
   "",
   "export const widgets: Record<string, WebRegistryEntry> = {",
-  ...types.map((t) => `  "${t.name}": { definition: ${ident(t.name)}, hasServer: ${t.hasServer} },`),
+  ...types.map(
+    (t) => `  "${t.name}": { definition: ${ident(t.name)}${t.intervals ? `, server: { ${Object.entries(t.intervals).map(([k, v]) => `${k}: "${v}"`).join(", ")} }` : ""} },`,
+  ),
   "};",
 ]);
 

@@ -5,8 +5,8 @@ import { observeSize, type BoxSize } from "./resize";
 export type { BoxSize } from "./resize";
 
 /**
- * Current time, re-rendering every `stepMs`, aligned to the step boundary
- * (e.g. 60_000 re-renders exactly when the minute changes).
+ * Current time, re-rendering every `stepMs`, aligned to the step boundary in local time
+ * (e.g. 60_000 re-renders exactly when the minute changes, 3_600_000 on the hour).
  * Prefer the largest step that still looks right — every tick is a re-render.
  */
 export function useNow(stepMs: number): Date {
@@ -14,12 +14,15 @@ export function useNow(stepMs: number): Date {
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     const schedule = () => {
+      // Local time, so hour steps land on the hour in zones like UTC+5:30. Recomputed each tick,
+      // so a daylight-saving change only shifts one tick.
+      const local = Date.now() - new Date().getTimezoneOffset() * 60_000;
       timer = setTimeout(
         () => {
           setNow(new Date());
           schedule();
         },
-        stepMs - (Date.now() % stepMs),
+        stepMs - (local % stepMs),
       );
     };
     schedule();

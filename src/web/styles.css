@@ -5,17 +5,22 @@
 @import "./editor/editor.css";
 
 :root {
-  --bg: #0b0c0e;
-  --panel: #16181d;
-  --border: #23262d;
-  --text: #d8d9da;
-  --muted: #8e919a;
-  --faint: #5a5e68;
-  --info: #6e9fff;
-  --ok: #73bf69;
-  --warn: #fade2a;
-  --crit: #f2495c;
+  /* Warm, muted dark theme with pastel accents (after the owner's terminal palette). */
+  --bg: #262427;
+  --panel: #1f1d20;
+  --border: #3c3836;
+  --text: #fbf1c7;
+  --muted: #a89984;
+  --faint: #665c54;
+  --info: #49cae4;
+  --ok: #bcdf59;
+  --warn: #ffca58;
+  --crit: #ff7d7d;
+  /* Highlights that aren't a status, e.g. today in the calendar. */
+  --accent: #ff7d7d;
   --radius: 6px;
+  /* Checkboxes and other native controls use the palette too. */
+  accent-color: var(--info);
   font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
   font-size: 14px;
   color: var(--text);

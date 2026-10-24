@@ -1,4 +1,5 @@
 import type { SettingSpec, SettingsSchema } from "../../sdk";
+import { parseDuration, type Duration } from "../../sdk/duration";
 import { resolveSettings } from "../../sdk/settings";
 import type { WidgetInstance } from "../../shared/protocol";
 import { showsCard } from "../Panel";
@@ -16,7 +17,8 @@ export function SettingsDialog(props: {
   onClose: () => void;
 }) {
   const { instance, onChange } = props;
-  const definition = widgets[instance.type]?.definition;
+  const entry = widgets[instance.type];
+  const definition = entry?.definition;
   const schema: SettingsSchema = definition?.settings ?? {};
   const values = resolveSettings(schema, instance.settings) as Record<string, unknown>;
   const card = showsCard(instance);
@@ -41,10 +43,17 @@ export function SettingsDialog(props: {
             onInput={(event) => onChange({ title: event.currentTarget.value || undefined })}
           />
         </label>
+        {entry?.server && (
+          <IntervalField
+            value={instance.interval}
+            {...entry.server}
+            onChange={(interval) => onChange({ interval })}
+          />
+        )}
         {Object.entries(schema).map(([key, spec]) => (
           <Field key={key} name={key} spec={spec} value={values[key]} onChange={(value) => setValue(key, value)} />
         ))}
-        {Object.keys(schema).length > 0 && (
+        {entry?.server && (
           <p className="sdk-faint">Data from the server (e.g. a new location) refreshes after saving.</p>
         )}
         <footer>
@@ -111,4 +120,33 @@ function Field(props: { name: string; spec: SettingSpec; value: unknown; onChang
         </label>
       );
   }
+}
+
+const INTERVALS: readonly Duration[] = ["1s", "2s", "5s", "10s", "30s", "1m", "5m", "15m", "30m", "1h", "6h", "24h"];
+
+/** How often the widget's server part updates: its own default, or a choice no faster than it allows. */
+function IntervalField(props: {
+  value: Duration | undefined;
+  interval: Duration;
+  minInterval?: Duration;
+  onChange: (value: Duration | undefined) => void;
+}) {
+  const fastest = parseDuration(props.minInterval ?? "1s");
+  const choices = INTERVALS.filter((choice) => parseDuration(choice) >= fastest && choice !== props.interval);
+  // Keep a hand-written value from the config file selectable.
+  if (props.value && props.value !== props.interval && !choices.includes(props.value)) choices.push(props.value);
+  return (
+    <label>
+      Update every
+      <select
+        value={props.value ?? ""}
+        onChange={(event) => props.onChange((event.currentTarget.value as Duration) || undefined)}
+      >
+        <option value="">{props.interval} (default)</option>
+        {choices.map((choice) => (
+          <option key={choice}>{choice}</option>
+        ))}
+      </select>
+    </label>
+  );
 }

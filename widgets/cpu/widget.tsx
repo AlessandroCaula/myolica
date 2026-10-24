@@ -9,7 +9,7 @@ export type CpuSettings = InferSettings<typeof settings>;
 
 export default defineWidget<CpuData>()({
   title: "CPU",
-  description: "Total CPU usage with a 2-minute history.",
+  description: "Total CPU usage with its recent history (60 updates).",
   sizes: SIZES.compact,
   defaultSize: "large",
   settings,

@@ -1,6 +1,7 @@
 import { existsSync, watch } from "node:fs";
 import { copyFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
+import { parseDuration, type Duration } from "../sdk/duration";
 import { insideGrid, overlaps } from "../shared/layout";
 import type { DashboardConfig, GridConfig, WidgetInstance } from "../shared/protocol";
 
@@ -70,6 +71,9 @@ function validateConfig(raw: unknown, knownTypes: ReadonlySet<string>): Dashboar
     if (other) throw new Error(`${where}: overlaps widget "${other.id}"`);
     if (w.title !== undefined && typeof w.title !== "string") throw new Error(`${where}: \`title\` must be a string`);
     if (w.card !== undefined && typeof w.card !== "boolean") throw new Error(`${where}: \`card\` must be true or false`);
+    if (w.interval !== undefined && !isDuration(w.interval)) {
+      throw new Error(`${where}: \`interval\` must be a duration like "30s", "5m" or "1h"`);
+    }
     if (w.settings !== undefined && (typeof w.settings !== "object" || w.settings === null || Array.isArray(w.settings))) {
       throw new Error(`${where}: \`settings\` must be an object`);
     }
@@ -84,6 +88,7 @@ function validateConfig(raw: unknown, knownTypes: ReadonlySet<string>): Dashboar
       h: w.h,
       ...(w.title !== undefined && { title: w.title }),
       ...(w.card !== undefined && { card: w.card }),
+      ...(w.interval !== undefined && { interval: w.interval }),
       ...(w.settings && Object.keys(w.settings).length > 0 && { settings: w.settings }),
     });
   }
@@ -92,4 +97,11 @@ function validateConfig(raw: unknown, knownTypes: ReadonlySet<string>): Dashboar
 }
 
 const isNonNegativeInt = (n: unknown) => Number.isInteger(n) && (n as number) >= 0;
+const isDuration = (value: unknown): value is Duration => {
+  try {
+    return typeof value === "string" && parseDuration(value as Duration) > 0;
+  } catch {
+    return false;
+  }
+};
 const isPositiveInt = (n: unknown) => Number.isInteger(n) && (n as number) > 0;

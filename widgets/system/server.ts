@@ -43,12 +43,16 @@ async function readBattery(signal: AbortSignal): Promise<Battery | undefined> {
   return undefined;
 }
 
+const DISK_STEP = 2 ** 30 / 10;
+
 async function readDisk() {
   // On macOS "/" is the read-only system volume; user data lives on the Data volume.
   const path = process.platform === "darwin" ? "/System/Volumes/Data" : process.platform === "win32" ? "C:\\" : "/";
   const fs = await statfs(path);
   const total = fs.blocks * fs.bsize;
-  return { total, used: total - fs.bavail * fs.bsize };
+  // Rounded to 0.1 GB: the exact byte count changes on every write and would re-send the data each time.
+  const used = Math.round((total - fs.bavail * fs.bsize) / DISK_STEP) * DISK_STEP;
+  return { total, used };
 }
 
 async function readOsVersion(signal: AbortSignal): Promise<string> {
@@ -57,7 +61,9 @@ async function readOsVersion(signal: AbortSignal): Promise<string> {
 }
 
 const server = defineServer({
-  interval: "30s",
+  interval: "1m",
+  // Each update spawns pmset on macOS.
+  minInterval: "5s",
   initialState: () => ({ osVersion: undefined as string | undefined }),
 
   async fetch({ state, signal }: ServerContext<{}, { osVersion?: string }>) {
@@ -66,7 +72,8 @@ const server = defineServer({
     return {
       hostname: os.hostname().replace(/\.local$/, ""),
       osVersion: state.osVersion,
-      uptime: Math.round(os.uptime()),
+      // The boot time, not the uptime: it doesn't change, so the data isn't re-sent just because time passed.
+      bootTime: Math.round((Date.now() / 1000 - os.uptime()) / 60) * 60_000,
       battery,
       disk,
     };

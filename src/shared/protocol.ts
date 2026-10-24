@@ -1,6 +1,8 @@
 // Types shared by the server and the browser. This is the wire contract:
 // change it deliberately and update both sides together.
 
+import type { Duration } from "../sdk/duration";
+
 export interface GridConfig {
   /** Number of columns the screen is divided into. */
   columns: number;
@@ -23,6 +25,8 @@ export interface WidgetInstance {
   title?: string;
   /** Show as a card (title bar + background). Defaults to the widget's own preference. */
   card?: boolean;
+  /** How often the widget's server part runs, overriding its own `interval` (never below its `minInterval`). */
+  interval?: Duration;
   /** Overrides for the widget's declared settings. */
   settings?: Record<string, unknown>;
 }
