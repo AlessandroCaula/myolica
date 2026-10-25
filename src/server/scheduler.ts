@@ -6,6 +6,8 @@
 // - Unchanged results are not re-sent to the browser.
 // - A failure is retried soon (an hourly widget doesn't show an error for an hour), then less and less often
 //   (never faster than the widget's minInterval), so a broken API isn't hammered.
+// - "Refresh now" runs a widget at once, but at most once a minute: one extra request is harmless, a stream of
+//   clicks isn't.
 
 import { parseDuration } from "../sdk/duration";
 import { resolveSettings } from "../sdk/settings";
@@ -17,6 +19,8 @@ const DEFAULT_TIMEOUT_MS = 10_000;
 const MAX_BACKOFF_MS = 10 * 60_000;
 /** The first retry after a failure, unless the widget's minInterval or interval says otherwise. */
 const RETRY_MS = 60_000;
+/** The shortest time between two "Refresh now" of one widget. */
+const REFRESH_GAP_MS = 60_000;
 
 type Publish = (update: WidgetUpdate) => void;
 
@@ -31,6 +35,9 @@ class Job {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private abort: AbortController | undefined;
   private active = false;
+  private running = false;
+  /** When "Refresh now" last ran it (0: never). */
+  private refreshedAt = 0;
   private failures = 0;
   private lastJson: string | undefined;
   last: WidgetUpdate | undefined;
@@ -64,12 +71,24 @@ class Job {
     this.abort?.abort();
   }
 
+  /** Runs now, unless it's running already. Returns why it can't, or undefined. */
+  refresh(): string | undefined {
+    if (!this.active) return "Not shown on an open dashboard";
+    if (this.running) return undefined;
+    const wait = this.refreshedAt + REFRESH_GAP_MS - Date.now();
+    if (wait > 0) return `Refreshed just now: try again in ${Math.ceil(wait / 1000)} s`;
+    this.refreshedAt = Date.now();
+    this.schedule(0);
+    return undefined;
+  }
+
   private schedule(delay: number) {
     clearTimeout(this.timer);
     this.timer = setTimeout(() => void this.run(), delay);
   }
 
   private async run() {
+    this.running = true;
     this.abort = new AbortController();
     const signal = AbortSignal.any([this.abort.signal, AbortSignal.timeout(this.timeout)]);
     try {
@@ -93,6 +112,8 @@ class Job {
       const message = err instanceof Error ? err.message : String(err);
       console.warn(`[${this.instance.id}] ${message}`);
       this.emit({ id: this.instance.id, error: message, updatedAt: Date.now() });
+    } finally {
+      this.running = false;
     }
     if (!this.active) return;
     // Slow widgets retry sooner than their interval, fast ones back off up to MAX_BACKOFF_MS.
@@ -144,6 +165,12 @@ export class Scheduler {
   show(ids: ReadonlySet<string>) {
     this.visible = ids;
     for (const [id, job] of this.jobs) ids.has(id) ? job.start() : job.stop();
+  }
+
+  /** "Refresh now" for one widget. Returns why it can't run, or undefined when it does (or already is). */
+  refresh(id: string): string | undefined {
+    const job = this.jobs.get(id);
+    return job ? job.refresh() : "Save the layout first";
   }
 
   snapshot(): WidgetUpdate[] {

@@ -102,6 +102,15 @@ const server = Bun.serve({
           await saveConfig({ ...config, widgets: updated }, knownTypes);
         })),
     },
+    // "Refresh now" from a widget's settings: runs it at once; the new data arrives like any update.
+    "/api/widgets/:id/refresh": {
+      POST: local((request: Bun.BunRequest<"/api/widgets/:id/refresh">) => {
+        const refused = refuseWrite(request);
+        if (refused) return refused;
+        const problem = scheduler.refresh(request.params.id);
+        return problem ? Response.json({ error: problem }, { status: 409 }) : new Response(null, { status: 202 });
+      }),
+    },
   },
 });
 

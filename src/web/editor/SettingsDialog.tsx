@@ -1,7 +1,9 @@
+import { useState } from "react";
 import type { SettingSpec, SettingsSchema } from "../../sdk";
 import { parseDuration, type Duration } from "../../sdk/duration";
 import { resolveSettings, settingsOverrides } from "../../sdk/settings";
 import type { WidgetInstance } from "../../shared/protocol";
+import { refreshWidget } from "../api";
 import { showsCard } from "../Panel";
 import { widgets } from "../registry";
 import { Dialog } from "./Dialog";
@@ -58,12 +60,33 @@ export function SettingsDialog(props: {
         )}
         {definition?.source && <p className="edit-source">Data: {definition.source}</p>}
         <footer>
+          {entry?.server && <RefreshButton id={instance.id} />}
           <button type="submit" className="edit-primary">
             Done
           </button>
         </footer>
       </form>
     </Dialog>
+  );
+}
+
+/** Fetches the widget's data now, with its saved settings; the panel shows it when it arrives. */
+function RefreshButton({ id }: { id: string }) {
+  const [status, setStatus] = useState<string>();
+  const refresh = () => {
+    setStatus("Refreshing…");
+    refreshWidget(id).then(
+      () => setStatus("Updating now"),
+      (err: unknown) => setStatus(err instanceof Error ? err.message : String(err)),
+    );
+  };
+  return (
+    <>
+      <button type="button" onClick={refresh}>
+        Refresh now
+      </button>
+      <small className="edit-help edit-status">{status}</small>
+    </>
   );
 }
 
