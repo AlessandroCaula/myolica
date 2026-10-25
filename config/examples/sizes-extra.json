@@ -53,6 +53,18 @@
     {
       "id": "system-wide",
       "type": "system"
+    },
+    {
+      "id": "currency-small",
+      "type": "currency"
+    },
+    {
+      "id": "currency-medium",
+      "type": "currency"
+    },
+    {
+      "id": "currency-large",
+      "type": "currency"
     }
   ],
   "boards": [
@@ -128,6 +140,27 @@
           "x": 4,
           "y": 4,
           "w": 4,
+          "h": 2
+        },
+        {
+          "id": "currency-small",
+          "x": 1,
+          "y": 2,
+          "w": 1,
+          "h": 1
+        },
+        {
+          "id": "currency-medium",
+          "x": 8,
+          "y": 4,
+          "w": 2,
+          "h": 1
+        },
+        {
+          "id": "currency-large",
+          "x": 0,
+          "y": 3,
+          "w": 2,
           "h": 2
         }
       ]

@@ -2,6 +2,7 @@
 // Keep these dumb and cheap: no internal state, no timers, SVG/CSS only.
 
 import type { CSSProperties, ReactNode } from "react";
+import { formatChange } from "./format";
 
 export type Tone = "ok" | "warn" | "crit" | "info" | "muted";
 
@@ -19,6 +20,19 @@ export function toneFor(value: number, steps = USAGE_THRESHOLDS): Tone {
 }
 
 export const toneColor = (tone: Tone) => `var(--${tone})`;
+
+/** Up is "ok", down is "crit", none is "muted": for price changes (stocks, currencies). */
+export const toneOfChange = (change: number): Tone => (change > 0 ? "ok" : change < 0 ? "crit" : "muted");
+
+/** A change in its colour ("+1.23%"), optionally followed by a faint label for its period ("+12% 1y"). */
+export function Change({ change, label }: { change: number; label?: string }) {
+  return (
+    <span style={{ color: toneColor(toneOfChange(change)), fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
+      {formatChange(change)}
+      {label && <span className="sdk-faint"> {label}</span>}
+    </span>
+  );
+}
 
 /**
  * Big number that scales with the panel size. `fill`: the number is the whole layout (e.g. a 1×1

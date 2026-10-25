@@ -1,4 +1,4 @@
-import { defineSettings, defineWidget, FailedNote, SIZES, Sparkline, toneColor, type InferSettings, type Tone } from "@myolica/sdk";
+import { Change, defineSettings, defineWidget, FailedNote, SIZES, Sparkline, toneOfChange, type InferSettings } from "@myolica/sdk";
 import { PERIOD_NAMES, PERIODS } from "./periods";
 import type { StocksData } from "./server";
 
@@ -18,25 +18,8 @@ export type StocksSettings = InferSettings<typeof settings>;
 
 type Quote = StocksData["quotes"][number];
 
-const toneOf = (change: number): Tone => (change > 0 ? "ok" : change < 0 ? "crit" : "muted");
 const price = (q: Quote) =>
   q.price.toLocaleString(undefined, { minimumFractionDigits: q.decimals, maximumFractionDigits: q.decimals });
-/** "+1.23%"; big changes (long periods) without decimals: "+412%". */
-function percent(change: number) {
-  const digits = Math.abs(change) >= 1 ? 0 : 2;
-  const value = (change * 100).toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits });
-  return `${change > 0 ? "+" : ""}${value}%`;
-}
-
-/** A change in its colour, optionally followed by a faint period label ("+12% 1y"). */
-function Change({ change, label }: { change: number; label?: string }) {
-  return (
-    <span style={{ color: toneColor(toneOf(change)), fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
-      {percent(change)}
-      {label && <span className="sdk-faint"> {label}</span>}
-    </span>
-  );
-}
 
 export default defineWidget<StocksData>()({
   title: "Stocks",
@@ -88,7 +71,7 @@ export default defineWidget<StocksData>()({
             {chart && (
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                 <div style={{ flex: 1, height: 16 }}>
-                  <Sparkline values={q.history} tone={toneOf(q.periodChange)} />
+                  <Sparkline values={q.history} tone={toneOfChange(q.periodChange)} />
                 </div>
                 {label && <span style={{ fontSize: 11 }}>{periodChange(q)}</span>}
               </div>

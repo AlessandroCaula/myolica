@@ -26,6 +26,13 @@ export function formatPercent(fraction: number, digits = 0): string {
   return `${(fraction * 100).toFixed(digits)}%`;
 }
 
+/** A change, signed: 0.0123 → "+1.23%"; from 100% on without decimals (long periods): 4.12 → "+412%". */
+export function formatChange(fraction: number): string {
+  const digits = Math.abs(fraction) >= 1 ? 0 : 2;
+  const value = (fraction * 100).toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  return `${fraction > 0 ? "+" : ""}${value}%`;
+}
+
 /** Milliseconds ago → "now", "12 min", "3 h", "2 d" (short, for list rows). */
 export function formatAge(ms: number): string {
   const minutes = Math.floor(ms / 60_000);
