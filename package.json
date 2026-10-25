@@ -9,7 +9,8 @@
     "start": "bun run build && NODE_ENV=production bun src/server/index.ts",
     "new": "bun scripts/new-widget.ts",
     "typecheck": "bun run gen && tsc --noEmit",
-    "screenshot": "bun scripts/screenshot.ts"
+    "screenshot": "bun scripts/screenshot.ts",
+    "app": "bun scripts/build-app.ts"
   },
   "dependencies": {
     "preact": "^11.0.1",

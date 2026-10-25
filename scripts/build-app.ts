@@ -1,0 +1,82 @@
+// `bun run app`: builds app/macos/Myolica.app, the native window for the dashboard (app/macos/main.swift).
+// Needs only the Swift compiler of Apple's Command Line Tools. The app runs this project folder with this
+// Bun, so widgets are still edited here: rebuilding the app is only needed when main.swift changes.
+
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+if (process.platform !== "darwin") {
+  console.error("Myolica.app is for macOS; elsewhere run `bun run start` and open the page in a browser.");
+  process.exit(1);
+}
+
+const ROOT = join(import.meta.dir, "..");
+const APP = join(ROOT, "app/macos/Myolica.app");
+const CONTENTS = join(APP, "Contents");
+/** The oldest macOS the app runs on (WebKit and AppKit APIs it uses). */
+const MIN_MACOS = "14.0";
+
+/** Runs a command, stopping the build with its output if it fails. */
+async function run(cmd: string[]) {
+  const proc = Bun.spawn(cmd, { stdout: "pipe", stderr: "pipe" });
+  const [out, err, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
+  if (code !== 0) {
+    console.error(`${cmd[0]} failed:\n${out}${err}`);
+    process.exit(1);
+  }
+}
+
+await rm(APP, { recursive: true, force: true });
+await mkdir(join(CONTENTS, "MacOS"), { recursive: true });
+await mkdir(join(CONTENTS, "Resources"), { recursive: true });
+
+// An explicit target: without one, swiftc targets the computer's own macOS and can get it wrong (it picked
+// macOS 28 on macOS 27, and the app then refused to open from Finder or Raycast).
+const target = `${process.arch === "x64" ? "x86_64" : "arm64"}-apple-macos${MIN_MACOS}`;
+await run(["swiftc", "-O", "-swift-version", "5", "-target", target, "-o", join(CONTENTS, "MacOS/Myolica"), join(ROOT, "app/macos/main.swift")]);
+
+// The icon: the logo with the margin macOS icons have (artwork 824 of 1024 px), rendered by Quick Look.
+const work = await mkdtemp(join(tmpdir(), "myolica-icon-"));
+const logo = await Bun.file(join(ROOT, "src/web/logo.svg")).text();
+const margin = (64 * 1024) / 824;
+await Bun.write(join(work, "icon.svg"), logo.replace('viewBox="0 0 64 64"', `viewBox="${(64 - margin) / 2} ${(64 - margin) / 2} ${margin} ${margin}"`));
+await run(["qlmanage", "-t", "-s", "1024", "-o", work, join(work, "icon.svg")]);
+const iconset = join(work, "Myolica.iconset");
+await mkdir(iconset);
+for (const size of [16, 32, 128, 256, 512]) {
+  await run(["sips", "-z", `${size}`, `${size}`, join(work, "icon.svg.png"), "--out", join(iconset, `icon_${size}x${size}.png`)]);
+  await run(["sips", "-z", `${size * 2}`, `${size * 2}`, join(work, "icon.svg.png"), "--out", join(iconset, `icon_${size}x${size}@2x.png`)]);
+}
+await run(["iconutil", "-c", "icns", iconset, "-o", join(CONTENTS, "Resources/Myolica.icns")]);
+await rm(work, { recursive: true, force: true });
+
+// MyolicaProject/MyolicaBun: what the app runs (read by `Setup` in main.swift).
+const xml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+await Bun.write(
+  join(CONTENTS, "Info.plist"),
+  `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>Myolica</string>
+  <key>CFBundleIdentifier</key><string>app.myolica</string>
+  <key>CFBundleExecutable</key><string>Myolica</string>
+  <key>CFBundleIconFile</key><string>Myolica</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>0.1</string>
+  <key>LSMinimumSystemVersion</key><string>${MIN_MACOS}</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <!-- The dashboard is plain http on this computer. -->
+  <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
+  <key>MyolicaProject</key><string>${xml(ROOT)}</string>
+  <key>MyolicaBun</key><string>${xml(process.execPath)}</string>
+  <key>MyolicaPort</key><integer>7777</integer>
+</dict>
+</plist>
+`,
+);
+
+// Ad-hoc signature: Apple silicon only runs signed code (this one is signed for this Mac, not for sharing).
+await run(["codesign", "--force", "--sign", "-", APP]);
+console.log(`Built ${APP.slice(ROOT.length + 1)}`);

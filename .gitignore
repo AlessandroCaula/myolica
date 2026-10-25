@@ -4,3 +4,4 @@ dist/
 *.gen.ts
 .DS_Store
 config/dashboard.json
+app/macos/*.app

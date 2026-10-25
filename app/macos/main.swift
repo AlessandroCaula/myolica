@@ -1,0 +1,290 @@
+// Myolica.app: a native window for the dashboard, built by `bun run app` (scripts/build-app.ts).
+//
+// It runs the project it was built from: builds the page, starts the server in production mode as a child
+// process, and shows the dashboard in a WebKit window (the system's own engine, nothing bundled). Quitting
+// stops the server. Closing the window keeps the app in the menu bar: with no dashboard open the server runs
+// no widgets, so a closed window costs almost nothing. If a server already answers on the port (e.g.
+// `bun run dev`), the app shows that one and leaves it alone.
+
+import AppKit
+import WebKit
+
+/// Where things are, written into Info.plist by the build script.
+struct Setup {
+  let project: URL
+  let bun: URL
+  let port: Int
+
+  static func fromBundle() -> Setup? {
+    let info = Bundle.main.infoDictionary ?? [:]
+    guard let project = info["MyolicaProject"] as? String, let bun = info["MyolicaBun"] as? String else { return nil }
+    let port = Int(ProcessInfo.processInfo.environment["PORT"] ?? "") ?? (info["MyolicaPort"] as? Int) ?? 7777
+    return Setup(project: URL(fileURLWithPath: project), bun: URL(fileURLWithPath: bun), port: port)
+  }
+}
+
+/// The dashboard's server: started by the app, or one that was already running.
+final class Server {
+  let url: URL
+  private let setup: Setup
+  private var process: Process?
+  /// The server's output, for when something goes wrong.
+  static let log = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Myolica/server.log")
+
+  init(setup: Setup) {
+    self.setup = setup
+    url = URL(string: "http://127.0.0.1:\(setup.port)/")!
+  }
+
+  /// Builds the page and starts the server (unless one already answers), off the main thread.
+  func start(done: @escaping (String?) -> Void) {
+    DispatchQueue.global().async {
+      let problem = self.startNow()
+      DispatchQueue.main.async { done(problem) }
+    }
+  }
+
+  /// Returns why it couldn't start, or nil once the server answers.
+  private func startNow() -> String? {
+    if answers() { return nil }
+    do {
+      let output = try openLog()
+      let build = try run(["run", "build"], output: output)
+      build.waitUntilExit()
+      if build.terminationStatus != 0 { return "The page didn't build." }
+      process = try run(["src/server/index.ts"], output: output, environment: ["NODE_ENV": "production", "PORT": String(setup.port)])
+    } catch {
+      return "Couldn't run Bun at \(setup.bun.path)."
+    }
+    // The server is usually up in well under a second; give a slow first start some room.
+    for _ in 0..<100 {
+      if answers() { return nil }
+      if process?.isRunning == false { return "The server stopped while starting." }
+      Thread.sleep(forTimeInterval: 0.1)
+    }
+    return "The server didn't answer."
+  }
+
+  /// Stops the server if the app started it.
+  func stop() {
+    guard let process, process.isRunning else { return }
+    process.terminate()
+    process.waitUntilExit()
+  }
+
+  private func run(_ arguments: [String], output: FileHandle, environment: [String: String] = [:]) throws -> Process {
+    let process = Process()
+    process.executableURL = setup.bun
+    process.arguments = arguments
+    process.currentDirectoryURL = setup.project
+    // Bun reads the project's .env itself, from this folder.
+    process.environment = ProcessInfo.processInfo.environment.merging(environment) { _, new in new }
+    process.standardOutput = output
+    process.standardError = output
+    try process.run()
+    return process
+  }
+
+  private func openLog() throws -> FileHandle {
+    let folder = Server.log.deletingLastPathComponent()
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    // A fresh log per launch: it only needs to explain the current run.
+    FileManager.default.createFile(atPath: Server.log.path, contents: nil)
+    return try FileHandle(forWritingTo: Server.log)
+  }
+
+  /// Whether the dashboard answers on the port.
+  private func answers() -> Bool {
+    var request = URLRequest(url: url)
+    request.timeoutInterval = 1
+    let finished = DispatchSemaphore(value: 0)
+    var ok = false
+    URLSession.shared.dataTask(with: request) { _, response, _ in
+      ok = (response as? HTTPURLResponse)?.statusCode == 200
+      finished.signal()
+    }.resume()
+    finished.wait()
+    return ok
+  }
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate {
+  private var server: Server?
+  private var window: NSWindow!
+  private var webView: WKWebView!
+  private var statusItem: NSStatusItem!
+
+  func applicationDidFinishLaunching(_ notification: Notification) {
+    NSApp.mainMenu = mainMenu()
+    makeWindow()
+    makeStatusItem()
+    guard let setup = Setup.fromBundle() else {
+      return showMessage("This app is missing its setup: build it with <code>bun run app</code>.")
+    }
+    let server = Server(setup: setup)
+    self.server = server
+    showMessage("Starting…")
+    server.start { [weak self] problem in
+      if let problem {
+        self?.showMessage("\(problem) Details: ~/Library/Logs/Myolica/server.log")
+      } else {
+        self?.webView.load(URLRequest(url: server.url))
+      }
+    }
+  }
+
+  func applicationWillTerminate(_ notification: Notification) {
+    server?.stop()
+  }
+
+  // Closing the window keeps the app (and its menu bar icon) running.
+  func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+  func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+    showDashboard()
+    return true
+  }
+
+  // MARK: Window
+
+  private func makeWindow() {
+    let configuration = WKWebViewConfiguration()
+    // The page's per-screen choices (useStoredState) live in localStorage, kept between launches.
+    configuration.websiteDataStore = .default()
+    webView = WKWebView(frame: .zero, configuration: configuration)
+    webView.navigationDelegate = self
+    webView.uiDelegate = self
+    webView.underPageBackgroundColor = Theme.background
+
+    window = NSWindow(
+      contentRect: NSRect(x: 0, y: 0, width: 1512, height: 860),
+      styleMask: [.titled, .closable, .miniaturizable, .resizable],
+      backing: .buffered,
+      defer: false
+    )
+    window.title = "Myolica"
+    window.backgroundColor = Theme.background
+    window.isReleasedWhenClosed = false
+    window.collectionBehavior = [.fullScreenPrimary]
+    window.contentView = webView
+    window.center()
+    // Remembers its size, position and screen between launches.
+    window.setFrameAutosaveName("Dashboard")
+    window.makeKeyAndOrderFront(nil)
+    NSApp.activate()
+  }
+
+  /// A short text in the window while there's no dashboard to show.
+  private func showMessage(_ html: String) {
+    let page = """
+      <body style="margin:0;height:100vh;display:grid;place-items:center;background:#262427;color:#a89984;
+      font:14px -apple-system,system-ui,sans-serif">\(html)</body>
+      """
+    webView.loadHTMLString(page, baseURL: nil)
+  }
+
+  @objc private func showDashboard() {
+    window.makeKeyAndOrderFront(nil)
+    NSApp.activate()
+  }
+
+  @objc private func reload() {
+    webView.reload()
+  }
+
+  // MARK: Links
+
+  /// The window only ever shows the dashboard: any other address opens in the default browser.
+  func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
+               decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+    guard let url = action.request.url else { return decisionHandler(.allow) }
+    let isDashboard = url.host == server?.url.host && url.port == server?.url.port
+    // The "Starting…" message is a local page with no address (about:blank).
+    if isDashboard || url.scheme == "about" { return decisionHandler(.allow) }
+    openInBrowser(url)
+    decisionHandler(.cancel)
+  }
+
+  /// Links that open a new tab (`<WebLink>`) go to the default browser too.
+  func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+               for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+    if let url = action.request.url { openInBrowser(url) }
+    return nil
+  }
+
+  /// Only web addresses: anything else a page could try to open (files, other apps) is ignored.
+  private func openInBrowser(_ url: URL) {
+    if url.scheme == "http" || url.scheme == "https" { NSWorkspace.shared.open(url) }
+  }
+
+  // MARK: Menus
+
+  private func makeStatusItem() {
+    statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    let icon = NSApp.applicationIconImage.copy() as! NSImage
+    icon.size = NSSize(width: 18, height: 18)
+    statusItem.button?.image = icon
+    let menu = NSMenu()
+    menu.addItem(withTitle: "Show Dashboard", action: #selector(showDashboard), keyEquivalent: "")
+    menu.addItem(withTitle: "Reload", action: #selector(reload), keyEquivalent: "")
+    menu.addItem(.separator())
+    menu.addItem(withTitle: "Quit Myolica", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
+    statusItem.menu = menu
+  }
+
+  /// The standard menus: Quit, copy and paste in text fields (note, settings), reload and full screen.
+  private func mainMenu() -> NSMenu {
+    let main = NSMenu()
+    func submenu(_ title: String, _ items: [NSMenuItem]) {
+      let menu = NSMenu(title: title)
+      items.forEach(menu.addItem)
+      main.addItem(withTitle: title, action: nil, keyEquivalent: "").submenu = menu
+    }
+    func item(_ title: String, _ action: Selector, _ key: String, _ modifiers: NSEvent.ModifierFlags = .command) -> NSMenuItem {
+      let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
+      item.keyEquivalentModifierMask = modifiers
+      return item
+    }
+    submenu("Myolica", [
+      item("Hide Myolica", #selector(NSApplication.hide(_:)), "h"),
+      .separator(),
+      item("Quit Myolica", #selector(NSApplication.terminate(_:)), "q"),
+    ])
+    submenu("Edit", [
+      item("Undo", Selector(("undo:")), "z"),
+      item("Redo", Selector(("redo:")), "z", [.command, .shift]),
+      .separator(),
+      item("Cut", #selector(NSText.cut(_:)), "x"),
+      item("Copy", #selector(NSText.copy(_:)), "c"),
+      item("Paste", #selector(NSText.paste(_:)), "v"),
+      item("Select All", #selector(NSText.selectAll(_:)), "a"),
+    ])
+    submenu("View", [
+      item("Reload", #selector(reload), "r"),
+      item("Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control]),
+    ])
+    submenu("Window", [
+      item("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"),
+      item("Close", #selector(NSWindow.performClose(_:)), "w"),
+    ])
+    return main
+  }
+}
+
+/// The page's background (src/web/styles.css `--bg`), so nothing flashes white while it loads.
+enum Theme {
+  static let background = NSColor(srgbRed: 0x26 / 255, green: 0x24 / 255, blue: 0x27 / 255, alpha: 1)
+}
+
+let app = NSApplication.shared
+let delegate = AppDelegate()
+app.delegate = delegate
+app.setActivationPolicy(.regular)
+
+// A plain `kill` would end the app without applicationWillTerminate, leaving the server running: quit properly.
+signal(SIGTERM, SIG_IGN)
+let terminate = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
+terminate.setEventHandler { app.terminate(nil) }
+terminate.resume()
+
+app.run()
