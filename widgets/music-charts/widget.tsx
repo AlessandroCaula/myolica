@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { defineSettings, defineWidget, FailedNote, NextButton, SIZES, useStoredState, type InferSettings } from "@myolica/sdk";
+import { defineSettings, defineWidget, FailedNote, NextButton, SIZES, useStoredState, WebLink, type InferSettings } from "@myolica/sdk";
 import type { MusicChartsData } from "./server";
 
 const settings = defineSettings({
@@ -48,9 +48,9 @@ function Row({ track, rank, width }: { track: Track; rank: number; width: string
       </span>
       <Cover track={track} size={34} />
       <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 1 }}>
-        <a className="sdk-list-title" href={track.link} target="_blank" rel="noreferrer" style={{ "--lines": 1 } as CSSProperties}>
+        <WebLink className="sdk-list-title" href={track.link} style={{ "--lines": 1 } as CSSProperties}>
           {track.title}
-        </a>
+        </WebLink>
         <span className="sdk-list-meta">{track.artist}</span>
       </div>
     </li>

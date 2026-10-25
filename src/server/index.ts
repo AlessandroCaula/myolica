@@ -2,6 +2,7 @@ import { isValidSetting, resolveSettings, settingsOverrides } from "../sdk/setti
 import { EVENTS, type DashboardConfig } from "../shared/protocol";
 import { loadConfig, saveConfig, watchConfig } from "./config";
 import { EventHub } from "./events";
+import { local, refuseWrite } from "./guard";
 import { imageResponse } from "./images";
 import { widgets } from "./registry";
 import { Scheduler } from "./scheduler";
@@ -11,8 +12,6 @@ import { shownWidgets, viewOf, type View } from "./views";
 const PORT = Number(process.env.PORT ?? 7777);
 const isProduction = process.env.NODE_ENV === "production";
 const knownTypes = new Set(Object.keys(widgets));
-/** A layout, or a note's text, is a few KB: anything near this is a mistake. */
-const MAX_WRITE_BYTES = 256 * 1024;
 
 let config: DashboardConfig = await loadConfig(knownTypes);
 
@@ -50,18 +49,6 @@ hot.stopMyolica = () => {
   hub.close();
 };
 
-/**
- * Every write must come from the dashboard's own page, as JSON: requiring JSON makes a cross-site request
- * need a CORS preflight, which this server never approves. Returns the refusal, or undefined if allowed.
- */
-function refuseWrite(request: Request): Response | undefined {
-  const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin) return new Response("Forbidden", { status: 403 });
-  if (!request.headers.get("content-type")?.startsWith("application/json")) return new Response("Expected JSON", { status: 415 });
-  if (Number(request.headers.get("content-length")) > MAX_WRITE_BYTES) return new Response("Too large", { status: 413 });
-  return undefined;
-}
-
 /** Runs a save; validation errors go back to the page as `{ error }`. */
 async function save(write: () => Promise<void>): Promise<Response> {
   try {
@@ -79,7 +66,8 @@ const server = Bun.serve({
   development: !isProduction && { hmr: true, console: true },
   routes: {
     ...pageRoutes,
-    "/api/events": (request, srv) => {
+    // Every /api route answers only requests addressed to this computer (`local`, see guard.ts).
+    "/api/events": local((request: Request, srv: Bun.Server<undefined>) => {
       srv.timeout(request, 0); // long-lived stream
       const view = viewOf(new URL(request.url));
       return hub.connect(request, view, (send) => {
@@ -88,17 +76,17 @@ const server = Bun.serve({
         const shown = shownWidgets(config, [view]);
         for (const update of scheduler.snapshot()) if (shown.has(update.id)) send(EVENTS.update, update);
       });
-    },
+    }),
     // Remote images a widget handed out (see proxyImage).
-    "/api/images/:id": (request) => imageResponse(request.params.id),
+    "/api/images/:id": local((request: Bun.BunRequest<"/api/images/:id">) => imageResponse(request.params.id)),
     // Both writes save the layout file; the config watcher then reloads it and updates every dashboard.
     // Saves the whole layout from the editor.
     "/api/config": {
-      PUT: async (request) => refuseWrite(request) ?? save(async () => saveConfig(await request.json(), knownTypes)),
+      PUT: local(async (request) => refuseWrite(request) ?? save(async () => saveConfig(await request.json(), knownTypes))),
     },
     // Changes some settings of one widget, from inside its panel (e.g. a note's text).
     "/api/widgets/:id/settings": {
-      PATCH: async (request) =>
+      PATCH: local(async (request: Bun.BunRequest<"/api/widgets/:id/settings">) =>
         refuseWrite(request) ??
         save(async () => {
           const instance = config.widgets.find((w) => w.id === request.params.id);
@@ -112,7 +100,7 @@ const server = Bun.serve({
           const settings = settingsOverrides(schema, { ...resolveSettings(schema, instance.settings), ...patch });
           const updated = config.widgets.map((w) => (w === instance ? { ...w, settings } : w));
           await saveConfig({ ...config, widgets: updated }, knownTypes);
-        }),
+        })),
     },
   },
 });

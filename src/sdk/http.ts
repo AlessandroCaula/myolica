@@ -1,5 +1,8 @@
 // HTTP helpers for widgets' server parts (re-exported by `@myolica/sdk/server`) and the server's image route.
 
+/** The biggest answer we read: real ones are a few hundred KB; a broken or hostile site could send gigabytes. */
+const MAX_RESPONSE_BYTES = 5 * 1024 * 1024;
+
 /** For sites that refuse unknown clients (Yahoo, ESPN, image CDNs): looks enough like a browser. */
 export const BROWSER_HEADERS = { "User-Agent": "Mozilla/5.0 (Macintosh) Myolica" };
 
@@ -25,12 +28,34 @@ async function request(url: string | URL, signal?: AbortSignal, headers?: Header
   return res;
 }
 
+/** A response's body, read up to `max` bytes: beyond that it stops downloading and throws. */
+export async function readBody(res: Response, max: number): Promise<Uint8Array<ArrayBuffer>> {
+  const tooBig = () => new Error(`${new URL(res.url).host} sent more than ${Math.round(max / 1024 / 1024)} MB`);
+  if (Number(res.headers.get("content-length")) > max) throw tooBig();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for await (const chunk of res.body ?? []) {
+    size += chunk.byteLength;
+    // Leaving the loop (here by throwing) cancels the download.
+    if (size > max) throw tooBig();
+    chunks.push(chunk);
+  }
+  const body = new Uint8Array(size);
+  let at = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, at);
+    at += chunk.byteLength;
+  }
+  return body;
+}
+
 /** fetch as text (e.g. RSS/XML, CSV). Throws a short `HttpError` on HTTP errors. */
 export async function fetchText(url: string | URL, signal?: AbortSignal, headers?: HeadersInit): Promise<string> {
-  return (await request(url, signal, headers)).text();
+  const res = await request(url, signal, headers);
+  return new TextDecoder().decode(await readBody(res, MAX_RESPONSE_BYTES));
 }
 
 /** fetch + JSON parse. Throws a short `HttpError` on HTTP errors. */
 export async function fetchJson<T>(url: string | URL, signal?: AbortSignal, headers?: HeadersInit): Promise<T> {
-  return (await (await request(url, signal, headers)).json()) as T;
+  return JSON.parse(await fetchText(url, signal, headers)) as T;
 }

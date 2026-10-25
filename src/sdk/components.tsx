@@ -153,6 +153,20 @@ export interface ListItem {
 }
 
 /**
+ * A link that opens in a new tab — only for http(s) addresses: links come from APIs and feeds, and a
+ * "javascript:" one would run code in the dashboard when clicked. Anything else shows as plain text.
+ */
+export function WebLink(props: { href?: string; className?: string; style?: CSSProperties; children: ReactNode }) {
+  const { href, className, style, children } = props;
+  if (!href || !/^https?:\/\//i.test(href)) return <span className={className} style={style}>{children}</span>;
+  return (
+    <a className={className} style={style} href={href} target="_blank" rel="noreferrer noopener">
+      {children}
+    </a>
+  );
+}
+
+/**
  * Rows of title + meta. Titles wrap to at most `lines` lines. With `fill`, the list takes its parent's
  * height and shows only the rows that fit completely — pass more items than can fit (CSS only, no measuring).
  */
@@ -161,13 +175,9 @@ export function List(props: { items: readonly ListItem[]; lines?: number; fill?:
     <ul className={props.fill ? "sdk-list sdk-list-fill" : "sdk-list"} style={{ "--lines": props.lines ?? 2 } as CSSProperties}>
       {props.items.map((item) => (
         <li key={item.key}>
-          {item.href && /^https?:\/\//.test(item.href) ? (
-            <a className="sdk-list-title" href={item.href} target="_blank" rel="noreferrer">
-              {item.title}
-            </a>
-          ) : (
-            <span className="sdk-list-title">{item.title}</span>
-          )}
+          <WebLink className="sdk-list-title" href={item.href}>
+            {item.title}
+          </WebLink>
           {item.meta && <span className="sdk-list-meta">{item.meta}</span>}
         </li>
       ))}
