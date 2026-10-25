@@ -1,4 +1,5 @@
-// Server-Sent Events hub: one long-lived HTTP response per open dashboard.
+// Server-Sent Events hub: one long-lived HTTP response per open dashboard. Each connection carries a
+// `view` (what that dashboard shows), so the server can run only the widgets someone can see.
 
 const HEARTBEAT_MS = 20_000;
 const encoder = new TextEncoder();
@@ -6,20 +7,25 @@ const PING = encoder.encode(": ping\n\n");
 
 type Client = ReadableStreamDefaultController<Uint8Array>;
 
-export class EventHub {
-  private clients = new Set<Client>();
+export class EventHub<View> {
+  private clients = new Map<Client, View>();
   private heartbeat: ReturnType<typeof setInterval> | undefined;
 
-  /** @param onClientCountChange called with the new count whenever a client connects or leaves. */
-  constructor(private readonly onClientCountChange: (count: number) => void) {}
+  /** @param onClientsChange called with every open client's view whenever a client connects or leaves. */
+  constructor(private readonly onClientsChange: (views: View[]) => void) {}
+
+  /** The views of all open clients. */
+  views(): View[] {
+    return [...this.clients.values()];
+  }
 
   /** Create the streaming response. `greet` sends the initial state to just this client. */
-  connect(request: Request, greet: (send: (event: string, data: unknown) => void) => void): Response {
+  connect(request: Request, view: View, greet: (send: (event: string, data: unknown) => void) => void): Response {
     let client: Client;
     const stream = new ReadableStream<Uint8Array>({
       start: (controller) => {
         client = controller;
-        this.clients.add(client);
+        this.clients.set(client, view);
         greet((event, data) => controller.enqueue(encode(event, data)));
         this.changed();
       },
@@ -42,7 +48,7 @@ export class EventHub {
 
   /** Ends every stream (browsers reconnect by themselves) and stops the heartbeat. */
   close() {
-    for (const client of this.clients) {
+    for (const client of this.clients.keys()) {
       try {
         client.close();
       } catch {
@@ -55,7 +61,7 @@ export class EventHub {
   }
 
   private sendAll(chunk: Uint8Array) {
-    for (const client of this.clients) {
+    for (const client of this.clients.keys()) {
       try {
         client.enqueue(chunk);
       } catch {
@@ -77,7 +83,7 @@ export class EventHub {
       clearInterval(this.heartbeat);
       this.heartbeat = undefined;
     }
-    this.onClientCountChange(count);
+    this.onClientsChange(this.views());
   }
 }
 

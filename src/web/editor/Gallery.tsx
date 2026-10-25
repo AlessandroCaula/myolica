@@ -1,10 +1,10 @@
-import type { DashboardConfig } from "../../shared/protocol";
+import type { Layout } from "../../shared/layout";
 import { widgets } from "../registry";
 import { Dialog } from "./Dialog";
 import { placementFor } from "./draft";
 
 /** Every installed widget (one per folder in widgets/), with where it would be placed. */
-export function Gallery(props: { layout: DashboardConfig; onAdd: (type: string) => void; onClose: () => void }) {
+export function Gallery(props: { layout: Layout; onAdd: (type: string) => void; onClose: () => void }) {
   const entries = Object.entries(widgets).sort(([, a], [, b]) => a.definition.title.localeCompare(b.definition.title));
 
   return (

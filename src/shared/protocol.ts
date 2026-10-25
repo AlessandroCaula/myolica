@@ -3,24 +3,20 @@
 
 import type { Duration } from "../sdk/duration";
 
+/** The grid on one screen: as many cells as fit (see `gridFor`), always filling exactly one screen. */
 export interface GridConfig {
-  /** Number of columns the screen is divided into. */
   columns: number;
-  /** Number of rows. The grid always fills exactly one screen (no scrolling). */
   rows: number;
   /** Gap between panels in px. */
   gap: number;
 }
 
+/** What a widget is (its type and settings), independent of where it sits. May appear on several boards. */
 export interface WidgetInstance {
   /** Unique per dashboard. Several instances of the same widget type are allowed. */
   id: string;
   /** Widget type = folder name under `widgets/`. */
   type: string;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
   /** Overrides the widget's title. */
   title?: string;
   /** Show as a card (title bar + background). Defaults to the widget's own preference. */
@@ -31,9 +27,31 @@ export interface WidgetInstance {
   settings?: Record<string, unknown>;
 }
 
+/** Where a widget sits on one board, in cells. */
+export interface Placement {
+  /** A `WidgetInstance` id. */
+  id: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** The arrangement for screens whose grid has this many columns × rows. */
+export interface Board {
+  columns: number;
+  rows: number;
+  widgets: Placement[];
+}
+
+/** The saved dashboard: the widgets once, and one board per screen size. */
 export interface DashboardConfig {
-  grid: GridConfig;
+  /** Target cell size in px; each screen fits as many as it can (cells stretch a little to fill it). */
+  cell: { w: number; h: number };
+  /** Gap between panels in px. */
+  gap: number;
   widgets: WidgetInstance[];
+  boards: Board[];
 }
 
 /** One widget instance's latest server result. */

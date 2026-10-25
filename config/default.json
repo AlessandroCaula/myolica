@@ -1,11 +1,22 @@
 {
-  "grid": {"columns":12,"rows":6,"gap":10},
+  "cell": {"w":115,"h":130},
+  "gap": 10,
   "widgets": [
-    {"id":"clock","type":"clock","x":0,"y":0,"w":2,"h":2},
-    {"id":"weather","type":"weather","x":2,"y":0,"w":4,"h":2},
-    {"id":"cpu","type":"cpu","x":6,"y":0,"w":2,"h":2},
-    {"id":"memory","type":"memory","x":8,"y":0,"w":2,"h":2},
-    {"id":"system","type":"system","x":10,"y":0,"w":2,"h":2},
-    {"id":"calendar","type":"calendar","x":0,"y":2,"w":2,"h":2}
+    {"id":"clock","type":"clock"},
+    {"id":"weather","type":"weather"},
+    {"id":"cpu","type":"cpu"},
+    {"id":"memory","type":"memory"},
+    {"id":"system","type":"system"},
+    {"id":"calendar","type":"calendar"}
+  ],
+  "boards": [
+    {"columns": 12, "rows": 6, "widgets": [
+      {"id":"clock","x":0,"y":0,"w":2,"h":2},
+      {"id":"weather","x":2,"y":0,"w":4,"h":2},
+      {"id":"cpu","x":6,"y":0,"w":2,"h":2},
+      {"id":"memory","x":8,"y":0,"w":2,"h":2},
+      {"id":"system","x":10,"y":0,"w":2,"h":2},
+      {"id":"calendar","x":0,"y":2,"w":2,"h":2}
+    ]}
   ]
 }

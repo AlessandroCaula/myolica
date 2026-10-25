@@ -1,32 +1,34 @@
-// Pure operations on the layout being edited. Each returns a new config (state stays immutable),
+// Pure operations on the board being edited. Each returns a new layout (state stays immutable),
 // and keeps unchanged widgets as the same objects so their memoized panels don't re-render.
 
 import type { AnyWidgetDefinition } from "../../sdk";
-import { findFreeSpot, type Rect } from "../../shared/layout";
-import type { DashboardConfig, WidgetInstance } from "../../shared/protocol";
+import { findFreeSpot, type Layout, type PlacedWidget, type Rect } from "../../shared/layout";
 
-export function updateWidget(config: DashboardConfig, id: string, patch: Partial<WidgetInstance>): DashboardConfig {
-  return { ...config, widgets: config.widgets.map((w) => (w.id === id ? { ...w, ...patch } : w)) };
+export function updateWidget(layout: Layout, id: string, patch: Partial<PlacedWidget>): Layout {
+  return { ...layout, widgets: layout.widgets.map((w) => (w.id === id ? { ...w, ...patch } : w)) };
 }
 
-export function removeWidget(config: DashboardConfig, id: string): DashboardConfig {
-  return { ...config, widgets: config.widgets.filter((w) => w.id !== id) };
+export function removeWidget(layout: Layout, id: string): Layout {
+  return { ...layout, widgets: layout.widgets.filter((w) => w.id !== id) };
 }
 
 /** Where a new widget would go: the first free spot at its default layout, else at its smallest one. */
-export function placementFor(definition: AnyWidgetDefinition, config: DashboardConfig): Rect | undefined {
+export function placementFor(definition: AnyWidgetDefinition, layout: Layout): Rect | undefined {
   const preferred = definition.sizes[definition.defaultSize];
   const smallest = Object.values(definition.sizes).reduce((a, b) => (b.w * b.h < a.w * a.h ? b : a));
   return (
-    (preferred && findFreeSpot(preferred, config.grid, config.widgets)) ??
-    findFreeSpot(smallest, config.grid, config.widgets)
+    (preferred && findFreeSpot(preferred, layout.grid, layout.widgets)) ??
+    findFreeSpot(smallest, layout.grid, layout.widgets)
   );
 }
 
-/** Adds a widget of `type` at `spot`, with an id that's unique in the layout ("weather", "weather-2", …). */
-export function addWidget(config: DashboardConfig, type: string, spot: Rect): DashboardConfig {
-  const taken = new Set(config.widgets.map((w) => w.id));
+/**
+ * Adds a widget of `type` at `spot`, with an id unique across the whole dashboard ("weather", "weather-2", …):
+ * `takenIds` are the ids on other boards, since widgets are shared between boards.
+ */
+export function addWidget(layout: Layout, type: string, spot: Rect, takenIds: Iterable<string>): Layout {
+  const taken = new Set([...takenIds, ...layout.widgets.map((w) => w.id)]);
   let id = type;
   for (let n = 2; taken.has(id); n++) id = `${type}-${n}`;
-  return { ...config, widgets: [...config.widgets, { id, type, ...spot }] };
+  return { ...layout, widgets: [...layout.widgets, { id, type, ...spot }] };
 }

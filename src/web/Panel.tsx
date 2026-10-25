@@ -2,7 +2,7 @@ import { Component, memo, useCallback, useMemo, type CSSProperties, type ReactNo
 import { InstanceContext } from "../sdk/context";
 import { resolveSettings } from "../sdk/settings";
 import { layoutFor, zoomFor } from "../sdk/size";
-import type { Rect } from "../shared/layout";
+import type { PlacedWidget, Rect } from "../shared/layout";
 import type { WidgetInstance } from "../shared/protocol";
 import { saveSettings } from "./api";
 import { widgets } from "./registry";
@@ -19,7 +19,7 @@ export function showsCard(instance: WidgetInstance): boolean {
 }
 
 /** One grid cell: the widget (optionally in a card), isolated so a failing widget never affects others. */
-export const Panel = memo(function Panel({ instance }: { instance: WidgetInstance }) {
+export const Panel = memo(function Panel({ instance }: { instance: PlacedWidget }) {
   const entry = widgets[instance.type];
   const state = useWidgetState(instance.id);
   const settings = useMemo(

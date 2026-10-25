@@ -32,8 +32,12 @@ function applyUpdate(update: WidgetUpdate) {
   for (const listener of widgetListeners.get(update.id) ?? []) listener();
 }
 
-export function connect() {
-  const source = new EventSource("/api/events");
+let source: EventSource | undefined;
+
+/** Opens (or reopens) the event stream. `view` tells the server what this screen shows, e.g. "screen=1512x860". */
+export function connect(view: string) {
+  source?.close();
+  source = new EventSource(`/api/events?${view}`);
   source.addEventListener("open", () => {
     connected = true;
     notifyGlobal();

@@ -1,7 +1,7 @@
 // Runs each widget instance's server part on its own interval.
 //
 // Footprint rules implemented here:
-// - Nothing runs while no dashboard is connected (`setActive(false)`).
+// - Only widgets that an open dashboard shows run (`show()`); with no dashboard open, nothing runs.
 // - Runs are chained with setTimeout, so a slow fetch never overlaps itself.
 // - Unchanged results are not re-sent to the browser.
 // - Failures back off exponentially instead of hammering a broken API.
@@ -108,7 +108,8 @@ const jobKey = (i: WidgetInstance) => JSON.stringify([i.id, i.type, i.interval, 
 
 export class Scheduler {
   private jobs = new Map<string, Job>();
-  private active = false;
+  /** Ids of the widgets some open dashboard shows. */
+  private visible: ReadonlySet<string> = new Set();
 
   constructor(
     private readonly registry: Readonly<Record<string, ServerRegistryEntry>>,
@@ -127,7 +128,7 @@ export class Scheduler {
       } else {
         existing?.stop();
         const job = new Job(instance, entry as Required<ServerRegistryEntry>, this.publish);
-        if (this.active) job.start();
+        if (this.visible.has(instance.id)) job.start();
         next.set(instance.id, job);
       }
     }
@@ -135,10 +136,10 @@ export class Scheduler {
     this.jobs = next;
   }
 
-  setActive(active: boolean) {
-    if (active === this.active) return;
-    this.active = active;
-    for (const job of this.jobs.values()) active ? job.start() : job.stop();
+  /** Runs exactly the widgets with these ids (starting a job is a no-op if it's already running). */
+  show(ids: ReadonlySet<string>) {
+    this.visible = ids;
+    for (const [id, job] of this.jobs) ids.has(id) ? job.start() : job.stop();
   }
 
   snapshot(): WidgetUpdate[] {

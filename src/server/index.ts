@@ -5,6 +5,7 @@ import { EventHub } from "./events";
 import { widgets } from "./registry";
 import { Scheduler } from "./scheduler";
 import { staticRoutes } from "./static";
+import { shownWidgets, viewOf, type View } from "./views";
 
 const PORT = Number(process.env.PORT ?? 7777);
 const isProduction = process.env.NODE_ENV === "production";
@@ -25,7 +26,8 @@ const pageRoutes: Record<string, Bun.HTMLBundle | (() => Response)> = isProducti
 const hot = globalThis as { stopMyolica?: () => void };
 hot.stopMyolica?.();
 
-const hub = new EventHub((clients) => scheduler.setActive(clients > 0));
+// Run exactly the widgets the open dashboards show (none while no dashboard is open).
+const hub = new EventHub<View>((views) => scheduler.show(shownWidgets(config, views)));
 const scheduler = new Scheduler(widgets, (update) => hub.broadcast(EVENTS.update, update));
 scheduler.sync(config);
 
@@ -33,6 +35,7 @@ const stopWatching = watchConfig(async () => {
   try {
     config = await loadConfig(knownTypes);
     scheduler.sync(config);
+    scheduler.show(shownWidgets(config, hub.views()));
     hub.broadcast(EVENTS.layout, config);
     console.log("config reloaded");
   } catch (err) {
@@ -42,7 +45,7 @@ const stopWatching = watchConfig(async () => {
 
 hot.stopMyolica = () => {
   stopWatching();
-  scheduler.setActive(false);
+  scheduler.show(new Set());
   hub.close();
 };
 
@@ -77,9 +80,12 @@ const server = Bun.serve({
     ...pageRoutes,
     "/api/events": (request, srv) => {
       srv.timeout(request, 0); // long-lived stream
-      return hub.connect(request, (send) => {
+      const view = viewOf(new URL(request.url));
+      return hub.connect(request, view, (send) => {
         send(EVENTS.layout, config);
-        for (const update of scheduler.snapshot()) send(EVENTS.update, update);
+        // The latest data of the widgets this dashboard shows, so it doesn't start empty.
+        const shown = shownWidgets(config, [view]);
+        for (const update of scheduler.snapshot()) if (shown.has(update.id)) send(EVENTS.update, update);
       });
     },
     // Both writes save the layout file; the config watcher then reloads it and updates every dashboard.

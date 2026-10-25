@@ -1,7 +1,6 @@
 import { useRef, type PointerEvent, type RefObject } from "react";
 import { layoutFor } from "../../sdk/size";
-import { isFree, type Rect } from "../../shared/layout";
-import type { DashboardConfig, WidgetInstance } from "../../shared/protocol";
+import { isFree, type Layout, type PlacedWidget, type Rect } from "../../shared/layout";
 import { gridArea } from "../Panel";
 import { widgets } from "../registry";
 import { cellAt, resize, sameRect, type Cell } from "./geometry";
@@ -19,8 +18,8 @@ interface Drag {
  * widget's layouts (so it can't shrink below its smallest one).
  */
 export function EditOverlay(props: {
-  instance: WidgetInstance;
-  layout: DashboardConfig;
+  instance: PlacedWidget;
+  layout: Layout;
   gridRef: RefObject<HTMLElement | null>;
   onChange: (rect: Rect) => void;
   onSettings: () => void;
