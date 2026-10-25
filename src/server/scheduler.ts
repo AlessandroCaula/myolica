@@ -4,7 +4,8 @@
 // - Only widgets that an open dashboard shows run (`show()`); with no dashboard open, nothing runs.
 // - Runs are chained with setTimeout, so a slow fetch never overlaps itself.
 // - Unchanged results are not re-sent to the browser.
-// - Failures back off exponentially instead of hammering a broken API.
+// - A failure is retried soon (an hourly widget doesn't show an error for an hour), then less and less often
+//   (never faster than the widget's minInterval), so a broken API isn't hammered.
 
 import { parseDuration } from "../sdk/duration";
 import { resolveSettings } from "../sdk/settings";
@@ -14,12 +15,16 @@ import type { ServerRegistryEntry } from "./registry";
 const MIN_INTERVAL_MS = 1_000;
 const DEFAULT_TIMEOUT_MS = 10_000;
 const MAX_BACKOFF_MS = 10 * 60_000;
+/** The first retry after a failure, unless the widget's minInterval or interval says otherwise. */
+const RETRY_MS = 60_000;
 
 type Publish = (update: WidgetUpdate) => void;
 
 class Job {
   readonly key: string;
   private readonly interval: number;
+  /** Delay before the first retry; it doubles with each failure in a row. */
+  private readonly retry: number;
   private readonly timeout: number;
   private readonly settings: unknown;
   private state: unknown;
@@ -37,11 +42,9 @@ class Job {
   ) {
     const { server, definition } = entry;
     this.key = jobKey(instance);
-    this.interval = Math.max(
-      MIN_INTERVAL_MS,
-      server.minInterval ? parseDuration(server.minInterval) : 0,
-      parseDuration(instance.interval ?? server.interval),
-    );
+    const minInterval = Math.max(MIN_INTERVAL_MS, server.minInterval ? parseDuration(server.minInterval) : 0);
+    this.interval = Math.max(minInterval, parseDuration(instance.interval ?? server.interval));
+    this.retry = Math.min(this.interval, Math.max(RETRY_MS, minInterval));
     this.timeout = server.timeout ? parseDuration(server.timeout) : DEFAULT_TIMEOUT_MS;
     this.settings = resolveSettings(definition.settings, instance.settings);
     this.state = server.initialState?.();
@@ -92,8 +95,9 @@ class Job {
       this.emit({ id: this.instance.id, error: message, updatedAt: Date.now() });
     }
     if (!this.active) return;
-    const backoff = this.failures ? Math.min(MAX_BACKOFF_MS, this.interval * 2 ** (this.failures - 1)) : 0;
-    this.schedule(Math.max(this.interval, backoff));
+    // Slow widgets retry sooner than their interval, fast ones back off up to MAX_BACKOFF_MS.
+    const retry = Math.min(Math.max(this.interval, MAX_BACKOFF_MS), this.retry * 2 ** (this.failures - 1));
+    this.schedule(this.failures ? retry : this.interval);
   }
 
   private emit(update: WidgetUpdate) {
