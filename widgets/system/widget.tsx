@@ -10,12 +10,15 @@ const BATTERY_THRESHOLDS = [
 
 export default defineWidget<SystemData>()({
   title: "System",
-  description: "Host, uptime, disk and battery.",
-  sizes: SIZES.compact,
+  description: "Your computer: model, chip, memory, uptime, disk and battery.",
+  source: "This computer",
+  // small → disk and battery % · medium → their meters · large → + name, chip, memory, uptime ·
+  // wide → + model, CPU and GPU cores, battery health
+  sizes: { ...SIZES.compact, wide: { w: 4, h: 2 } },
   defaultSize: "large",
 
   Component({ data, size }) {
-    const { battery, disk } = data;
+    const { battery, disk, hardware } = data;
     const diskUsed = disk.used / disk.total;
 
     // small: just the two percentages
@@ -48,17 +51,43 @@ export default defineWidget<SystemData>()({
       </div>
     );
 
-    // medium: the meters · large: host details + meters
     if (size.name === "medium") return <div className="sdk-col" style={{ justifyContent: "center" }}>{meters}</div>;
+
+    const memory = `${formatBytes(hardware.memory, 0)} memory`;
+    const uptime = ["Uptime", <Uptime since={data.bootTime} />] as const;
+    if (size.name === "large") {
+      return (
+        <div className="sdk-col" style={{ justifyContent: "center", gap: 18 }}>
+          <KeyValue items={[[data.hostname, hardware.osVersion], [hardware.chip, memory], uptime]} />
+          {meters}
+        </div>
+      );
+    }
+
+    const health = hardware.batteryHealth;
     return (
-      <div className="sdk-col" style={{ justifyContent: "center", gap: 18 }}>
-        <KeyValue
-          items={[
-            [data.hostname, data.osVersion],
-            ["Uptime", <Uptime since={data.bootTime} />],
-          ]}
-        />
-        {meters}
+      <div style={{ display: "flex", gap: 28, height: "100%", alignItems: "center" }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <KeyValue
+            items={[
+              [data.hostname, hardware.osVersion],
+              ...(hardware.model ? [["Model", hardware.model] as const] : []),
+              ["Chip", hardware.chip],
+              ["CPU", hardware.coreKinds ? `${hardware.cpuCores} cores (${hardware.coreKinds})` : `${hardware.cpuCores} cores`],
+              ...(hardware.gpuCores ? [["GPU", `${hardware.gpuCores} cores`] as const] : []),
+              ["Memory", formatBytes(hardware.memory, 0)],
+              uptime,
+            ]}
+          />
+        </div>
+        <div className="sdk-col" style={{ flex: 1, minWidth: 0, height: "auto", gap: 12 }}>
+          {meters}
+          {health && (
+            <span className="sdk-muted" style={{ fontSize: 12 }}>
+              Battery health {health.condition.toLowerCase()} · {health.maxCapacity} capacity · {health.cycles} cycles
+            </span>
+          )}
+        </div>
       </div>
     );
   },

@@ -17,9 +17,9 @@ const settings = defineSettings({
     default: "Denmark",
     label: "Country or zone",
     description:
-      'A European country ("Denmark", "Italy", "Germany") or one of its price zones: Denmark has DK1 (west) and ' +
-      'DK2 (east, the default), Italy IT-North, IT-Centre-North, IT-Centre-South (the default), IT-South, ' +
-      "IT-Sicily, IT-Sardinia; Sweden SE1–SE4; Norway NO1–NO5. One zone per widget.",
+      "A European country (its capital's price zone) or a zone: Denmark DK1, DK2 · Italy IT-North, IT-Centre-North, " +
+      "IT-Centre-South, IT-South, IT-Sicily, IT-Sardinia · Sweden SE1–SE4 · Norway NO1–NO5. One zone per widget: " +
+      'add another widget for more. Example: "Italy", "DK1".',
   },
 });
 
@@ -101,9 +101,8 @@ function Bars({ hours, low, high }: { hours: Hour[]; low: number; high: number }
 
 export default defineWidget<ElectricityData>()({
   title: "Electricity",
-  description:
-    "The hourly electricity spot price in a European country for today and tomorrow, and the cheapest hours " +
-    "(Energy-Charts, no key; data CC BY 4.0 Bundesnetzagentur | SMARD.de). Excludes tariffs, taxes and VAT.",
+  description: "Hourly electricity prices before taxes, and the cheapest hours.",
+  source: "Energy-Charts (SMARD.de, CC BY 4.0)",
   // small → the price now · medium → + the cheapest hours · large → + highest and a bar per upcoming hour ·
   // wide → + today's and tomorrow's average
   sizes: { ...SIZES.compact, wide: { w: 4, h: 2 } },
@@ -122,7 +121,7 @@ export default defineWidget<ElectricityData>()({
     const high = Math.max(...prices);
     const price = (
       <div className="sdk-col" style={{ flex: "none", height: "auto", gap: 4 }}>
-        <span className="sdk-muted" style={{ fontSize: 11, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+        <span className="sdk-muted sdk-ellipsis" style={{ fontSize: 11 }}>
           Now · <span title={data.zone.code}>{data.zone.name}</span>
         </span>
         <div style={{ color: toneColor(toneOf(current.price, low, high)), lineHeight: 1, whiteSpace: "nowrap" }}>

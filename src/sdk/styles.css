@@ -172,6 +172,14 @@ a.sdk-list-title:hover {
 
 /* Generic layout helpers for widgets. */
 
+/* One line of text, cut with "…" when it doesn't fit (also inside flex rows, thanks to min-width). */
+.sdk-ellipsis {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .sdk-col {
   display: flex;
   flex-direction: column;

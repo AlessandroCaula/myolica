@@ -52,9 +52,11 @@ export function SettingsDialog(props: {
         {Object.entries(schema).map(([key, spec]) => (
           <Field key={key} name={key} spec={spec} value={values[key]} onChange={(value) => setValue(key, value)} />
         ))}
-        {entry?.server && (
-          <p className="sdk-faint">Data from the server (e.g. a new location) refreshes after saving.</p>
+        {/* Only widgets whose settings feed their server part: the new data arrives after saving. */}
+        {entry?.server && Object.keys(schema).length > 0 && (
+          <p className="edit-help">Settings that change the data (e.g. a new location) apply after you save.</p>
         )}
+        {definition?.source && <p className="edit-source">Data: {definition.source}</p>}
         <footer>
           <button type="submit" className="edit-primary">
             Done
@@ -69,7 +71,7 @@ export function SettingsDialog(props: {
 function Field(props: { name: string; spec: SettingSpec; value: unknown; onChange: (value: unknown) => void }) {
   const { spec, onChange } = props;
   const label = spec.label ?? props.name;
-  const help = spec.description && <small className="sdk-faint">{spec.description}</small>;
+  const help = spec.description && <small className="edit-help">{spec.description}</small>;
 
   switch (spec.type) {
     case "boolean":

@@ -9,7 +9,7 @@ export * from "./components";
 export * from "./format";
 export * from "./hooks";
 export * from "./metric";
-export { defineSettings, parseNamedList, type InferSettings, type SettingSpec, type SettingsSchema } from "./settings";
+export { defineSettings, type InferSettings, type SettingSpec, type SettingsSchema } from "./settings";
 export { SIZES, type GridSize, type PanelSize, type SizeMap } from "./size";
 
 export interface WidgetProps<D = undefined, S extends SettingsSchema = {}, Z extends SizeMap = SizeMap> {
@@ -27,7 +27,10 @@ export interface WidgetProps<D = undefined, S extends SettingsSchema = {}, Z ext
 
 export interface WidgetDefinition<D = undefined, S extends SettingsSchema = {}, Z extends SizeMap = SizeMap> {
   title: string;
+  /** One short line for the Add widget list: what it shows, e.g. "Prices and today's change of stocks and funds". */
   description?: string;
+  /** Where the data comes from, shown as "Data: …" in the Add widget list, e.g. "Yahoo Finance", "This computer". */
+  source?: string;
   /** The widget's layouts, in cells (see `SIZES` for ready-made sets). The smallest is its minimum size. */
   sizes: Z;
   /** The layout new instances start at. */

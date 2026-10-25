@@ -11,13 +11,15 @@ import { describe, hh, mm, rainSummary, WET_MM, weekday, type Day, type Hour } f
 import type { WeatherData } from "./server";
 
 const settings = defineSettings({
+  units: { type: "select", default: "celsius", options: ["celsius", "fahrenheit"], label: "Units" },
   locations: {
     type: "string",
     default: "Copenhagen",
     label: "Locations",
-    description: 'One or more places separated by ";", e.g. "Copenhagen; Kongens Lyngby; Rome, IT". Click the name on the widget to switch.',
+    description:
+      'Places, with the country when the name is ambiguous. Separate several with ";". Click the name on the widget ' +
+      'to switch. Example: "Copenhagen; Rome, IT".',
   },
-  units: { type: "select", default: "celsius", options: ["celsius", "fahrenheit"], label: "Units" },
 });
 
 export type WeatherSettings = InferSettings<typeof settings>;
@@ -127,7 +129,8 @@ function DayRow({ days, big }: { days: Day[]; big: boolean }) {
 
 export default defineWidget<WeatherData>()({
   title: "Weather",
-  description: "Current conditions and forecast from Open-Meteo (no API key needed).",
+  description: "Weather now, by the hour and for the next days.",
+  source: "Open-Meteo",
   sizes,
   defaultSize: "forecast",
   settings,
@@ -169,16 +172,7 @@ export default defineWidget<WeatherData>()({
 
     const rain = rainSummary(place.hourly);
     const rainLine = (
-      <div
-        title={rain.text}
-        style={{
-          fontSize: 12,
-          color: rain.wet ? "var(--info)" : "var(--muted)",
-          whiteSpace: "nowrap",
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-        }}
-      >
+      <div className="sdk-ellipsis" title={rain.text} style={{ fontSize: 12, color: rain.wet ? "var(--info)" : "var(--muted)" }}>
         {rain.wet ? "🌧 " : ""}
         {rain.text}
       </div>

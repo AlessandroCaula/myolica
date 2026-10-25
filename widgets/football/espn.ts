@@ -1,15 +1,13 @@
 // ESPN's public site API: the fallback when football-data.org fails. No key, but unofficial (it may change).
 // A team's "all competitions" schedule has its results (newest first) and, with ?fixture=true, its fixtures.
 
-import { fetchJson, rememberSearches } from "@myolica/sdk/server";
+import { BROWSER_HEADERS, fetchJson, rememberSearches } from "@myolica/sdk/server";
 import { findByName, shortCompetition, teamGoals, type Game, type TeamData } from "./games";
 
 const SITE = "https://site.api.espn.com/apis/site/v2/sports/soccer";
 const STANDINGS = "https://site.api.espn.com/apis/v2/sports/soccer";
 /** Leagues searched for the team's name, in this order. */
 const LEAGUES = ["ita.1", "eng.1", "esp.1", "ger.1", "fra.1", "ned.1", "por.1", "bra.1", "usa.1"];
-/** ESPN answers 403 to clients that don't look like a browser. */
-const HEADERS = { "User-Agent": "Mozilla/5.0 (Macintosh) Myolica" };
 
 interface Team {
   id: string;
@@ -33,7 +31,8 @@ interface Standings {
   children: { standings: { entries: { team: Team; stats: { name: string; value: number }[] }[] } }[];
 }
 
-const get = <T>(url: string, signal: AbortSignal) => fetchJson<T>(url, signal, HEADERS);
+// ESPN answers 403 to clients that don't look like a browser.
+const get = <T>(url: string, signal: AbortSignal) => fetchJson<T>(url, signal, BROWSER_HEADERS);
 
 /** One request per league until the team is found. */
 const findTeam = rememberSearches(async (query, signal) => {

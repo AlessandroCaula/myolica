@@ -1,6 +1,15 @@
 import { readFile, statfs } from "node:fs/promises";
 import os from "node:os";
 import { defineServer, run, type DataOf, type ServerContext } from "@myolica/sdk/server";
+import { readHardware, type Hardware } from "./hardware";
+
+const DAY = 24 * 3_600_000;
+
+interface State {
+  hardware?: Hardware;
+  /** When `hardware` was read: it's re-read once a day (battery health changes slowly). */
+  readAt: number;
+}
 
 interface Battery {
   /** 0–1 */
@@ -55,23 +64,21 @@ async function readDisk() {
   return { total, used };
 }
 
-async function readOsVersion(signal: AbortSignal): Promise<string> {
-  if (process.platform === "darwin") return `macOS ${(await run(["sw_vers", "-productVersion"], signal)).trim()}`;
-  return `${os.type()} ${os.release()}`;
-}
-
 const server = defineServer({
   interval: "1m",
   // Each update spawns pmset on macOS.
   minInterval: "5s",
-  initialState: () => ({ osVersion: undefined as string | undefined }),
+  initialState: (): State => ({ readAt: 0 }),
 
-  async fetch({ state, signal }: ServerContext<{}, { osVersion?: string }>) {
-    state.osVersion ??= await readOsVersion(signal);
+  async fetch({ state, signal }: ServerContext<{}, State>) {
+    if (!state.hardware || Date.now() - state.readAt > DAY) {
+      state.hardware = await readHardware(signal);
+      state.readAt = Date.now();
+    }
     const [battery, disk] = await Promise.all([readBattery(signal), readDisk()]);
     return {
       hostname: os.hostname().replace(/\.local$/, ""),
-      osVersion: state.osVersion,
+      hardware: state.hardware,
       // The boot time, not the uptime: it doesn't change, so the data isn't re-sent just because time passed.
       bootTime: Math.round((Date.now() / 1000 - os.uptime()) / 60) * 60_000,
       battery,

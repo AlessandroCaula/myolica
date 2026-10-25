@@ -2,6 +2,7 @@
 // entry only, so an update re-renders exactly one panel.
 
 import { useCallback, useSyncExternalStore } from "react";
+import { forgetStoredState } from "../sdk/context";
 import { EVENTS, type DashboardConfig, type WidgetUpdate } from "../shared/protocol";
 
 interface WidgetState {
@@ -32,6 +33,14 @@ function applyUpdate(update: WidgetUpdate) {
   for (const listener of widgetListeners.get(update.id) ?? []) listener();
 }
 
+/** Drops everything kept for widgets that were removed from the layout (on every board). */
+function forgetRemoved(next: DashboardConfig) {
+  const ids = new Set(next.widgets.map((w) => w.id));
+  for (const id of widgetStates.keys()) if (!ids.has(id)) widgetStates.delete(id);
+  for (const id of widgetListeners.keys()) if (!ids.has(id)) widgetListeners.delete(id);
+  forgetStoredState(ids);
+}
+
 let source: EventSource | undefined;
 
 /** Opens (or reopens) the event stream. `view` tells the server what this screen shows, e.g. "screen=1512x860". */
@@ -48,7 +57,8 @@ export function connect(view: string) {
     notifyGlobal();
   });
   source.addEventListener(EVENTS.layout, (event) => {
-    config = JSON.parse(event.data);
+    config = JSON.parse(event.data) as DashboardConfig;
+    forgetRemoved(config);
     notifyGlobal();
   });
   source.addEventListener(EVENTS.update, (event) => applyUpdate(JSON.parse(event.data)));

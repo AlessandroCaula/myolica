@@ -7,8 +7,8 @@ const settings = defineSettings({
     default: "MSCI World: IWDA.AS; S&P 500: CSPX.AS; Apple: AAPL; Tesla: TSLA; Nvidia: NVDA",
     label: "Symbols",
     description:
-      'Yahoo Finance symbols separated by ";", each optionally named: "Apple: AAPL". Stocks ("NOVO-B.CO" in ' +
-      'Copenhagen), ETFs ("IWDA.AS" in Amsterdam), indices ("^OMXC25"), currencies ("EURDKK=X").',
+      'Yahoo Finance symbols: stocks ("NOVO-B.CO"), funds ("IWDA.AS"), indices ("^OMXC25"), currencies ' +
+      '("EURDKK=X"). Separate several with ";", name one with "Name: symbol". Example: "Apple: AAPL; Tesla: TSLA".',
   },
 });
 
@@ -28,7 +28,8 @@ function Change({ change }: { change: number }) {
 
 export default defineWidget<StocksData>()({
   title: "Stocks",
-  description: "Prices and today's change for stocks, indices and currencies (Yahoo Finance, no key).",
+  description: "Prices and today's change of stocks, funds and currencies.",
+  source: "Yahoo Finance",
   sizes: SIZES.compact,
   defaultSize: "large",
   settings,
@@ -39,7 +40,7 @@ export default defineWidget<StocksData>()({
       const q = data.quotes[0]!;
       return (
         <div className="sdk-col" style={{ justifyContent: "center", gap: 2, whiteSpace: "nowrap" }}>
-          <span className="sdk-muted" style={{ fontSize: 11, overflow: "hidden", textOverflow: "ellipsis" }}>{q.name}</span>
+          <span className="sdk-muted sdk-ellipsis" style={{ fontSize: 11 }}>{q.name}</span>
           <span style={{ fontSize: "min(30cqh, 20cqw)", fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>{price(q)}</span>
           <Change change={q.change} />
         </div>
@@ -55,7 +56,7 @@ export default defineWidget<StocksData>()({
         {data.quotes.map((q) => (
           <li key={q.symbol} style={{ gap: 3 }}>
             <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-              <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <span className="sdk-ellipsis" style={{ flex: 1 }}>
                 {q.name}
               </span>
               <span style={{ fontVariantNumeric: "tabular-nums" }}>

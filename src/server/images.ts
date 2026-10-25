@@ -2,7 +2,8 @@
 // from the internet. Only URLs a widget's server part handed out can be fetched (not an open proxy), and the
 // bytes aren't kept here: the browser caches each image for good, since its address never changes.
 
-const HEADERS = { "User-Agent": "Mozilla/5.0 (Macintosh) Myolica" };
+import { BROWSER_HEADERS } from "../sdk/http";
+
 /** Enough for every image of every widget at once; the oldest are forgotten first. */
 const MAX_KNOWN = 2000;
 /** A thumbnail is a few KB: anything near this isn't one. */
@@ -26,7 +27,7 @@ export async function imageResponse(id: string): Promise<Response> {
   const url = known.get(id);
   if (!url) return new Response("Unknown image", { status: 404 });
   try {
-    const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) });
+    const res = await fetch(url, { headers: BROWSER_HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) });
     const type = res.headers.get("content-type") ?? "";
     if (!res.ok || !type.startsWith("image/")) return new Response("Image unavailable", { status: 502 });
     if (Number(res.headers.get("content-length")) > MAX_BYTES) return new Response("Image too large", { status: 502 });

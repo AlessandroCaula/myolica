@@ -8,7 +8,9 @@ const settings = defineSettings({
       "Hacker News: https://news.ycombinator.com/rss; ANSA: https://www.ansa.it/sito/ansait_rss.xml; " +
       "BBC World: https://feeds.bbci.co.uk/news/world/rss.xml; The Local DK: https://www.thelocal.dk/feeds/rss.php",
     label: "Feeds",
-    description: 'RSS or Atom feed URLs separated by ";", each optionally named: "BBC World: https://…".',
+    description:
+      'RSS or Atom feed addresses. Separate several with ";", name one with "Name: address". ' +
+      'Example: "BBC World: https://feeds.bbci.co.uk/news/world/rss.xml".',
   },
 });
 
@@ -16,7 +18,8 @@ export type NewsSettings = InferSettings<typeof settings>;
 
 export default defineWidget<NewsData>()({
   title: "News",
-  description: "Latest headlines from your RSS/Atom feeds, taking turns between feeds. Click one to open it.",
+  description: "The latest headlines from your feeds; click one to open it.",
+  source: "Your RSS/Atom feeds",
   // One list: a bigger panel shows more headlines (scale: false), so both sizes render the same way.
   // Below 2×1 a headline doesn't fit.
   sizes: { medium: { w: 2, h: 1 }, large: { w: 2, h: 2 } },

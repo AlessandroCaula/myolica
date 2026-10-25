@@ -226,6 +226,25 @@ button.edit-primary {
   cursor: pointer;
 }
 
+/* The title on the left, the widget's sizes on the right. */
+.edit-gallery-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Help text (gallery descriptions, setting hints): a little lighter than muted, to read easily. */
+.edit-help {
+  color: color-mix(in srgb, var(--muted) 80%, var(--text));
+}
+
+.edit-source {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
 .edit-gallery button:hover:not(:disabled) {
   border-color: var(--info);
 }

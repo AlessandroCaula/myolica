@@ -5,7 +5,8 @@ const rate = (bytesPerSecond: number) => `${formatBytes(bytesPerSecond)}/s`;
 
 export default defineWidget<NetworkData>()({
   title: "Network",
-  description: "Download and upload speed of the active connection, with its address and recent history.",
+  description: "Download and upload speed, IP address and history.",
+  source: "This computer",
   sizes: SIZES.compact,
   defaultSize: "large",
 

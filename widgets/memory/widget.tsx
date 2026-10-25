@@ -9,7 +9,8 @@ const PRESSURE_TONE: Record<NonNullable<MemoryData["pressure"]>, Tone> = {
 
 export default defineWidget<MemoryData>()({
   title: "Memory",
-  description: "RAM in use (like Activity Monitor's “Memory Used”), with its recent history (60 updates).",
+  description: "Memory in use, as Activity Monitor counts it, and its history.",
+  source: "This computer",
   sizes: SIZES.compact,
   defaultSize: "large",
 

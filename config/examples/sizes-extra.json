@@ -49,6 +49,10 @@
     {
       "id": "electricity-wide",
       "type": "electricity"
+    },
+    {
+      "id": "system-wide",
+      "type": "system"
     }
   ],
   "boards": [
@@ -116,6 +120,13 @@
           "id": "electricity-wide",
           "x": 8,
           "y": 2,
+          "w": 4,
+          "h": 2
+        },
+        {
+          "id": "system-wide",
+          "x": 4,
+          "y": 4,
           "w": 4,
           "h": 2
         }

@@ -4,7 +4,7 @@ import { defineSettings, defineWidget, SIZES, useNow } from "@myolica/sdk";
 const settings = defineSettings({
   showSeconds: { type: "boolean", default: false, label: "Show seconds" },
   hour12: { type: "boolean", default: false, label: "12-hour clock" },
-  timeZone: { type: "string", default: "", label: "Time zone", description: 'IANA name, e.g. "Europe/Copenhagen". Empty = local.' },
+  timeZone: { type: "string", default: "", label: "Time zone", description: 'A time zone name; empty for this computer\'s. Example: "Europe/Rome".' },
 });
 
 /** Splits "1:30 PM" into the time and the day period, so AM/PM can be shown smaller. */
@@ -27,7 +27,7 @@ function fitFontSize(time: string, period: string | undefined, heightShare: numb
 
 export default defineWidget()({
   title: "Clock",
-  description: "Time and date. Runs entirely in the browser.",
+  description: "The time and date, here or in another time zone.",
   sizes: SIZES.compact,
   defaultSize: "large",
   card: false,

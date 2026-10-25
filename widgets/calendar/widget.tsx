@@ -18,7 +18,7 @@ const MONTH_YEAR = format({ month: "long", year: "numeric" });
 
 export default defineWidget()({
   title: "Calendar",
-  description: "Today's date, this week and this month, with week numbers. Runs entirely in the browser.",
+  description: "Today's date, this week and this month, with week numbers.",
   sizes: SIZES.compact,
   defaultSize: "large",
   card: false,

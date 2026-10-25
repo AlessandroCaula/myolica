@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { defineSettings, defineWidget } from "@myolica/sdk";
 
 const settings = defineSettings({
-  text: { type: "string", default: "", label: "Text", multiline: true, description: "You can also type directly in the note." },
+  text: { type: "string", default: "", label: "Text", multiline: true, description: "You can also type straight into the note." },
 });
 
 /** How long after the last key press the note is saved. */
@@ -10,7 +10,7 @@ const SAVE_AFTER_MS = 1_000;
 
 export default defineWidget()({
   title: "Note",
-  description: "Text you type straight into the panel. Saved for every screen.",
+  description: "A note you type straight into the panel.",
   // One text area: a bigger panel shows more lines, not bigger letters.
   sizes: { small: { w: 1, h: 1 }, large: { w: 2, h: 2 } },
   defaultSize: "large",

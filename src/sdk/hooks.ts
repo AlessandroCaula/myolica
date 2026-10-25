@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { InstanceContext } from "./context";
+import { InstanceContext, storedStateKey } from "./context";
 import { observeSize, type BoxSize } from "./resize";
 
 export type { BoxSize } from "./resize";
@@ -65,7 +65,7 @@ export function useElementSize<T extends Element>(): [RefObject<T | null>, BoxSi
  * For view choices such as "which location is shown" — not for data that must sync across devices.
  */
 export function useStoredState<T>(key: string, initial: T): [T, (value: T) => void] {
-  const storageKey = `myolica:${useContext(InstanceContext)}:${key}`;
+  const storageKey = storedStateKey(useContext(InstanceContext), key);
   const [value, setValue] = useState<T>(() => {
     try {
       const raw = localStorage.getItem(storageKey);

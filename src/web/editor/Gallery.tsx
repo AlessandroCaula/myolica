@@ -6,11 +6,11 @@ import { placementFor } from "./draft";
 
 const entries = Object.entries(widgets).sort(([, a], [, b]) => a.definition.title.localeCompare(b.definition.title));
 
-/** Entries whose title, description or type contain every word typed, in any order ("price el" finds Electricity price). */
+/** Entries whose title, description, source or type contain every word typed, in any order ("price el" finds Electricity). */
 function matching(query: string) {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   return entries.filter(([type, { definition }]) => {
-    const text = `${definition.title} ${definition.description ?? ""} ${type}`.toLowerCase();
+    const text = `${definition.title} ${definition.description ?? ""} ${definition.source ?? ""} ${type}`.toLowerCase();
     return words.every((word) => text.includes(word));
   });
 }
@@ -48,16 +48,18 @@ export function Gallery(props: { layout: Layout; onAdd: (type: string) => void; 
         {shown.length === 0 && <li className="sdk-muted">No widget matches "{query}"</li>}
         {shown.map(({ type, definition, fits }) => (
           <li key={type}>
+            {/* Title and sizes · what it shows · where the data comes from. */}
             <button type="button" disabled={!fits} onClick={() => props.onAdd(type)}>
-              <span>
-                <strong>{definition.title}</strong>{" "}
+              <span className="edit-gallery-title">
+                <strong>{definition.title}</strong>
                 <span className="sdk-faint">
                   {Object.values(definition.sizes)
                     .map((size) => `${size.w}×${size.h}`)
                     .join(" · ")}
                 </span>
               </span>
-              <span className="sdk-muted">{fits ? definition.description : "No free space — make room first"}</span>
+              <span className="edit-help">{fits ? definition.description : "No free space — make room first"}</span>
+              {fits && definition.source && <span className="edit-source">Data: {definition.source}</span>}
             </button>
           </li>
         ))}

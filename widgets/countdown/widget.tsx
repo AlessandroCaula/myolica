@@ -7,7 +7,9 @@ const settings = defineSettings({
     type: "string",
     default: "12-24",
     label: "Date",
-    description: '"2026-11-30", with a time "2026-12-14 09:00", or "12-24" to repeat every year. One date per widget.',
+    description:
+      'The date, optionally with a time; month and day alone repeat every year. One date per widget: add another ' +
+      'widget for more. Example: "2026-11-30", "2026-12-14 09:00", "12-24".',
   },
 });
 
@@ -17,7 +19,7 @@ const TIME = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-di
 
 export default defineWidget()({
   title: "Countdown",
-  description: "How long until a date you care about. Add one widget per date. Runs entirely in the browser.",
+  description: "Days left until a date you care about.",
   sizes: SIZES.compact,
   defaultSize: "medium",
   settings,

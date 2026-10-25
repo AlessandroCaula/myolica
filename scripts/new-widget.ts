@@ -27,6 +27,8 @@ const widget = clientOnly
 
 export default defineWidget()({
   title: "${title}",
+  // One short line for the Add widget list: what it shows.
+  description: "What this widget shows.",
   // Layouts in grid cells; the panel shows the largest one that fits (see SIZES for ready-made sets).
   sizes: SIZES.compact,
   defaultSize: "large",
@@ -40,13 +42,17 @@ export default defineWidget()({
 import type { ${pascal}Data } from "./server";
 
 const settings = defineSettings({
-  label: { type: "string", default: "Hello", label: "Label" },
+  // Help under the field: what to enter, notes, then an example.
+  label: { type: "string", default: "Hello", label: "Label", description: 'Shown under the number. Example: "Visitors".' },
 });
 
 export type ${pascal}Settings = InferSettings<typeof settings>;
 
 export default defineWidget<${pascal}Data>()({
   title: "${title}",
+  // One short line for the Add widget list: what it shows; and where the data comes from ("Data: …").
+  description: "What this widget shows.",
+  source: "Where the data comes from",
   // Layouts in grid cells; the panel shows the largest one that fits (see SIZES for ready-made sets).
   sizes: SIZES.compact,
   defaultSize: "large",

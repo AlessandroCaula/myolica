@@ -1,8 +1,12 @@
 // Widget settings: a small declarative schema that gives widgets typed settings,
-// defaults, and (later) an auto-generated settings form.
+// defaults, and an auto-generated settings form.
 
 interface BaseSpec {
   label?: string;
+  /**
+   * Help under the field, in this order: what to enter; for lists, `Separate several with ";"` (+ how to name
+   * one, + `Click the name on the widget to switch.` when it can); notes; last, `Example: "…".`
+   */
   description?: string;
 }
 

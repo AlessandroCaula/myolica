@@ -5,6 +5,7 @@ import type { Duration } from "./duration";
 
 export type { Duration } from "./duration";
 export { proxyImage } from "../server/images";
+export { BROWSER_HEADERS, fetchJson, fetchText, HttpError } from "./http";
 export { parseNamedList } from "./settings";
 
 export interface ServerContext<S = {}, St = undefined> {
@@ -44,28 +45,6 @@ export async function run(cmd: string[], signal?: AbortSignal): Promise<string> 
   const [stdout, code] = await Promise.all([new Response(proc.stdout).text(), proc.exited]);
   if (code !== 0) throw new Error(`${cmd[0]} exited with code ${code}`);
   return stdout;
-}
-
-/** fetch + status check. `headers` for APIs that need e.g. a User-Agent or a key. */
-async function request(url: string | URL, signal?: AbortSignal, headers?: HeadersInit): Promise<Response> {
-  const res = await fetch(url, { signal, headers });
-  if (!res.ok) {
-    // Many APIs explain the error in a JSON "message" (e.g. "Your API token is invalid."): show it, briefly.
-    const message = await res.json().then((body: { message?: unknown }) => body.message, () => undefined);
-    const detail = typeof message === "string" ? `: ${message.slice(0, 80)}` : "";
-    throw new Error(`${new URL(url).host} responded ${res.status}${detail}`);
-  }
-  return res;
-}
-
-/** fetch as text (e.g. RSS/XML, CSV). Throws a short message on HTTP errors. */
-export async function fetchText(url: string | URL, signal?: AbortSignal, headers?: HeadersInit): Promise<string> {
-  return (await request(url, signal, headers)).text();
-}
-
-/** fetch + JSON parse. Throws a short message on HTTP errors. */
-export async function fetchJson<T>(url: string | URL, signal?: AbortSignal, headers?: HeadersInit): Promise<T> {
-  return (await (await request(url, signal, headers)).json()) as T;
 }
 
 /**

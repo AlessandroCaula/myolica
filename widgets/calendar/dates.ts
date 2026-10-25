@@ -26,7 +26,7 @@ export function monthWeeks(date: Date, start: WeekStart): Date[][] {
 }
 
 /** ISO 8601 week number (weeks start on Monday; week 1 holds the year's first Thursday), as used in Denmark. */
-export function isoWeek(date: Date): number {
+function isoWeek(date: Date): number {
   const thursday = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate() + 3 - ((date.getDay() + 6) % 7)));
   const firstDay = Date.UTC(thursday.getUTCFullYear(), 0, 1);
   return Math.floor((thursday.getTime() - firstDay) / 86_400_000 / 7) + 1;

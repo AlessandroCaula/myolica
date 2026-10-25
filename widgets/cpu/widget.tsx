@@ -3,7 +3,8 @@ import type { CpuData } from "./server";
 
 export default defineWidget<CpuData>()({
   title: "CPU",
-  description: "Total CPU usage with its recent history (60 updates) and per-core load.",
+  description: "CPU usage now, its recent history and the load per core.",
+  source: "This computer",
   sizes: SIZES.compact,
   defaultSize: "large",
 

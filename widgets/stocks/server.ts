@@ -1,9 +1,16 @@
-import { defineServer, fetchJson, loadEach, parseNamedList, type DataOf, type ServerContext } from "@myolica/sdk/server";
+import {
+  BROWSER_HEADERS,
+  defineServer,
+  fetchJson,
+  loadEach,
+  parseNamedList,
+  type DataOf,
+  type ServerContext,
+} from "@myolica/sdk/server";
 import type { StocksSettings } from "./widget";
 
 // Yahoo Finance's chart endpoint: no key, covers stocks, indices (^OMXC25) and currencies (EURDKK=X).
 // It's unofficial (fine for a personal dashboard) and answers 429 without a browser-like User-Agent.
-const HEADERS = { "User-Agent": "Mozilla/5.0 (Macintosh) Myolica" };
 
 interface ChartResponse {
   chart: {
@@ -24,7 +31,7 @@ interface ChartResponse {
 
 async function quote(symbol: string, signal: AbortSignal) {
   const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=1d&interval=15m`;
-  const result = (await fetchJson<ChartResponse>(url, signal, HEADERS)).chart.result?.[0];
+  const result = (await fetchJson<ChartResponse>(url, signal, BROWSER_HEADERS)).chart.result?.[0];
   if (!result) throw new Error(`Unknown symbol ${symbol}`);
   const { meta } = result;
   const decimals = meta.priceHint ?? 2;

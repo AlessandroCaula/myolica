@@ -7,7 +7,7 @@ const settings = defineSettings({
     type: "string",
     default: "Inter",
     label: "Team",
-    description: 'A club in a top European league, e.g. "Inter", "Liverpool", "Real Madrid". One team per widget.',
+    description: 'A club in a top European league. One team per widget: add another widget for more. Example: "Inter".',
   },
 });
 
@@ -46,7 +46,7 @@ function Row(props: { lead: ReactNode; opponent: string; when: string }) {
   return (
     <div style={{ display: "flex", gap: 10, alignItems: "baseline", whiteSpace: "nowrap" }}>
       <span style={{ flex: "none", minWidth: "4.2em" }}>{props.lead}</span>
-      <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{props.opponent}</span>
+      <span className="sdk-ellipsis" style={{ flex: 1 }}>{props.opponent}</span>
       <span className="sdk-muted" style={{ fontSize: 11 }}>{props.when}</span>
     </div>
   );
@@ -58,7 +58,8 @@ const Heading = ({ children }: { children: ReactNode }) => (
 
 export default defineWidget<FootballData>()({
   title: "Football",
-  description: "Your team's recent results, next matches and league position (football-data.org, or ESPN as a fallback).",
+  description: "Your team's results, next matches and league table.",
+  source: "football-data.org, or ESPN",
   sizes,
   defaultSize: "large",
   settings,
@@ -138,7 +139,7 @@ export default defineWidget<FootballData>()({
               }}
             >
               <span className="sdk-muted" style={{ width: "1.6em", textAlign: "right" }}>{row.position}</span>
-              <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{row.team}</span>
+              <span className="sdk-ellipsis" style={{ flex: 1 }}>{row.team}</span>
               <span className="sdk-muted" style={{ fontSize: 11 }}>{row.played}</span>
               <span style={{ width: "2em", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{row.points}</span>
             </div>
