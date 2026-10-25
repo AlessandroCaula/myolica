@@ -41,10 +41,24 @@ const WEEKDAY = new Intl.DateTimeFormat(undefined, { weekday: "short" });
 const cents = (price: number) =>
   price.toLocaleString(undefined, { maximumFractionDigits: Math.abs(price) < 1 ? 2 : Math.abs(price) < 10 ? 1 : 0 });
 
-/** Cheap (lowest third of the range), expensive (highest third) or in between. */
-function toneOf(price: number, low: number, high: number): Tone {
-  const third = (high - low) / 3;
-  return price <= low + third ? "ok" : price >= high - third ? "crit" : "warn";
+/** The local day of a time ("2026-10-25"); a day has 23 or 25 hours when the clocks change. */
+const dayOf = (time: number) => new Date(time).toLocaleDateString("sv");
+
+/**
+ * Colours each hour against its own day's prices: cheap (lowest third of that day's range), expensive (highest
+ * third) or in between. Against all the hours, an expensive tomorrow would make all of today look cheap.
+ */
+function tonesByDay(hours: Hour[]): (hour: Hour) => Tone {
+  const ranges = new Map<string, { low: number; high: number }>();
+  for (const { time, price } of hours) {
+    const range = ranges.get(dayOf(time));
+    ranges.set(dayOf(time), range ? { low: Math.min(range.low, price), high: Math.max(range.high, price) } : { low: price, high: price });
+  }
+  return ({ time, price }) => {
+    const { low, high } = ranges.get(dayOf(time))!;
+    const third = (high - low) / 3;
+    return price <= low + third ? "ok" : price >= high - third ? "crit" : "warn";
+  };
 }
 
 /** The `WINDOW` consecutive hours with the lowest average. */
@@ -57,8 +71,12 @@ function cheapest(hours: Hour[]) {
   return best;
 }
 
-/** One bar per upcoming hour, as many as fit, labelled every third hour (midnight shows the day). */
-function Bars({ hours, low, high }: { hours: Hour[]; low: number; high: number }) {
+/**
+ * One bar per upcoming hour, as many as fit, labelled every third hour (midnight shows the day). Heights share one
+ * scale (`low`–`high` of all hours), so days compare; colours come from `toneOf`.
+ */
+function Bars(props: { hours: Hour[]; low: number; high: number; toneOf: (hour: Hour) => Tone }) {
+  const { hours, low, high, toneOf } = props;
   const [ref, box] = useElementSize<HTMLDivElement>();
   const shown = box ? hours.slice(0, Math.floor(box.width / BAR_PX)) : [];
   // Bars start at zero (or at the lowest price, when prices go negative).
@@ -81,7 +99,7 @@ function Bars({ hours, low, high }: { hours: Hour[]; low: number; high: number }
                   width: "100%",
                   height: `${Math.max(2, ((h.price - base) / (high - base || 1)) * 100)}%`,
                   borderRadius: 2,
-                  background: toneColor(toneOf(h.price, low, high)),
+                  background: toneColor(toneOf(h)),
                   opacity: i === 0 ? 1 : 0.75,
                 }}
               />
@@ -116,15 +134,13 @@ export default defineWidget<ElectricityData>()({
     const current = upcoming[0];
     if (!current) return <div className="sdk-muted" style={{ fontSize: 12 }}>No prices yet</div>;
 
-    const prices = data.hours.map((h) => h.price);
-    const low = Math.min(...prices);
-    const high = Math.max(...prices);
+    const toneOf = tonesByDay(data.hours);
     const price = (
       <div className="sdk-col" style={{ flex: "none", height: "auto", gap: 4 }}>
         <span className="sdk-muted sdk-ellipsis" style={{ fontSize: 11 }}>
           Now · <span title={data.zone.code}>{data.zone.name}</span>
         </span>
-        <div style={{ color: toneColor(toneOf(current.price, low, high)), lineHeight: 1, whiteSpace: "nowrap" }}>
+        <div style={{ color: toneColor(toneOf(current)), lineHeight: 1, whiteSpace: "nowrap" }}>
           <span
             style={{ fontSize: size.name === "small" ? "min(34cqh, 24cqw)" : 34, fontWeight: 500, fontVariantNumeric: "tabular-nums" }}
           >
@@ -180,7 +196,12 @@ export default defineWidget<ElectricityData>()({
           {price}
           {details}
         </div>
-        <Bars hours={upcoming} low={low} high={high} />
+        <Bars
+          hours={upcoming}
+          low={Math.min(...data.hours.map((h) => h.price))}
+          high={Math.max(...data.hours.map((h) => h.price))}
+          toneOf={toneOf}
+        />
       </div>
     );
   },
