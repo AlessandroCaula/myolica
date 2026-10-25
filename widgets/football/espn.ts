@@ -1,8 +1,8 @@
 // ESPN's public site API: the fallback when football-data.org fails. No key, but unofficial (it may change).
 // A team's "all competitions" schedule has its results (newest first) and, with ?fixture=true, its fixtures.
 
-import { fetchJson } from "@myolica/sdk/server";
-import { findByName, rememberSearches, shortCompetition, teamGoals, type Game, type TeamData } from "./games";
+import { fetchJson, rememberSearches } from "@myolica/sdk/server";
+import { findByName, shortCompetition, teamGoals, type Game, type TeamData } from "./games";
 
 const SITE = "https://site.api.espn.com/apis/site/v2/sports/soccer";
 const STANDINGS = "https://site.api.espn.com/apis/v2/sports/soccer";

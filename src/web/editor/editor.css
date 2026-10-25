@@ -183,6 +183,24 @@ button.edit-primary {
   font-weight: 600;
 }
 
+/* A searchable dialog keeps its height, so it doesn't jump around as results come and go. */
+.edit-dialog:has(.edit-search) {
+  height: 80vh;
+}
+
+/* Stays at the top while the list scrolls under it. */
+.edit-search {
+  position: sticky;
+  top: 0;
+  padding: 12px 16px 0;
+  background: var(--panel);
+}
+
+.edit-search input {
+  box-sizing: border-box;
+  width: 100%;
+}
+
 .edit-gallery {
   display: flex;
   flex-direction: column;
@@ -240,6 +258,7 @@ button.edit-primary {
 
 .edit-form input[type="text"],
 .edit-form input[type="number"],
+.edit-search input,
 .edit-form select {
   padding: 6px 8px;
   border: 1px solid var(--border);

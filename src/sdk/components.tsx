@@ -99,6 +99,22 @@ export function TextButton(props: { children: ReactNode; onClick: () => void; ti
   );
 }
 
+/**
+ * The name of what's shown out of several (locations, charts); with more than one it's a button that shows
+ * the next. Keep `selected` with `useStoredState` so each screen remembers its choice.
+ */
+export function NextButton(props: { names: readonly string[]; selected: number; onSelect: (index: number) => void }) {
+  const { names, selected, onSelect } = props;
+  const name = names[selected];
+  if (names.length < 2) return <span>{name}</span>;
+  const next = (selected + 1) % names.length;
+  return (
+    <TextButton title={`Show ${names[next]}`} onClick={() => onSelect(next)}>
+      {name} <span className="sdk-faint">⇄ {selected + 1}/{names.length}</span>
+    </TextButton>
+  );
+}
+
 /** Label/value rows. */
 export function KeyValue(props: { items: readonly (readonly [ReactNode, ReactNode])[] }) {
   return (

@@ -4,6 +4,7 @@
 import type { Duration } from "./duration";
 
 export type { Duration } from "./duration";
+export { proxyImage } from "../server/images";
 export { parseNamedList } from "./settings";
 
 export interface ServerContext<S = {}, St = undefined> {
@@ -85,4 +86,22 @@ export async function loadEach<T, R>(
   });
   if (loaded.length === 0 && results[0]?.status === "rejected") throw results[0].reason;
   return { loaded, failed };
+}
+
+/**
+ * Remembers each finished search, shared by all instances (two widgets with the same team search once, even at
+ * the same time). A failed search is forgotten, so it's retried on the next update.
+ */
+export function rememberSearches<T>(search: (query: string, signal: AbortSignal) => Promise<T>) {
+  const searches = new Map<string, Promise<T>>();
+  return (query: string, signal: AbortSignal): Promise<T> => {
+    const key = query.trim().toLowerCase();
+    let pending = searches.get(key);
+    if (!pending) {
+      pending = search(key, signal);
+      searches.set(key, pending);
+      pending.catch(() => searches.delete(key));
+    }
+    return pending;
+  };
 }

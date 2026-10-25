@@ -1,8 +1,8 @@
 import {
   defineSettings,
   defineWidget,
+  NextButton,
   SIZES,
-  TextButton,
   useElementSize,
   useStoredState,
   type InferSettings,
@@ -135,8 +135,9 @@ export default defineWidget<WeatherData>()({
   Component({ data, size }) {
     // Which of the configured locations is shown; remembered in this browser.
     const [selected, setSelected] = useStoredState("location", 0);
-    const count = data.locations.length;
-    const place = data.locations[selected % count]!;
+    // The list may have shrunk since the choice was stored.
+    const index = selected % data.locations.length;
+    const place = data.locations[index]!;
     const now = describe(place.code, place.isDay);
 
     if (size.name === "small") {
@@ -191,18 +192,7 @@ export default defineWidget<WeatherData>()({
       );
     }
 
-    // The location name; with several locations it's a button that switches to the next one.
-    const location =
-      count > 1 ? (
-        <TextButton
-          title={`Show ${data.locations[(selected + 1) % count]!.name}`}
-          onClick={() => setSelected((selected + 1) % count)}
-        >
-          {place.name} <span className="sdk-faint">⇄ {(selected % count) + 1}/{count}</span>
-        </TextButton>
-      ) : (
-        <span>{place.name}</span>
-      );
+    const location = <NextButton names={data.locations.map((l) => l.name)} selected={index} onSelect={setSelected} />;
     const [today, ...nextDays] = place.daily;
     const dayNames = nextDays.map((day) => weekday.format(new Date(`${day.date}T12:00`)));
     const hours = <HourlyStrip hours={place.hourly} dayNames={dayNames} extended={size.name === "full"} />;

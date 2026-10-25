@@ -2,6 +2,7 @@ import { isValidSetting, resolveSettings, settingsOverrides } from "../sdk/setti
 import { EVENTS, type DashboardConfig } from "../shared/protocol";
 import { loadConfig, saveConfig, watchConfig } from "./config";
 import { EventHub } from "./events";
+import { imageResponse } from "./images";
 import { widgets } from "./registry";
 import { Scheduler } from "./scheduler";
 import { staticRoutes } from "./static";
@@ -88,6 +89,8 @@ const server = Bun.serve({
         for (const update of scheduler.snapshot()) if (shown.has(update.id)) send(EVENTS.update, update);
       });
     },
+    // Remote images a widget handed out (see proxyImage).
+    "/api/images/:id": (request) => imageResponse(request.params.id),
     // Both writes save the layout file; the config watcher then reloads it and updates every dashboard.
     // Saves the whole layout from the editor.
     "/api/config": {

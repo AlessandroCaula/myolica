@@ -1,8 +1,8 @@
 // football-data.org: the official source (free plan: top European leagues + Champions League).
 // Needs FOOTBALL_DATA_KEY in .env: https://www.football-data.org/client/register
 
-import { fetchJson } from "@myolica/sdk/server";
-import { findByName, rememberSearches, shortCompetition, teamGoals, type Game, type TeamData } from "./games";
+import { fetchJson, rememberSearches } from "@myolica/sdk/server";
+import { findByName, shortCompetition, teamGoals, type Game, type TeamData } from "./games";
 
 const API = "https://api.football-data.org/v4";
 /** Leagues searched for the team's name, in this order (all in the free plan). */

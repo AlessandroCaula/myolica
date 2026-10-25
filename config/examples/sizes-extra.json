@@ -1,0 +1,24 @@
+{
+  "cell": { "w": 115, "h": 130 },
+  "gap": 10,
+  "widgets": [
+    { "id": "music-small", "type": "music-charts" },
+    { "id": "music-medium", "type": "music-charts" },
+    { "id": "music-large", "type": "music-charts" },
+    { "id": "music-tall", "type": "music-charts" },
+    { "id": "music-wide", "type": "music-charts", "settings": { "charts": "World: Worldwide; Italy; UK" } }
+  ],
+  "boards": [
+    {
+      "columns": 12,
+      "rows": 6,
+      "widgets": [
+        { "id": "music-small", "x": 0, "y": 0, "w": 1, "h": 1 },
+        { "id": "music-medium", "x": 0, "y": 1, "w": 2, "h": 1 },
+        { "id": "music-large", "x": 2, "y": 0, "w": 2, "h": 2 },
+        { "id": "music-tall", "x": 2, "y": 2, "w": 2, "h": 4 },
+        { "id": "music-wide", "x": 4, "y": 0, "w": 4, "h": 3 }
+      ]
+    }
+  ]
+}

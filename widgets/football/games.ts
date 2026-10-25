@@ -34,24 +34,6 @@ export function findByName<T>(teams: readonly T[], query: string, namesOf: (team
   return teams.find((t) => names(t).includes(q)) ?? teams.find((t) => names(t).some((name) => name.includes(q)));
 }
 
-/**
- * Remembers each finished search, shared by all instances (two "Inter" widgets search once, even at the same
- * time). A failed search is forgotten, so it's retried on the next update.
- */
-export function rememberSearches<T>(search: (query: string, signal: AbortSignal) => Promise<T>) {
-  const searches = new Map<string, Promise<T>>();
-  return (query: string, signal: AbortSignal): Promise<T> => {
-    const key = query.trim().toLowerCase();
-    let pending = searches.get(key);
-    if (!pending) {
-      pending = search(key, signal);
-      searches.set(key, pending);
-      pending.catch(() => searches.delete(key));
-    }
-    return pending;
-  };
-}
-
 /** Goals from the team's side, or undefined when either score is missing. */
 export function teamGoals(home: boolean, homeGoals: number | null | undefined, awayGoals: number | null | undefined) {
   if (homeGoals == null || awayGoals == null) return undefined;
