@@ -5,11 +5,11 @@ import type { MusicChartsData } from "./server";
 const settings = defineSettings({
   charts: {
     type: "string",
-    default: "World: Worldwide; Italy",
+    default: "World: Global; Italy",
     label: "Charts",
     description:
-      'Countries as Deezer names their charts ("Worldwide", "Italy", "UK", "USA"). Separate several with ";", name ' +
-      'one with "Name: country". Click the name on the widget to switch. Example: "World: Worldwide; Italy".',
+      '"Global", or a country by name or two-letter code ("Italy", "Denmark", "gb"). Separate several with ";", ' +
+      'name one with "Name: country". Click the name on the widget to switch. Example: "World: Global; Italy".',
   },
 });
 
@@ -20,10 +20,15 @@ type Track = MusicChartsData["charts"][number]["tracks"][number];
 /** Room for two columns of rows from this many cells wide. */
 const TWO_COLUMNS_FROM = 4;
 
-function Cover({ track, size }: { track: Track; size: string | number }) {
+/** "331K" plays yesterday. */
+const STREAMS = new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 });
+const DAY = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
+
+/** A cover, or an empty square of the same size when there is none. */
+function Cover({ src, size }: { src: string | undefined; size: string | number }) {
   return (
     <img
-      src={track.cover}
+      src={src}
       alt=""
       loading="lazy"
       decoding="async"
@@ -46,13 +51,18 @@ function Row({ track, rank, width }: { track: Track; rank: number; width: string
       <span className="sdk-muted" style={{ width: "1.5em", flex: "none", textAlign: "right", fontSize: 12, fontVariantNumeric: "tabular-nums" }}>
         {rank}
       </span>
-      <Cover track={track} size={34} />
-      <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 1 }}>
+      <Cover src={track.cover} size={34} />
+      <div style={{ minWidth: 0, flex: 1, display: "flex", flexDirection: "column", gap: 1 }}>
         <WebLink className="sdk-list-title" href={track.link} style={{ "--lines": 1 } as CSSProperties}>
           {track.title}
         </WebLink>
         <span className="sdk-list-meta">{track.artist}</span>
       </div>
+      {track.streams !== undefined && (
+        <span className="sdk-faint" style={{ flex: "none", fontSize: 11, fontVariantNumeric: "tabular-nums" }}>
+          {STREAMS.format(track.streams)}
+        </span>
+      )}
     </li>
   );
 }
@@ -60,8 +70,9 @@ function Row({ track, rank, width }: { track: Track; rank: number; width: string
 export default defineWidget<MusicChartsData>()({
   title: "Music charts",
   description: "The most played songs, worldwide or by country, with covers.",
-  source: "Deezer",
-  // small → the #1 · medium → the top rows · large → + the chart's name, to switch charts.
+  source: "Spotify (through kworb.net), or Deezer",
+  // small → the #1 · medium → the top rows, with yesterday's plays · large → + the chart's name (to switch
+  // charts), where it's from and its day.
   // A bigger panel shows more rows (scale: false), in two columns from 4 cells wide.
   sizes: SIZES.compact,
   defaultSize: "large",
@@ -72,14 +83,15 @@ export default defineWidget<MusicChartsData>()({
     const [selected, setSelected] = useStoredState("chart", 0);
     // The list may have shrunk since the choice was stored.
     const index = selected % data.charts.length;
-    const { tracks } = data.charts[index]!;
+    const chart = data.charts[index]!;
+    const { tracks } = chart;
 
     if (size.name === "small") {
       const top = tracks[0];
       if (!top) return null;
       return (
         <div className="sdk-col" style={{ alignItems: "center", justifyContent: "center", gap: 4, textAlign: "center" }}>
-          <Cover track={top} size="min(52cqh, 70cqw)" />
+          <Cover src={chart.topCover} size="min(52cqh, 70cqw)" />
           <span className="sdk-ellipsis" style={{ fontSize: 12, maxWidth: "100%" }}>
             {top.title}
           </span>
@@ -103,8 +115,14 @@ export default defineWidget<MusicChartsData>()({
 
     return (
       <div className="sdk-col" style={{ gap: 10 }}>
-        <div className="sdk-muted" style={{ fontSize: 12 }}>
-          <NextButton names={data.charts.map((c) => c.name)} selected={index} onSelect={setSelected} />
+        <div style={{ display: "flex", alignItems: "baseline", gap: 8, fontSize: 12 }}>
+          <span className="sdk-muted">
+            <NextButton names={data.charts.map((c) => c.name)} selected={index} onSelect={setSelected} />
+          </span>
+          <span className="sdk-faint" style={{ marginLeft: "auto", fontSize: 11 }}>
+            {chart.source}
+            {chart.date && `, ${DAY.format(new Date(`${chart.date}T12:00`))}`}
+          </span>
         </div>
         <div className="sdk-fill">{rows}</div>
         <FailedNote names={data.failed} />

@@ -20,8 +20,8 @@ const codesIn = (text: string) =>
     .filter(Boolean);
 
 const server = defineServer({
-  // The rates change once a working day; hourly picks them up soon after.
-  interval: "1h",
+  // The rates change once a working day, around 16:00 CET: every 3 hours shows them soon after.
+  interval: "3h",
   minInterval: "15m",
 
   async fetch({ settings, signal }: ServerContext<CurrencySettings>) {

@@ -152,6 +152,8 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: var(--lines);
   overflow: hidden;
+  /* A word wider than the line ("SOTTOGONNA") would be cut without "…": the clamp only adds it where text wraps. */
+  overflow-wrap: break-word;
   font-size: 13px;
   line-height: 1.3;
   color: var(--text);

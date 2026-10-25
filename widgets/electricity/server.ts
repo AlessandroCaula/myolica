@@ -30,8 +30,8 @@ function oneAtATime<T>(request: () => Promise<T>): Promise<T> {
 const localDate = (time: number) => new Date(time).toLocaleDateString("sv");
 
 const server = defineServer({
-  // Prices change once a day; hourly picks up tomorrow's soon after they're published.
-  interval: "1h",
+  // Tomorrow's prices are published around 13:00: every 3 hours shows them in the afternoon, to plan the evening.
+  interval: "3h",
   // Prices don't change faster than this; it's also the first retry after an error.
   minInterval: "15m",
   // Room to wait for the other electricity widgets' requests.

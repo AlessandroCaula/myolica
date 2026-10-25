@@ -108,8 +108,9 @@ export default defineWidget<CurrencyData>()({
     // The short layout uses slightly bigger text and is centred, with room for its first rows only.
     const fontSize = chart ? 13 : 14;
     // The converter: an amount (empty = 1) in the chosen currency, which is clicked to switch.
+    // With charts, extra room under it keeps the first chart from crowding the input.
     const converter = (
-      <div style={{ display: "flex", alignItems: "baseline", gap: 8, fontSize, flex: "none" }}>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 8, fontSize, flex: "none", marginBottom: chart ? 6 : 0 }}>
         <input
           type="text"
           inputMode="decimal"

@@ -110,7 +110,7 @@ function toForecast(name: string, { current, hourly, daily }: OpenMeteoResponse)
 }
 
 const server = defineServer({
-  interval: "30m",
+  interval: "1h",
   // Open-Meteo updates its forecast about hourly and limits free use to 10,000 requests a day.
   minInterval: "5m",
   // Places are looked up once; settings changes recreate the job (and this state).
