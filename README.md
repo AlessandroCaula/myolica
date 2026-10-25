@@ -1,4 +1,4 @@
-# Myolica
+# <img src="src/web/logo.svg" alt="" width="40" align="top"> Myolica
 
 Your own tiled dashboard for an always-on monitor: small, live widgets that barely use any RAM or CPU, and are as easy to write as a Raycast command.
 
