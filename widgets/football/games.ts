@@ -40,6 +40,16 @@ export function teamGoals(home: boolean, homeGoals: number | null | undefined, a
   return home ? ([homeGoals, awayGoals] as const) : ([awayGoals, homeGoals] as const);
 }
 
-/** "UEFA Champions League" → "Champions League", "Italian Serie A" → "Serie A". */
-export const shortCompetition = (name: string) =>
-  name.replace(/^(UEFA|Italian|English|Spanish|German|French|Dutch|Portuguese|Brazilian) /, "");
+/** The European cups by their usual short names: written out, they push the opponent off the row. */
+const ABBREVIATIONS: Record<string, string> = {
+  "Champions League": "CL",
+  "Europa League": "EL",
+  "Conference League": "ECL",
+  "Europa Conference League": "ECL",
+};
+
+/** "UEFA Champions League" → "CL", "Italian Serie A" → "Serie A". */
+export function shortCompetition(name: string) {
+  const short = name.replace(/^(UEFA|Italian|English|Spanish|German|French|Dutch|Portuguese|Brazilian) /, "");
+  return ABBREVIATIONS[short] ?? short;
+}

@@ -31,6 +31,9 @@ export default defineWidget()({
   sizes: SIZES.compact,
   defaultSize: "large",
   card: false,
+  // The text is sized to the panel (cqh/cqw), so it fills any panel by itself. Enlarging it too would be
+  // redundant, and WebKit (Safari, the app) applies the enlargement on top: the time overflowed the panel.
+  scale: false,
   settings,
 
   // small: the time · medium: time + short date · large: time + full date
