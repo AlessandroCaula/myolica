@@ -2,11 +2,13 @@
 // Never import this from `widget.tsx` (it would pull server code into the browser bundle).
 
 import type { Duration } from "./duration";
+import { searchPlace } from "./places";
 
 export type { Duration } from "./duration";
 export { proxyImage } from "../server/images";
 export { BROWSER_HEADERS, fetchJson, fetchText, HttpError } from "./http";
 export { parseNamedList } from "./settings";
+export type { Place } from "./places";
 
 export interface ServerContext<S = {}, St = undefined> {
   /** Resolved settings for this instance (defaults + overrides). */
@@ -84,3 +86,6 @@ export function rememberSearches<T>(search: (query: string, signal: AbortSignal)
     return pending;
   };
 }
+
+/** "Rome, IT" → its coordinates and time zone (Open-Meteo's place search), looked up once and shared by all widgets. */
+export const findPlace = rememberSearches(searchPlace);

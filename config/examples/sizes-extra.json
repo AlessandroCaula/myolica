@@ -65,6 +65,28 @@
     {
       "id": "currency-large",
       "type": "currency"
+    },
+    {
+      "id": "daylight-small",
+      "type": "daylight"
+    },
+    {
+      "id": "daylight-medium",
+      "type": "daylight"
+    },
+    {
+      "id": "daylight-large",
+      "type": "daylight",
+      "settings": {
+        "location": "Kongens Lyngby"
+      }
+    },
+    {
+      "id": "daylight-polar",
+      "type": "daylight",
+      "settings": {
+        "location": "Tromsø, NO"
+      }
     }
   ],
   "boards": [
@@ -162,6 +184,34 @@
           "y": 3,
           "w": 2,
           "h": 2
+        },
+        {
+          "id": "daylight-large",
+          "x": 10,
+          "y": 0,
+          "w": 2,
+          "h": 2
+        },
+        {
+          "id": "daylight-medium",
+          "x": 6,
+          "y": 3,
+          "w": 2,
+          "h": 1
+        },
+        {
+          "id": "daylight-small",
+          "x": 10,
+          "y": 4,
+          "w": 1,
+          "h": 1
+        },
+        {
+          "id": "daylight-polar",
+          "x": 8,
+          "y": 5,
+          "w": 2,
+          "h": 1
         }
       ]
     }

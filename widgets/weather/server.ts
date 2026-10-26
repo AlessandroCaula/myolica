@@ -1,4 +1,4 @@
-import { defineServer, fetchJson, type DataOf, type ServerContext } from "@myolica/sdk/server";
+import { defineServer, fetchJson, findPlace, type DataOf, type ServerContext } from "@myolica/sdk/server";
 import type { WeatherSettings } from "./widget";
 
 // Open-Meteo: free, no API key. https://open-meteo.com/en/docs
@@ -41,33 +41,6 @@ const oneDecimal = (n: number) => Math.round(n * 10) / 10;
 const COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"] as const;
 /** Where the wind comes from, e.g. 225° → "SW". */
 const compass = (degrees: number) => COMPASS[Math.round(degrees / 45) % 8]!;
-
-interface Place {
-  /** As written in the settings, e.g. "Copenhagen". */
-  name: string;
-  latitude: number;
-  longitude: number;
-}
-
-interface GeocodingResponse {
-  results?: { latitude: number; longitude: number }[];
-}
-
-/** "Rome, IT" → the first match for "Rome" in Italy. Open-Meteo's free place search. */
-async function geocode(query: string, signal: AbortSignal): Promise<Place> {
-  const [name = "", country] = query.split(",").map((part) => part.trim());
-  const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
-  url.search = new URLSearchParams({
-    name,
-    count: "1",
-    language: "en",
-    format: "json",
-    ...(country && /^[A-Za-z]{2}$/.test(country) ? { countryCode: country.toUpperCase() } : {}),
-  }).toString();
-  const match = (await fetchJson<GeocodingResponse>(url, signal)).results?.[0];
-  if (!match) throw new Error(`Location "${query}" not found`);
-  return { name, latitude: match.latitude, longitude: match.longitude };
-}
 
 /** Trim one location's forecast to what the UI shows. */
 function toForecast(name: string, { current, hourly, daily }: OpenMeteoResponse) {
@@ -113,14 +86,10 @@ const server = defineServer({
   interval: "1h",
   // Open-Meteo updates its forecast about hourly and limits free use to 10,000 requests a day.
   minInterval: "5m",
-  // Places are looked up once; settings changes recreate the job (and this state).
-  initialState: () => ({ places: undefined as Place[] | undefined }),
-
-  async fetch({ settings, state, signal }: ServerContext<WeatherSettings, { places?: Place[] }>) {
+  async fetch({ settings, signal }: ServerContext<WeatherSettings>) {
     const queries = settings.locations.split(";").map((q) => q.trim()).filter(Boolean);
     if (queries.length === 0) throw new Error("No locations set");
-    state.places ??= await Promise.all(queries.map((q) => geocode(q, signal)));
-    const places = state.places;
+    const places = await Promise.all(queries.map((q) => findPlace(q, signal)));
 
     // One request for every location: Open-Meteo accepts comma-separated coordinates.
     const url = new URL("https://api.open-meteo.com/v1/forecast");
