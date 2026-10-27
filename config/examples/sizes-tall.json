@@ -1,0 +1,131 @@
+{
+  "cell": {
+    "w": 115,
+    "h": 130
+  },
+  "gap": 10,
+  "widgets": [
+    {
+      "id": "progress-small",
+      "type": "time-progress"
+    },
+    {
+      "id": "progress-medium",
+      "type": "time-progress"
+    },
+    {
+      "id": "progress-tall",
+      "type": "time-progress"
+    },
+    {
+      "id": "progress-large",
+      "type": "time-progress"
+    },
+    {
+      "id": "progress-tall-3",
+      "type": "time-progress",
+      "settings": {
+        "periods": "Year; Semester: 2026-09-01 to 2026-12-18; PhD: 2025-02-01 to 2028-01-31"
+      }
+    },
+    {
+      "id": "progress-wide",
+      "type": "time-progress",
+      "settings": {
+        "periods": "Day; Year; Bad entry"
+      }
+    },
+    {
+      "id": "progress-one-small",
+      "type": "time-progress",
+      "settings": {
+        "periods": "Year"
+      }
+    },
+    {
+      "id": "progress-one-tall",
+      "type": "time-progress",
+      "settings": {
+        "periods": "Year"
+      }
+    },
+    {
+      "id": "progress-one-large",
+      "type": "time-progress",
+      "settings": {
+        "periods": "Month"
+      }
+    }
+  ],
+  "boards": [
+    {
+      "columns": 12,
+      "rows": 6,
+      "widgets": [
+        {
+          "id": "progress-small",
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        },
+        {
+          "id": "progress-medium",
+          "x": 1,
+          "y": 0,
+          "w": 2,
+          "h": 1
+        },
+        {
+          "id": "progress-tall",
+          "x": 0,
+          "y": 1,
+          "w": 1,
+          "h": 2
+        },
+        {
+          "id": "progress-large",
+          "x": 1,
+          "y": 1,
+          "w": 2,
+          "h": 2
+        },
+        {
+          "id": "progress-tall-3",
+          "x": 3,
+          "y": 0,
+          "w": 1,
+          "h": 3
+        },
+        {
+          "id": "progress-wide",
+          "x": 4,
+          "y": 0,
+          "w": 4,
+          "h": 2
+        },
+        {
+          "id": "progress-one-small",
+          "x": 8,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        },
+        {
+          "id": "progress-one-tall",
+          "x": 9,
+          "y": 0,
+          "w": 1,
+          "h": 2
+        },
+        {
+          "id": "progress-one-large",
+          "x": 10,
+          "y": 0,
+          "w": 2,
+          "h": 2
+        }
+      ]
+    }
+  ]
+}

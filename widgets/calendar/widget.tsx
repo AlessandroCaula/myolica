@@ -1,5 +1,5 @@
-import { useMemo } from "react";
-import { defineSettings, defineWidget, SIZES, useNow, type InferSettings } from "@myolica/sdk";
+import { useEffect, useMemo, useState } from "react";
+import { defineSettings, defineWidget, SIZES, TextButton, useNow, type InferSettings } from "@myolica/sdk";
 import { isWeekend, monthWeeks, rowWeek, sameDay, weekOf, type WeekStart } from "./dates";
 
 const settings = defineSettings({
@@ -15,6 +15,8 @@ const WEEKDAY = format({ weekday: "long" });
 const WEEKDAY_LETTER = format({ weekday: "narrow" });
 const MONTH = format({ month: "long" });
 const MONTH_YEAR = format({ month: "long", year: "numeric" });
+/** After browsing other months, the grid comes back to this one: the dashboard shouldn't stay on May. */
+const BACK_AFTER_MS = 60_000;
 
 export default defineWidget()({
   title: "Calendar",
@@ -24,7 +26,7 @@ export default defineWidget()({
   card: false,
   settings,
 
-  // small: today · medium: today + this week · large: this month
+  // small: today · medium: today + this week · large: this month, with arrows to browse the others
   Component({ settings, size }) {
     // Checked hourly (on the hour), so the date turns over within the hour even after the Mac slept.
     const now = useNow(3_600_000);
@@ -80,11 +82,22 @@ function Week({ today, settings }: { today: Date; settings: Settings }) {
   );
 }
 
-/** Month grid with an optional week-number column; days of the neighbouring months are faint. */
+/**
+ * Month grid with an optional week-number column; days of the neighbouring months are faint. The arrows show other
+ * months (only on this screen, not saved); a minute after the last click, or a click on the month's name, it's back
+ * to this one.
+ */
 function Month({ today, settings }: { today: Date; settings: Settings }) {
+  const [offset, setOffset] = useState(0);
+  useEffect(() => {
+    if (offset === 0) return;
+    const timer = setTimeout(() => setOffset(0), BACK_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [offset]);
+  const shown = new Date(today.getFullYear(), today.getMonth() + offset, 1);
   const weeks = useMemo(
-    () => monthWeeks(today, settings.weekStart),
-    [today.getFullYear(), today.getMonth(), settings.weekStart],
+    () => monthWeeks(shown, settings.weekStart),
+    [shown.getFullYear(), shown.getMonth(), settings.weekStart],
   );
   const columns = settings.weekNumbers ? "auto repeat(7, 1fr)" : "repeat(7, 1fr)";
   const cell = { display: "grid", placeItems: "center" } as const;
@@ -92,8 +105,16 @@ function Month({ today, settings }: { today: Date; settings: Settings }) {
   return (
     <div className="sdk-col" style={{ gap: "3cqh" }}>
       <div className="sdk-row" style={{ fontSize: "min(8cqh, 7cqw)" }}>
-        <span style={{ fontWeight: 600 }}>{MONTH_YEAR.format(today)}</span>
-        <span className="sdk-muted">{WEEKDAY.format(today)}</span>
+        <span style={{ fontWeight: 600 }}>
+          {offset === 0 ? MONTH_YEAR.format(shown) : (
+            <TextButton title="Back to this month" onClick={() => setOffset(0)}>{MONTH_YEAR.format(shown)}</TextButton>
+          )}
+        </span>
+        <span className="sdk-muted" style={{ display: "flex", gap: "0.6em" }}>
+          {offset === 0 && WEEKDAY.format(today)}
+          <TextButton title="Previous month" onClick={() => setOffset(offset - 1)}>‹</TextButton>
+          <TextButton title="Next month" onClick={() => setOffset(offset + 1)}>›</TextButton>
+        </span>
       </div>
       <div
         className="sdk-fill"
@@ -122,7 +143,7 @@ function Month({ today, settings }: { today: Date; settings: Settings }) {
             : []),
           ...week.map((day) => (
             <span key={day.getTime()} style={cell}>
-              <DayNumber day={day} today={today} outside={day.getMonth() !== today.getMonth()} />
+              <DayNumber day={day} today={today} outside={day.getMonth() !== shown.getMonth()} />
             </span>
           )),
         ])}

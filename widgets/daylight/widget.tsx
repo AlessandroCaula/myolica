@@ -168,7 +168,7 @@ export default defineWidget<DaylightData>()({
     ];
 
     return (
-      <div className="sdk-col" style={{ gap: 12 }}>
+      <div className="sdk-col" style={{ justifyContent: "space-evenly", gap: 12 }}>
         {place}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
           {times}

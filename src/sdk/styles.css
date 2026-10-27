@@ -128,10 +128,12 @@
   list-style: none;
 }
 
-/* Rows that don't fit wrap into a second column, which is clipped: only whole rows stay visible. */
+/* Rows that don't fit wrap into a second column, which is clipped: only whole rows stay visible. The space left
+   under the last whole row is shared between the rows, so a short list fills the panel instead of leaving its bottom empty. */
 .sdk-list-fill {
   height: 100%;
   flex-wrap: wrap;
+  justify-content: space-evenly;
   column-gap: 0;
   overflow: hidden;
 }

@@ -29,6 +29,13 @@ export const SIZES = {
     medium: { w: 2, h: 1 },
     large: { w: 2, h: 2 },
   },
+  /** `compact` plus a 1×2 `tall` layout, for widgets that are lists (rows stack down a narrow panel). */
+  compactTall: {
+    small: { w: 1, h: 1 },
+    medium: { w: 2, h: 1 },
+    tall: { w: 1, h: 2 },
+    large: { w: 2, h: 2 },
+  },
 } as const satisfies Record<string, SizeMap>;
 
 /**
