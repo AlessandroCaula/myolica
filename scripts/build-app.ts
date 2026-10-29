@@ -36,12 +36,12 @@ await mkdir(join(CONTENTS, "Resources"), { recursive: true });
 const target = `${process.arch === "x64" ? "x86_64" : "arm64"}-apple-macos${MIN_MACOS}`;
 await run(["swiftc", "-O", "-swift-version", "5", "-target", target, "-o", join(CONTENTS, "MacOS/Myolica"), join(ROOT, "app/macos/main.swift")]);
 
-// The icon: the logo with the margin macOS icons have (artwork 824 of 1024 px), rendered by Quick Look.
+// The icon: the logo with the transparent margin macOS icons have (artwork 824 of 1024 px), rendered by AppKit.
 const work = await mkdtemp(join(tmpdir(), "myolica-icon-"));
 const logo = await Bun.file(join(ROOT, "src/web/logo.svg")).text();
 const margin = (64 * 1024) / 824;
 await Bun.write(join(work, "icon.svg"), logo.replace('viewBox="0 0 64 64"', `viewBox="${(64 - margin) / 2} ${(64 - margin) / 2} ${margin} ${margin}"`));
-await run(["qlmanage", "-t", "-s", "1024", "-o", work, join(work, "icon.svg")]);
+await run(["swift", join(ROOT, "app/macos/render-icon.swift"), join(work, "icon.svg"), join(work, "icon.svg.png")]);
 const iconset = join(work, "Myolica.iconset");
 await mkdir(iconset);
 for (const size of [16, 32, 128, 256, 512]) {
