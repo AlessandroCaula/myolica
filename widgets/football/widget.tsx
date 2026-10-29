@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { defineSettings, defineWidget, SIZES, toneColor, type InferSettings, type Tone } from "@myolica/sdk";
+import { defineSettings, defineWidget, SIZES, toneColor, useElementSize, type InferSettings, type Tone } from "@myolica/sdk";
 import type { FootballData } from "./server";
 
 const settings = defineSettings({
@@ -14,6 +14,7 @@ const settings = defineSettings({
 export type FootballSettings = InferSettings<typeof settings>;
 
 type Match = FootballData["results"][number];
+type Standing = FootballData["table"][number];
 
 /** small → next match (or the live score) · medium → last result + next match · large → recent results + next
  * matches · table → + the league table around the team. */
@@ -48,6 +49,47 @@ function Row(props: { lead: ReactNode; opponent: string; when: string }) {
       <span style={{ flex: "none", minWidth: "4.2em" }}>{props.lead}</span>
       <span className="sdk-ellipsis" style={{ flex: 1 }}>{props.opponent}</span>
       <span className="sdk-muted" style={{ fontSize: 11 }}>{props.when}</span>
+    </div>
+  );
+}
+
+/** Table rows in px (set as line height and gap below, so the count that fits is exact). */
+const TABLE_LINE = 18;
+const TABLE_GAP = 4;
+
+/** `count` rows with the team in the middle (or as close as the top/bottom of the table allows). */
+function around(table: Standing[], count: number): Standing[] {
+  const at = table.findIndex((row) => row.own);
+  if (at === -1) return [];
+  const from = Math.max(0, Math.min(at - Math.floor(count / 2), table.length - count));
+  return table.slice(from, from + count);
+}
+
+/** The league table around the team: as many rows as fit the height (more in a taller panel). */
+function Table({ table }: { table: Standing[] }) {
+  const [ref, box] = useElementSize<HTMLDivElement>();
+  const count = box ? Math.floor((box.height + TABLE_GAP) / (TABLE_LINE + TABLE_GAP)) : 0;
+  return (
+    <div ref={ref} className="sdk-fill" style={{ display: "flex", flexDirection: "column", gap: TABLE_GAP, lineHeight: `${TABLE_LINE}px`, overflow: "hidden" }}>
+      {around(table, count).map((row) => (
+        <div
+          key={row.position}
+          style={{
+            display: "flex",
+            gap: 10,
+            margin: "0 -6px",
+            padding: "0 6px",
+            borderRadius: 4,
+            // The team's own row stands out without a status colour (red would read as "lost").
+            ...(row.own && { fontWeight: 600, background: "color-mix(in srgb, var(--text) 8%, transparent)" }),
+          }}
+        >
+          <span className="sdk-muted" style={{ width: "1.6em", textAlign: "right" }}>{row.position}</span>
+          <span className="sdk-ellipsis" style={{ flex: 1 }}>{row.team}</span>
+          <span className="sdk-muted" style={{ fontSize: 11 }}>{row.played}</span>
+          <span style={{ width: "2em", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{row.points}</span>
+        </div>
+      ))}
     </div>
   );
 }
@@ -124,27 +166,11 @@ export default defineWidget<FootballData>()({
       <div style={{ display: "flex", gap: 24, height: "100%" }}>
         <div style={{ flex: 1, minWidth: 0 }}>{matches}</div>
         <div className="sdk-col" style={{ flex: "0 0 38%", fontSize: 13, gap: 6 }}>
-          <Heading>Table</Heading>
-          {data.table.map((row) => (
-            <div
-              key={row.position}
-              style={{
-                display: "flex",
-                gap: 10,
-                margin: "0 -6px",
-                padding: "0 6px",
-                borderRadius: 4,
-                // The team's own row stands out without a status colour (red would read as "lost").
-                ...(row.own && { fontWeight: 600, background: "color-mix(in srgb, var(--text) 8%, transparent)" }),
-              }}
-            >
-              <span className="sdk-muted" style={{ width: "1.6em", textAlign: "right" }}>{row.position}</span>
-              <span className="sdk-ellipsis" style={{ flex: 1 }}>{row.team}</span>
-              <span className="sdk-muted" style={{ fontSize: 11 }}>{row.played}</span>
-              <span style={{ width: "2em", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{row.points}</span>
-            </div>
-          ))}
-          <span className="sdk-faint" style={{ marginTop: "auto", fontSize: 11 }}>Data: {data.source}</span>
+          {/* Which source answered (ESPN is the fallback) is on hover, not taking a row. */}
+          <span title={`Data: ${data.source}`}>
+            <Heading>Table</Heading>
+          </span>
+          <Table table={data.table} />
         </div>
       </div>
     );

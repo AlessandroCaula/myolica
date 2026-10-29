@@ -1,13 +1,11 @@
 import { defineServer, type DataOf, type ServerContext } from "@myolica/sdk/server";
 import { loadFromEspn } from "./espn";
 import { loadFromFootballData } from "./football-data";
-import type { Game, Standing, TeamData } from "./games";
+import type { Game, TeamData } from "./games";
 import type { FootballSettings } from "./widget";
 
 const RESULTS = 5;
 const FIXTURES = 4;
-/** Rows of the league table around the team. */
-const TABLE_ROWS = 5;
 
 /** The official API first; ESPN when it fails (no key, a rejected key, or the service is down). */
 async function load(team: string, signal: AbortSignal): Promise<TeamData & { source: string }> {
@@ -17,14 +15,6 @@ async function load(team: string, signal: AbortSignal): Promise<TeamData & { sou
     if (signal.aborted) throw err;
     return { ...(await loadFromEspn(team, signal)), source: "ESPN" };
   }
-}
-
-/** `TABLE_ROWS` rows with the team in the middle (or as close as the top/bottom of the table allows). */
-function around(table: Standing[]): Standing[] {
-  const at = table.findIndex((row) => row.own);
-  if (at === -1) return [];
-  const from = Math.max(0, Math.min(at - Math.floor(TABLE_ROWS / 2), table.length - TABLE_ROWS));
-  return table.slice(from, from + TABLE_ROWS);
 }
 
 const byTime = (a: Game, b: Game) => a.time - b.time;
@@ -44,7 +34,8 @@ const server = defineServer({
       /** Oldest first. */
       results: only("finished", games).slice(-RESULTS),
       fixtures: only("upcoming", games).slice(0, FIXTURES),
-      table: around(table),
+      /** The whole table (~20 short rows): the widget shows as many around the team as fit. */
+      table,
     };
   },
 });
