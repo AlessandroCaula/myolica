@@ -20,12 +20,13 @@ const settings = defineSettings({
     description: 'The currency to convert from, as a three-letter code. Click it on the widget to switch. Example: "EUR".',
   },
   currencies: {
-    type: "string",
+    type: "list",
+    item: "currency",
+    placeholder: "USD",
     default: "DKK; USD; GBP",
     label: "Currencies",
     description:
-      'Currencies to convert to, as three-letter codes (the 30 of the European Central Bank). Separate several with ";". ' +
-      'Example: "DKK; USD; GBP".',
+      'Currencies to convert to, as three-letter codes (the 30 of the European Central Bank). Example: "USD".',
   },
 });
 

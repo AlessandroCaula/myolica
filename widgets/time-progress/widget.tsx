@@ -3,12 +3,15 @@ import { readPeriods, type Progress, type WeekStart } from "./progress";
 
 const settings = defineSettings({
   periods: {
-    type: "string",
+    type: "list",
+    item: "period",
+    named: true,
+    placeholder: "Year",
     default: "Day; Week; Month; Year",
     label: "Periods",
     description:
-      'Day, Week, Month, Year, or your own span as "Name: start to end" (the end day included). ' +
-      'Separate several with ";". Example: "Year; Semester: 2026-09-01 to 2026-12-18".',
+      'Day, Week, Month, Year, or your own span as "start to end" (the end day included) with a name. ' +
+      'Example: "2026-09-01 to 2026-12-18", named "Semester".',
   },
   weekStart: { type: "select", default: "Monday", options: ["Monday", "Sunday"] satisfies readonly WeekStart[], label: "Week starts on" },
 });

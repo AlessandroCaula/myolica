@@ -164,7 +164,7 @@ button.edit-primary {
 }
 
 .edit-dialog {
-  width: min(440px, 90vw);
+  width: min(560px, 90vw);
   max-height: 80vh;
   padding: 0;
   border: 1px solid var(--border);
@@ -307,6 +307,50 @@ button.edit-primary {
 .edit-form p {
   margin: 0;
   font-size: 11px;
+}
+
+/* A list setting: one row per item (optional name, value, ↑ ↓ ✕), then "+ Add …". */
+.edit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.edit-list legend {
+  margin-bottom: 4px;
+  padding: 0;
+}
+
+.edit-list-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, auto);
+  align-items: center;
+  gap: 4px;
+}
+
+.edit-list-named {
+  grid-template-columns: minmax(0, 9em) minmax(0, 1fr) repeat(3, auto);
+}
+
+.edit-list-row .edit-icon:disabled {
+  visibility: hidden;
+}
+
+.edit-list-add {
+  align-self: flex-start;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--info);
+  font: inherit;
+}
+
+.edit-list-add:hover {
+  text-decoration: underline;
 }
 
 .edit-form footer {

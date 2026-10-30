@@ -64,7 +64,8 @@ export function readPeriods(setting: string, now: Date, weekStart: WeekStart) {
   const periods: Progress[] = [];
   const invalid: string[] = [];
   for (const { name, value } of parseNamedList(setting)) {
-    const range = name ? span(value) : builtIn(value, now, weekStart);
+    // A name only labels the period ("Anno: Year" works too); the value says which one it is.
+    const range = builtIn(value, now, weekStart) ?? span(value);
     if (!range) {
       invalid.push(name ? `${name}: ${value}` : value);
       continue;

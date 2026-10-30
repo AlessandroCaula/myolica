@@ -1,4 +1,4 @@
-import { defineServer, fetchJson, findPlace, type DataOf, type ServerContext } from "@myolica/sdk/server";
+import { defineServer, fetchJson, findPlace, parseNamedList, type DataOf, type ServerContext } from "@myolica/sdk/server";
 import type { WeatherSettings } from "./widget";
 
 // Open-Meteo: free, no API key. https://open-meteo.com/en/docs
@@ -87,9 +87,9 @@ const server = defineServer({
   // Open-Meteo updates its forecast about hourly and limits free use to 10,000 requests a day.
   minInterval: "5m",
   async fetch({ settings, signal }: ServerContext<WeatherSettings>) {
-    const queries = settings.locations.split(";").map((q) => q.trim()).filter(Boolean);
+    const queries = parseNamedList(settings.locations);
     if (queries.length === 0) throw new Error("No locations set");
-    const places = await Promise.all(queries.map((q) => findPlace(q, signal)));
+    const places = await Promise.all(queries.map((q) => findPlace(q.value, signal)));
 
     // One request for every location: Open-Meteo accepts comma-separated coordinates.
     const url = new URL("https://api.open-meteo.com/v1/forecast");
@@ -108,7 +108,7 @@ const server = defineServer({
     // A single location comes back as an object, several as an array.
     const response = await fetchJson<OpenMeteoResponse | OpenMeteoResponse[]>(url, signal);
     const forecasts = Array.isArray(response) ? response : [response];
-    return { locations: forecasts.map((forecast, i) => toForecast(places[i]!.name, forecast)) };
+    return { locations: forecasts.map((forecast, i) => toForecast(queries[i]!.name ?? places[i]!.name, forecast)) };
   },
 });
 

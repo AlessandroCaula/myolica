@@ -13,12 +13,15 @@ import type { WeatherData } from "./server";
 const settings = defineSettings({
   units: { type: "select", default: "celsius", options: ["celsius", "fahrenheit"], label: "Units" },
   locations: {
-    type: "string",
+    type: "list",
+    item: "place",
+    named: true,
+    placeholder: "Copenhagen",
     default: "Copenhagen",
     label: "Locations",
     description:
-      'Places, with the country when the name is ambiguous. Separate several with ";". Click the name on the widget ' +
-      'to switch. Example: "Copenhagen; Rome, IT".',
+      'Places, with the country when the name is ambiguous; the name, if given, is shown instead of the place. ' +
+      'Click the name on the widget to switch. Example: "Rome, IT".',
   },
 });
 

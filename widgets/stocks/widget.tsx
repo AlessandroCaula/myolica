@@ -5,12 +5,15 @@ import type { StocksData } from "./server";
 const settings = defineSettings({
   period: { type: "select", default: "Today", options: PERIOD_NAMES, label: "Period" },
   symbols: {
-    type: "string",
+    type: "list",
+    item: "symbol",
+    named: true,
+    placeholder: "AAPL",
     default: "MSCI World: IWDA.AS; S&P 500: CSPX.AS; Apple: AAPL; Tesla: TSLA; Nvidia: NVDA",
     label: "Symbols",
     description:
       'Yahoo Finance symbols: stocks ("NOVO-B.CO"), funds ("IWDA.AS"), indices ("^OMXC25"), currencies ' +
-      '("EURDKK=X"). Separate several with ";", name one with "Name: symbol". Example: "Apple: AAPL; Tesla: TSLA".',
+      '("EURDKK=X"). The name is shown instead of the symbol. Example: "NOVO-B.CO".',
   },
 });
 

@@ -4,12 +4,15 @@ import type { MusicChartsData } from "./server";
 
 const settings = defineSettings({
   charts: {
-    type: "string",
+    type: "list",
+    item: "chart",
+    named: true,
+    placeholder: "Global",
     default: "World: Global; Italy",
     label: "Charts",
     description:
-      '"Global", or a country by name or two-letter code ("Italy", "Denmark", "gb"). Separate several with ";", ' +
-      'name one with "Name: country". Click the name on the widget to switch. Example: "World: Global; Italy".',
+      '"Global", or a country by name or two-letter code ("Italy", "Denmark", "gb"). Click the name on the widget ' +
+      'to switch. Example: "Italy".',
   },
 });
 

@@ -7,6 +7,7 @@ import { refreshWidget } from "../api";
 import { showsCard } from "../Panel";
 import { widgets } from "../registry";
 import { Dialog } from "./Dialog";
+import { ListField } from "./ListField";
 
 /**
  * A form generated from the widget's settings schema, plus card and title. Changes apply to the layout
@@ -97,6 +98,18 @@ function Field(props: { name: string; spec: SettingSpec; value: unknown; onChang
   const help = spec.description && <small className="edit-help">{spec.description}</small>;
 
   switch (spec.type) {
+    case "list":
+      return (
+        <ListField
+          label={label}
+          help={help}
+          item={spec.item}
+          named={spec.named === true}
+          placeholder={spec.placeholder}
+          value={String(props.value)}
+          onChange={onChange}
+        />
+      );
     case "boolean":
       return (
         <label className="edit-check">

@@ -3,14 +3,17 @@ import type { NewsData } from "./server";
 
 const settings = defineSettings({
   feeds: {
-    type: "string",
+    type: "list",
+    item: "feed",
+    named: true,
+    placeholder: "https://example.com/rss",
     default:
       "Hacker News: https://news.ycombinator.com/rss; ANSA: https://www.ansa.it/sito/ansait_rss.xml; " +
       "BBC World: https://feeds.bbci.co.uk/news/world/rss.xml; The Local DK: https://www.thelocal.dk/feeds/rss.php",
     label: "Feeds",
     description:
-      'RSS or Atom feed addresses. Separate several with ";", name one with "Name: address". ' +
-      'Example: "BBC World: https://feeds.bbci.co.uk/news/world/rss.xml".',
+      'RSS or Atom feed addresses; the name is shown on the feed\'s headlines. ' +
+      'Example: "https://feeds.bbci.co.uk/news/world/rss.xml".',
   },
 });
 

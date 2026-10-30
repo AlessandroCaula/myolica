@@ -4,8 +4,8 @@
 interface BaseSpec {
   label?: string;
   /**
-   * Help under the field, in this order: what to enter; for lists, `Separate several with ";"` (+ how to name
-   * one, + `Click the name on the widget to switch.` when it can); notes; last, `Example: "…".`
+   * Help under the field, in this order: what to enter (for lists: what one item is, + `Click the name on the widget
+   * to switch.` when it can); notes; last, `Example: "…".`
    */
   description?: string;
 }
@@ -14,11 +14,22 @@ export type SettingSpec =
   | (BaseSpec & { type: "string"; default: string; /** Several lines (a text area in the settings form). */ multiline?: boolean })
   | (BaseSpec & { type: "number"; default: number; min?: number; max?: number })
   | (BaseSpec & { type: "boolean"; default: boolean })
-  | (BaseSpec & { type: "select"; default: string; options: readonly string[] });
+  | (BaseSpec & { type: "select"; default: string; options: readonly string[] })
+  | (BaseSpec & {
+      /** Several items, edited as one row each. Saved as text, "Name: value; value": read it with `parseNamedList`. */
+      type: "list";
+      default: string;
+      /** What one item is, for the "+ Add …" button: "feed". */
+      item: string;
+      /** Each row also gets an optional name, which the widget shows instead of the value. */
+      named?: boolean;
+      /** A sample value, shown greyed in an empty row. */
+      placeholder?: string;
+    });
 
 export type SettingsSchema = Record<string, SettingSpec>;
 
-type ValueOf<T extends SettingSpec> = T extends { type: "string" }
+type ValueOf<T extends SettingSpec> = T extends { type: "string" | "list" }
   ? string
   : T extends { type: "number" }
     ? number
@@ -54,6 +65,7 @@ export function resolveSettings<S extends SettingsSchema>(
 export function isValidSetting(spec: SettingSpec, value: unknown): boolean {
   switch (spec.type) {
     case "string":
+    case "list":
       return typeof value === "string";
     case "number":
       return (
@@ -91,4 +103,14 @@ export function parseNamedList(text: string): { name?: string; value: string }[]
       const at = part.indexOf(": ");
       return at > 0 ? { name: part.slice(0, at).trim(), value: part.slice(at + 2).trim() } : { value: part };
     });
+}
+
+/** The reverse of `parseNamedList`, for the settings form. Empty values are dropped; ";" and ": " are taken out of
+ * the parts, where they would split them. */
+export function formatNamedList(items: readonly { name?: string; value: string }[]): string {
+  return items
+    .map(({ name = "", value }) => ({ name: name.replace(/;|: /g, " ").trim(), value: value.replace(/;/g, " ").trim() }))
+    .filter(({ value }) => value)
+    .map(({ name, value }) => (name ? `${name}: ${value}` : value))
+    .join("; ");
 }
