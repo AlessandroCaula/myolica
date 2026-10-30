@@ -51,7 +51,7 @@ function Dashboard({ config }: { config: DashboardConfig }) {
   };
 
   // "E" opens the editor — not while typing, and not with ⌘/Ctrl/Alt (those belong to the browser).
-  // Myolica.app's menus (Settings… ⌘,, Edit Layout) send the `myolica:edit` event instead.
+  // Myolica.app's menus (Edit Layout ⌘E, which also works in text fields) send the `myolica:edit` event instead.
   useEffect(() => {
     if (editing) return;
     const onKeyDown = (event: KeyboardEvent) => {
