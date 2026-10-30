@@ -9,6 +9,7 @@ export function Dialog(props: { title: string; onClose: () => void; children: Re
   const ref = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => ref.current?.showModal(), []);
   const close = () => ref.current?.close();
+  const pressedOutside = useRef(false);
 
   return (
     <dialog
@@ -23,12 +24,11 @@ export function Dialog(props: { title: string; onClose: () => void; children: Re
         event.stopPropagation();
         close();
       }}
-      // A click on the backdrop reaches the dialog element itself, at a point outside its box.
+      // A click on the backdrop reaches the dialog element itself, at a point outside its box. The press must start
+      // there too: selecting text in a field and releasing outside also ends as a click on the dialog.
+      onPointerDown={(event) => (pressedOutside.current = outside(event))}
       onClick={(event) => {
-        if (event.target !== event.currentTarget) return;
-        const box = event.currentTarget.getBoundingClientRect();
-        const inside = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
-        if (!inside) close();
+        if (pressedOutside.current && outside(event)) close();
       }}
     >
       <header>
@@ -40,4 +40,11 @@ export function Dialog(props: { title: string; onClose: () => void; children: Re
       {props.children}
     </dialog>
   );
+}
+
+/** Whether a mouse event on the dialog element is on its backdrop (outside its box), not on its contents. */
+function outside(event: { target: EventTarget | null; currentTarget: HTMLDialogElement; clientX: number; clientY: number }) {
+  if (event.target !== event.currentTarget) return false;
+  const box = event.currentTarget.getBoundingClientRect();
+  return event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
 }

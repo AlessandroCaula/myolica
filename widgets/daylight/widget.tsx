@@ -20,7 +20,7 @@ const DAY_S = 86_400;
 const formatLength = (seconds: number) => (seconds >= DAY_S ? "24h" : seconds === 0 ? "0h" : formatDuration(seconds));
 
 /** The change from yesterday, to the second while it's under a minute or two: "+2m 14s", "−48s". */
-function formatChange(seconds: number) {
+function formatDayChange(seconds: number) {
   const sign = seconds > 0 ? "+" : seconds < 0 ? "−" : "±";
   const abs = Math.abs(seconds);
   const minutes = Math.floor(abs / 60);
@@ -116,7 +116,7 @@ export default defineWidget<DaylightData>()({
       <div>
         <div style={{ fontSize: 22, fontWeight: 500, whiteSpace: "nowrap" }}>{formatLength(today.length)}</div>
         <div className="sdk-muted" style={{ fontSize: 11, whiteSpace: "nowrap" }}>
-          {formatChange(change)} vs yesterday
+          {formatDayChange(change)} vs yesterday
         </div>
       </div>
     );

@@ -12,12 +12,19 @@
   height: 56px;
 }
 
+/* The first-run hint has a longer label: the corner grows to fit it. */
+.edit-hint {
+  width: auto;
+  padding: 0 12px;
+}
+
 .edit-toggle {
   opacity: 0;
   transition: opacity 0.15s;
 }
 
 .edit-corner:hover .edit-toggle,
+.edit-hint .edit-toggle,
 .edit-toggle:focus-visible {
   opacity: 1;
 }

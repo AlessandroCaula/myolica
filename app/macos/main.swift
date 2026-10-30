@@ -192,6 +192,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     webView.reload()
   }
 
+  /// Opens the page's edit mode (src/web/App.tsx listens for this event); edit mode is Myolica's settings.
+  @objc private func editLayout() {
+    showDashboard()
+    webView.evaluateJavaScript("dispatchEvent(new Event('myolica:edit'))")
+  }
+
   // MARK: Links
 
   /// The window only ever shows the dashboard: any other address opens in the default browser.
@@ -226,13 +232,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     statusItem.button?.image = icon
     let menu = NSMenu()
     menu.addItem(withTitle: "Show Dashboard", action: #selector(showDashboard), keyEquivalent: "")
+    menu.addItem(withTitle: "Edit Layout", action: #selector(editLayout), keyEquivalent: "")
     menu.addItem(withTitle: "Reload", action: #selector(reload), keyEquivalent: "")
     menu.addItem(.separator())
     menu.addItem(withTitle: "Quit Myolica", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
     statusItem.menu = menu
   }
 
-  /// The standard menus: Quit, copy and paste in text fields (note, settings), reload and full screen.
+  /// The standard menus: Settings (edit mode), Quit, copy and paste in text fields (note, settings), reload and full screen.
   private func mainMenu() -> NSMenu {
     let main = NSMenu()
     func submenu(_ title: String, _ items: [NSMenuItem]) {
@@ -246,6 +253,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
       return item
     }
     submenu("Myolica", [
+      item("Settings…", #selector(editLayout), ","),
+      .separator(),
       item("Hide Myolica", #selector(NSApplication.hide(_:)), "h"),
       .separator(),
       item("Quit Myolica", #selector(NSApplication.terminate(_:)), "q"),
@@ -260,6 +269,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
       item("Select All", #selector(NSText.selectAll(_:)), "a"),
     ])
     submenu("View", [
+      // Plain E can't be a menu shortcut (it would take the key from text fields); the page handles E itself.
+      item("Edit Layout", #selector(editLayout), "e"),
       item("Reload", #selector(reload), "r"),
       item("Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control]),
     ])
