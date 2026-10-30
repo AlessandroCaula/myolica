@@ -245,7 +245,8 @@ button.edit-primary {
   color: var(--muted);
 }
 
-.edit-gallery button:hover:not(:disabled) {
+.edit-gallery button:hover:not(:disabled),
+.edit-gallery button[data-active] {
   border-color: var(--info);
 }
 

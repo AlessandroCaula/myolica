@@ -1,5 +1,5 @@
 // Screenshot the running dashboard and report browser-side cost, via headless Chrome.
-// usage: bun run screenshot [out.png] [--width=1920] [--height=1080] [--url=http://127.0.0.1:7777/] [--click=<css selector>]...
+// usage: bun run screenshot [out.png] [--width=1920] [--height=1080] [--url=http://127.0.0.1:7777/] [--click=<css selector>]... [--key=ArrowDown]...
 //
 // Prints: JS heap, DOM node count, and main-thread time (script + style + layout)
 // spent over 10s of idle — the numbers the performance budget in CLAUDE.md refers to.
@@ -14,8 +14,15 @@ const out = args.find((a) => !a.startsWith("--")) ?? join(tmpdir(), "myolica.png
 const width = Number(flag("width", "1920"));
 const height = Number(flag("height", "1080"));
 const url = flag("url", "http://127.0.0.1:7777/");
-/** Before measuring, click every element matching each `--click` selector, in order — to test interactive UI. */
-const clicks = args.filter((a) => a.startsWith("--click=")).map((a) => a.slice("--click=".length));
+/**
+ * Before measuring, the `--click` and `--key` steps in the order given — to test interactive UI. A click clicks every
+ * element matching the selector; a key is pressed in the focused element (only the keys in KEY_CODES).
+ */
+const steps = args.flatMap((a) => {
+  const [, kind, value] = /^--(click|key)=(.*)$/.exec(a) ?? [];
+  return kind ? [{ kind, value: value! }] : [];
+});
+const KEY_CODES: Record<string, number> = { Enter: 13, Escape: 27, ArrowUp: 38, ArrowDown: 40 };
 const PORT = 9333;
 
 const CHROME_PATHS: Partial<Record<NodeJS.Platform, string>> = {
@@ -42,12 +49,21 @@ try {
   await cdp.send("Performance.enable");
   await cdp.send("Page.navigate", { url });
   await Bun.sleep(4_000); // let data arrive
-  for (const click of clicks) {
-    const { result } = await cdp.send("Runtime.evaluate", {
-      expression: `(() => { const els = document.querySelectorAll(${JSON.stringify(click)}); els.forEach((el) => el.click()); return els.length; })()`,
-      returnByValue: true,
-    });
-    console.log(`clicked        ${result.value} element(s) matching ${click}`);
+  for (const step of steps) {
+    if (step.kind === "key") {
+      const code = KEY_CODES[step.value];
+      if (code === undefined) throw new Error(`--key: use one of ${Object.keys(KEY_CODES).join(", ")}`);
+      for (const type of ["keyDown", "keyUp"]) {
+        await cdp.send("Input.dispatchKeyEvent", { type, key: step.value, code: step.value, windowsVirtualKeyCode: code });
+      }
+      console.log(`pressed        ${step.value}`);
+    } else {
+      const { result } = await cdp.send("Runtime.evaluate", {
+        expression: `(() => { const els = document.querySelectorAll(${JSON.stringify(step.value)}); els.forEach((el) => el.click()); return els.length; })()`,
+        returnByValue: true,
+      });
+      console.log(`clicked        ${result.value} element(s) matching ${step.value}`);
+    }
     await Bun.sleep(300);
   }
 
