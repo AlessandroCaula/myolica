@@ -36,6 +36,8 @@ export function EditOverlay(props: {
   instance: PlacedWidget;
   layout: Layout;
   gridRef: RefObject<HTMLElement | null>;
+  /** Shown raised, as while dragging: a widget just added that follows the pointer. */
+  lifted?: boolean;
   onArrange: (widgets: readonly PlacedWidget[]) => void;
   onSettings: () => void;
   onRemove: () => void;
@@ -124,7 +126,7 @@ export function EditOverlay(props: {
   return (
     <div
       ref={root}
-      className="edit-overlay"
+      className={props.lifted ? "edit-overlay edit-lifted" : "edit-overlay"}
       style={gridArea(instance)}
       onPointerDown={startDrag("move")}
       onPointerMove={onPointerMove}

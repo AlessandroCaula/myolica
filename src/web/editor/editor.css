@@ -110,6 +110,12 @@ button.edit-primary {
   box-shadow: 0 10px 28px rgb(0 0 0 / 0.45);
 }
 
+/* Placing a new widget: any click places it, so the whole grid shows the "holding" cursor. */
+.grid-placing,
+.grid-placing .edit-overlay {
+  cursor: grabbing;
+}
+
 .edit-overlay-bar {
   display: flex;
   align-items: center;

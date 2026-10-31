@@ -4,7 +4,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { withLayout } from "../../shared/boards";
-import type { Layout } from "../../shared/layout";
+import { arrange, type Layout, type PlacedWidget } from "../../shared/layout";
 import type { DashboardConfig } from "../../shared/protocol";
 import { isTyping } from "../dom";
 import { Grid } from "../Grid";
@@ -14,10 +14,14 @@ import { showConfig } from "../store";
 import { saveLayout } from "../api";
 import { addWidget, moveWidgets, placementFor, removeWidget, updateWidget } from "./draft";
 import { EditOverlay } from "./EditOverlay";
+import { cellAt } from "./geometry";
 import { Gallery } from "./Gallery";
 import { SettingsDialog } from "./SettingsDialog";
 
 type OpenDialog = { kind: "gallery" } | { kind: "settings"; id: string };
+
+/** A widget just added and still following the pointer, and the board as it was when it was added. */
+type Placing = { id: string; board: readonly PlacedWidget[] };
 
 export function Editor(props: { config: DashboardConfig; layout: Layout & { saved: boolean }; onClose: () => void }) {
   // The board as it was when editing started: a window resized meanwhile doesn't change what's being edited.
@@ -26,6 +30,7 @@ export function Editor(props: { config: DashboardConfig; layout: Layout & { save
   const [dialog, setDialog] = useState<OpenDialog>();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
+  const [placing, setPlacing] = useState<Placing>();
   const gridRef = useRef<HTMLElement>(null);
 
   // The layout is a few hundred bytes, so comparing it as JSON on each render is cheap.
@@ -51,32 +56,72 @@ export function Editor(props: { config: DashboardConfig; layout: Layout & { save
     }
   };
 
+  // A new widget starts in the first free spot, picked up: it follows the pointer until a click places it.
   const add = (type: string) => {
     const entry = widgets[type];
-    if (entry) {
-      setDraft((current) => {
-        const spot = placementFor(entry.definition, current);
-        return spot ? addWidget(current, type, spot, props.config.widgets.map((w) => w.id)) : current;
-      });
+    const spot = entry && placementFor(entry.definition, draft);
+    if (spot) {
+      const next = addWidget(draft, type, spot, props.config.widgets.map((w) => w.id));
+      setDraft(next);
+      setPlacing({ id: next.widgets.at(-1)!.id, board: next.widgets });
     }
     setDialog(undefined);
   };
 
+  // While placing: the widget goes under the pointer (others make room, as when moving one); a click anywhere
+  // places it, Esc puts it back in the first free spot. Listened to on the window, before anything else sees them.
+  useEffect(() => {
+    if (!placing) return;
+    const widget = placing.board.find((w) => w.id === placing.id)!;
+    let last = "";
+    const onMove = (event: PointerEvent) => {
+      const box = gridRef.current?.getBoundingClientRect();
+      if (!box) return;
+      const cell = cellAt(event.clientX, event.clientY, box, draft.grid);
+      // Centred under the pointer, kept inside the grid.
+      const x = Math.max(0, Math.min(draft.grid.columns - widget.w, cell.col - Math.floor((widget.w - 1) / 2)));
+      const y = Math.max(0, Math.min(draft.grid.rows - widget.h, cell.row - Math.floor((widget.h - 1) / 2)));
+      if (`${x},${y}` === last) return;
+      last = `${x},${y}`;
+      const arranged = arrange(placing.board, placing.id, { x, y, w: widget.w, h: widget.h }, draft.grid);
+      if (arranged) setDraft((current) => moveWidgets(current, arranged));
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      event.preventDefault();
+      event.stopPropagation(); // the click only places: it must not also start dragging a widget
+      setPlacing(undefined);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation(); // not also "leave edit mode"
+      setDraft((current) => moveWidgets(current, placing.board));
+      setPlacing(undefined);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerdown", onPointerDown, true);
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerdown", onPointerDown, true);
+      window.removeEventListener("keydown", onKeyDown, true);
+    };
+  }, [placing]);
+
   // Esc leaves edit mode (an open dialog handles its own Esc first).
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !dialog && !isTyping(event.target)) cancel();
+      if (event.key === "Escape" && !dialog && !placing && !isTyping(event.target)) cancel();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [dialog, dirty]);
+  }, [dialog, dirty, placing]);
 
   const editing = dialog?.kind === "settings" ? draft.widgets.find((w) => w.id === dialog.id) : undefined;
   const { columns, rows } = draft.grid;
 
   return (
     <>
-      <Grid layout={draft} className="grid-editing" gridRef={gridRef}>
+      <Grid layout={draft} className={placing ? "grid-editing grid-placing" : "grid-editing"} gridRef={gridRef}>
         {/* Empty cells, so you can see where widgets can go. */}
         {Array.from({ length: columns * rows }, (_, i) => (
           <div key={`cell-${i}`} className="edit-cell" style={gridArea({ x: i % columns, y: Math.floor(i / columns), w: 1, h: 1 })} />
@@ -87,6 +132,7 @@ export function Editor(props: { config: DashboardConfig; layout: Layout & { save
             instance={instance}
             layout={draft}
             gridRef={gridRef}
+            lifted={instance.id === placing?.id}
             onArrange={(placed) => setDraft((current) => moveWidgets(current, placed))}
             onSettings={() => setDialog({ kind: "settings", id: instance.id })}
             onRemove={() => setDraft((current) => removeWidget(current, instance.id))}
@@ -96,9 +142,11 @@ export function Editor(props: { config: DashboardConfig; layout: Layout & { save
 
       <div className="edit-toolbar" role="toolbar" aria-label="Edit layout">
         <span className="sdk-muted">
-          {original.saved
-            ? `Drag to move · corner to resize · ${columns}×${rows} screen`
-            : `New ${columns}×${rows} screen: saving gives it its own layout`}
+          {placing
+            ? "Click where it should go · Esc: first free spot"
+            : original.saved
+              ? `Drag to move · corner to resize · ${columns}×${rows} screen`
+              : `New ${columns}×${rows} screen: saving gives it its own layout`}
         </span>
         <button type="button" onClick={() => setDialog({ kind: "gallery" })}>
           + Add widget
