@@ -3,16 +3,16 @@ import type { Layout } from "../../shared/layout";
 import { widgets } from "../registry";
 import { Dialog } from "./Dialog";
 import { placementFor } from "./draft";
+import { clamp } from "./geometry";
+import { matchesQuery } from "./search";
 
 const entries = Object.entries(widgets).sort(([, a], [, b]) => a.definition.title.localeCompare(b.definition.title));
 
 /** Entries whose title, description, source or type contain every word typed, in any order ("price el" finds Electricity). */
 function matching(query: string) {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  return entries.filter(([type, { definition }]) => {
-    const text = `${definition.title} ${definition.description ?? ""} ${definition.source ?? ""} ${type}`.toLowerCase();
-    return words.every((word) => text.includes(word));
-  });
+  return entries.filter(([type, { definition }]) =>
+    matchesQuery(`${definition.title} ${definition.description ?? ""} ${definition.source ?? ""} ${type}`, query),
+  );
 }
 
 /**
@@ -36,7 +36,7 @@ export function Gallery(props: { layout: Layout; onAdd: (type: string) => void; 
     list.current?.querySelector("[data-active]")?.scrollIntoView({ block: "nearest" });
   }, [highlighted]);
 
-  const move = (step: number) => setActive(Math.max(0, Math.min(choices.length - 1, choices.indexOf(highlighted!) + step)));
+  const move = (step: number) => setActive(clamp(choices.indexOf(highlighted!) + step, 0, choices.length - 1));
 
   return (
     <Dialog title="Add widget" onClose={props.onClose}>

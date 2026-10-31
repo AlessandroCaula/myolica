@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { matchesQuery } from "./search";
 
 export type Choice = { value: string; label: string; /** A heading the choice is listed under ("Europe"). */ group?: string };
 
@@ -204,10 +205,6 @@ export function Select(props: {
 }
 
 function matching(choices: readonly Choice[], query: string): readonly Choice[] {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return choices;
-  return choices.filter((choice) => {
-    const text = `${choice.label} ${choice.group ?? ""} ${choice.value}`.toLowerCase();
-    return words.every((word) => text.includes(word));
-  });
+  if (!query.trim()) return choices;
+  return choices.filter((choice) => matchesQuery(`${choice.label} ${choice.group ?? ""} ${choice.value}`, query));
 }

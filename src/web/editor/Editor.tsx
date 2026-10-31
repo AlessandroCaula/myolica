@@ -14,7 +14,7 @@ import { showConfig } from "../store";
 import { saveLayout } from "../api";
 import { addWidget, moveWidgets, placementFor, removeWidget, updateWidget } from "./draft";
 import { EditOverlay } from "./EditOverlay";
-import { cellAt } from "./geometry";
+import { cellAt, clamp } from "./geometry";
 import { Gallery } from "./Gallery";
 import { SettingsDialog } from "./SettingsDialog";
 
@@ -79,8 +79,8 @@ export function Editor(props: { config: DashboardConfig; layout: Layout & { save
       if (!box) return;
       const cell = cellAt(event.clientX, event.clientY, box, draft.grid);
       // Centred under the pointer, kept inside the grid.
-      const x = Math.max(0, Math.min(draft.grid.columns - widget.w, cell.col - Math.floor((widget.w - 1) / 2)));
-      const y = Math.max(0, Math.min(draft.grid.rows - widget.h, cell.row - Math.floor((widget.h - 1) / 2)));
+      const x = clamp(cell.col - Math.floor((widget.w - 1) / 2), 0, draft.grid.columns - widget.w);
+      const y = clamp(cell.row - Math.floor((widget.h - 1) / 2), 0, draft.grid.rows - widget.h);
       if (`${x},${y}` === last) return;
       last = `${x},${y}`;
       const arranged = arrange(placing.board, placing.id, { x, y, w: widget.w, h: widget.h }, draft.grid);
