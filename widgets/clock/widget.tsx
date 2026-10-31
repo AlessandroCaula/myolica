@@ -1,10 +1,15 @@
 import { useMemo } from "react";
-import { defineSettings, defineWidget, SIZES, useNow } from "@myolica/sdk";
+import { defineSettings, defineWidget, SIZES, timeZoneCity, useNow } from "@myolica/sdk";
 
 const settings = defineSettings({
   showSeconds: { type: "boolean", default: false, label: "Show seconds" },
   hour12: { type: "boolean", default: false, label: "12-hour clock" },
-  timeZone: { type: "string", default: "", label: "Time zone", description: 'A time zone name; empty for this computer\'s. Example: "Europe/Rome".' },
+  timeZone: {
+    type: "timeZone",
+    default: "",
+    label: "Time zone",
+    description: 'The city whose time to show. One time zone per widget: add another widget for more. Example: "Rome".',
+  },
 });
 
 /** Splits "1:30 PM" into the time and the day period, so AM/PM can be shown smaller. */
@@ -89,7 +94,8 @@ export default defineWidget()({
         {timeText}
         <div className="sdk-muted" style={{ fontSize: "min(14cqh, 6cqw)" }}>
           {date.format(now)}
-          {timeZone && fullDate && ` · ${timeZone}`}
+          {/* Another zone than this computer's is named, so several clocks can be told apart. */}
+          {timeZone && ` · ${timeZoneCity(timeZone)}`}
         </div>
       </div>
     );

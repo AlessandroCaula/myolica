@@ -8,6 +8,7 @@ import { showsCard } from "../Panel";
 import { widgets } from "../registry";
 import { Dialog } from "./Dialog";
 import { ListField } from "./ListField";
+import { TimeZoneField } from "./TimeZoneField";
 
 /**
  * A form generated from the widget's settings schema, plus card and title. Changes apply to the layout
@@ -98,6 +99,8 @@ function Field(props: { name: string; spec: SettingSpec; value: unknown; onChang
   const help = spec.description && <small className="edit-help">{spec.description}</small>;
 
   switch (spec.type) {
+    case "timeZone":
+      return <TimeZoneField label={label} help={help} value={String(props.value)} onChange={onChange} />;
     case "list":
       return (
         <ListField

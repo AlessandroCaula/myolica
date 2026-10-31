@@ -25,11 +25,16 @@ export type SettingSpec =
       named?: boolean;
       /** A sample value, shown greyed in an empty row. */
       placeholder?: string;
+    })
+  | (BaseSpec & {
+      /** A time zone ("Europe/Rome"), picked from a list; "" (the default) is this computer's. */
+      type: "timeZone";
+      default: "";
     });
 
 export type SettingsSchema = Record<string, SettingSpec>;
 
-type ValueOf<T extends SettingSpec> = T extends { type: "string" | "list" }
+type ValueOf<T extends SettingSpec> = T extends { type: "string" | "list" | "timeZone" }
   ? string
   : T extends { type: "number" }
     ? number
@@ -78,7 +83,24 @@ export function isValidSetting(spec: SettingSpec, value: unknown): boolean {
       return typeof value === "boolean";
     case "select":
       return typeof value === "string" && spec.options.includes(value);
+    case "timeZone":
+      return typeof value === "string" && (value === "" || isTimeZone(value));
   }
+}
+
+/** Whether this runtime knows the time zone (an unknown one, like "Europe", falls back to the default). */
+function isTimeZone(name: string): boolean {
+  try {
+    new Intl.DateTimeFormat(undefined, { timeZone: name });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** "America/Argentina/Buenos_Aires" → "Buenos Aires": the city a time zone is named after. */
+export function timeZoneCity(name: string): string {
+  return (name.split("/").pop() ?? name).replace(/_/g, " ");
 }
 
 /**

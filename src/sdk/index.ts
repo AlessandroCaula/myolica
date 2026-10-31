@@ -9,7 +9,7 @@ export * from "./components";
 export * from "./format";
 export * from "./hooks";
 export * from "./metric";
-export { defineSettings, parseNamedList, type InferSettings, type SettingSpec, type SettingsSchema } from "./settings";
+export { defineSettings, parseNamedList, timeZoneCity, type InferSettings, type SettingSpec, type SettingsSchema } from "./settings";
 export { SIZES, type GridSize, type PanelSize, type SizeMap } from "./size";
 
 export interface WidgetProps<D = undefined, S extends SettingsSchema = {}, Z extends SizeMap = SizeMap> {
