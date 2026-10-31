@@ -8,6 +8,7 @@ import { showsCard } from "../Panel";
 import { widgets } from "../registry";
 import { Dialog } from "./Dialog";
 import { ListField } from "./ListField";
+import { Select } from "./Select";
 import { TimeZoneField } from "./TimeZoneField";
 
 /**
@@ -123,15 +124,13 @@ function Field(props: { name: string; spec: SettingSpec; value: unknown; onChang
       );
     case "select":
       return (
-        <label>
-          {label}
-          <select value={String(props.value)} onChange={(event) => onChange(event.currentTarget.value)}>
-            {spec.options.map((option) => (
-              <option key={option}>{option}</option>
-            ))}
-          </select>
-          {help}
-        </label>
+        <Select
+          label={label}
+          help={help}
+          value={String(props.value)}
+          choices={spec.options.map((option) => ({ value: option, label: option }))}
+          onChange={onChange}
+        />
       );
     case "number":
       return (
@@ -183,17 +182,11 @@ function IntervalField(props: {
   // Keep a hand-written value from the config file selectable.
   if (value && !choices.includes(value)) choices.push(value);
   return (
-    <label>
-      Update every
-      <select
-        value={value}
-        onChange={(event) => props.onChange((event.currentTarget.value as Duration) || undefined)}
-      >
-        <option value="">{props.interval} (default)</option>
-        {choices.map((choice) => (
-          <option key={choice}>{choice}</option>
-        ))}
-      </select>
-    </label>
+    <Select
+      label="Update every"
+      value={value}
+      choices={[{ value: "", label: `${props.interval} (default)` }, ...choices.map((choice) => ({ value: choice, label: choice }))]}
+      onChange={(choice) => props.onChange((choice as Duration) || undefined)}
+    />
   );
 }

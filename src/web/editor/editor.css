@@ -280,10 +280,103 @@ button.edit-primary {
   font-size: 13px;
 }
 
-.edit-form label {
+.edit-form label,
+.edit-form .edit-field {
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+/* The form's dropdown (Select.tsx): a button like the inputs, and a list that opens under it. */
+.edit-select-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.edit-select-button:hover,
+.edit-select-button[aria-expanded="true"] {
+  border-color: color-mix(in srgb, var(--info) 60%, var(--border));
+}
+
+.edit-select-button > [aria-hidden] {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1;
+}
+
+/* A popover: placed by Select.tsx next to its button (fixed, in the top layer); the browser's centring is undone. */
+.edit-select-pop {
+  position: fixed;
+  inset: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 6px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.45);
+}
+
+.edit-select-pop input {
+  width: 100%;
+}
+
+.edit-select-pop ul {
+  position: relative; /* the items' offsetTop is measured from the list (Select.tsx keeps the highlighted one in view) */
+  min-height: 0;
+  max-height: 240px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  outline: none;
+}
+
+.edit-select-pop li[role="option"] {
+  padding: 5px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.edit-select-pop li[data-active] {
+  background: color-mix(in srgb, var(--info) 16%, transparent);
+}
+
+.edit-select-pop li[aria-selected="true"] {
+  color: var(--info);
+}
+
+/* Region headings stay at the top of the list while their zones scroll under them. */
+.edit-select-group {
+  position: sticky;
+  top: 0;
+  padding: 8px 8px 4px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.edit-select-empty {
+  padding: 5px 8px;
+  color: var(--muted);
 }
 
 .edit-form label.edit-check {
@@ -296,7 +389,7 @@ button.edit-primary {
 .edit-form input[type="text"],
 .edit-form input[type="number"],
 .edit-search input,
-.edit-form select {
+.edit-select-pop input {
   padding: 6px 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
