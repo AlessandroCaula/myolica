@@ -52,3 +52,59 @@ export function findFreeSpot(
   }
   return undefined;
 }
+
+/**
+ * Puts widget `id` at `target` and moves the widgets in the way, biggest first: each shifts back by as much as
+ * the widget moved (a swap, keeping their arrangement) when that spot is free, else into the space the widget
+ * left, else to the free spot nearest its own place. Returns the new board, or undefined
+ * when `target` is off the grid or a widget in the way fits nowhere.
+ * The editor passes the board as it was when the drag started, so a widget pushed aside goes back once it's no
+ * longer in the way.
+ */
+export function arrange<T extends Rect & { id: string }>(
+  placed: readonly T[],
+  id: string,
+  target: Rect,
+  grid: { columns: number; rows: number },
+): T[] | undefined {
+  const moving = placed.find((w) => w.id === id);
+  if (!moving || !insideGrid(target, grid)) return undefined;
+  const inTheWay = placed
+    .filter((w) => w.id !== id && overlaps(w, target))
+    .sort((a, b) => b.w * b.h - a.w * a.h);
+  const moved = new Map<string, T>([[id, { ...moving, ...pick(target) }]]);
+  const settled: (Rect & { id: string })[] = placed.filter((w) => w.id !== id && !inTheWay.includes(w));
+  settled.push(moved.get(id)!);
+  for (const widget of inTheWay) {
+    const swapped = { x: widget.x + moving.x - target.x, y: widget.y + moving.y - target.y, w: widget.w, h: widget.h };
+    const spot = isFree(swapped, grid, settled) ? swapped : nearestFreeSpot(widget, moving, grid, settled);
+    if (!spot) return undefined;
+    const next = { ...widget, ...spot };
+    moved.set(widget.id, next);
+    settled.push(next);
+  }
+  return placed.map((w) => moved.get(w.id) ?? w);
+}
+
+/** A free spot for `widget`'s size: inside `vacated` when one is, else the closest to where the widget was. */
+function nearestFreeSpot(
+  widget: Rect,
+  vacated: Rect,
+  grid: { columns: number; rows: number },
+  placed: readonly (Rect & { id: string })[],
+): Rect | undefined {
+  let best: Rect | undefined;
+  let bestScore = Infinity;
+  for (let y = 0; y + widget.h <= grid.rows; y++) {
+    for (let x = 0; x + widget.w <= grid.columns; x++) {
+      const rect = { x, y, w: widget.w, h: widget.h };
+      if (!isFree(rect, grid, placed)) continue;
+      const inside = x >= vacated.x && y >= vacated.y && x + rect.w <= vacated.x + vacated.w && y + rect.h <= vacated.y + vacated.h;
+      const score = (inside ? 0 : grid.columns + grid.rows) + Math.abs(x - widget.x) + Math.abs(y - widget.y);
+      if (score < bestScore) [best, bestScore] = [rect, score];
+    }
+  }
+  return best;
+}
+
+const pick = ({ x, y, w, h }: Rect): Rect => ({ x, y, w, h });

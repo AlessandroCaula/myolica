@@ -1,27 +1,42 @@
 import { useRef, type PointerEvent, type RefObject } from "react";
 import { layoutFor } from "../../sdk/size";
-import { isFree, type Layout, type PlacedWidget, type Rect } from "../../shared/layout";
+import { arrange, type Layout, type PlacedWidget, type Rect } from "../../shared/layout";
 import { gridArea } from "../Panel";
 import { widgets } from "../registry";
-import { cellAt, resize, sameRect, type Cell } from "./geometry";
+import { cellAt, cellPitch, resize, sameRect, type Cell } from "./geometry";
+
+/** The smallest a frame gets while resizing, so its title bar and corner stay usable. */
+const MIN_FRAME_PX = 48;
 
 interface Drag {
   mode: "move" | "resize";
   /** Cell under the pointer when the drag started; movement is measured from here. */
   from: Cell;
   origin: Rect;
+  /** The board when the drag started: each step is arranged from it, so pushed widgets can go back. */
+  board: readonly PlacedWidget[];
+  /** The last target tried, so the board is arranged once per cell, not on every pointer move. */
+  last: Rect;
+  /** Where the widget will land: the last target that could be arranged. */
+  landed: Rect;
+  /** Pointer position and frame size at the start, and px per cell, for the frame that follows the pointer. */
+  start: { x: number; y: number };
+  size: { width: number; height: number };
+  pitch: { x: number; y: number };
 }
 
 /**
  * Sits on top of one panel in edit mode: drag it to move the widget, drag the corner to resize.
- * Changes snap to whole cells, and apply only when the new spot is free and still fits one of the
- * widget's layouts (so it can't shrink below its smallest one).
+ * While dragging, this frame follows the pointer smoothly (moving: its position, resizing: its corner) and the widget
+ * below snaps to where it will land.
+ * Changes snap to whole cells. Widgets in the way make room (`arrange`: swap, or the nearest free spot); a change
+ * applies only when they can, and when the widget still fits one of its layouts (it can't shrink below its smallest).
  */
 export function EditOverlay(props: {
   instance: PlacedWidget;
   layout: Layout;
   gridRef: RefObject<HTMLElement | null>;
-  onChange: (rect: Rect) => void;
+  onArrange: (widgets: readonly PlacedWidget[]) => void;
   onSettings: () => void;
   onRemove: () => void;
 }) {
@@ -40,12 +55,26 @@ export function EditOverlay(props: {
     // Capture on the overlay, so it keeps receiving the pointer even outside its (moving) box.
     root.current?.setPointerCapture(event.pointerId);
     const { x, y, w, h } = instance;
-    drag.current = { mode, from: cellUnder(event), origin: { x, y, w, h } };
+    const origin = { x, y, w, h };
+    const box = root.current?.getBoundingClientRect();
+    drag.current = {
+      mode,
+      from: cellUnder(event),
+      origin,
+      board: layout.widgets,
+      last: origin,
+      landed: origin,
+      start: { x: event.clientX, y: event.clientY },
+      size: { width: box?.width ?? 0, height: box?.height ?? 0 },
+      pitch: cellPitch(gridRef.current.getBoundingClientRect(), layout.grid),
+    };
+    root.current?.classList.add("edit-lifted");
   };
 
   const onPointerMove = (event: PointerEvent<HTMLElement>) => {
     const current = drag.current;
     if (!current) return;
+    follow(current, event);
     const cell = cellUnder(event);
     const dx = cell.col - current.from.col;
     const dy = cell.row - current.from.row;
@@ -53,13 +82,40 @@ export function EditOverlay(props: {
       current.mode === "move"
         ? { ...current.origin, x: current.origin.x + dx, y: current.origin.y + dy }
         : resize(current.origin, dx, dy, layout.grid);
-    const allowed =
-      isFree(next, layout.grid, layout.widgets, instance.id) && (!definition || layoutFor(definition.sizes, next) !== undefined);
-    if (allowed && !sameRect(next, instance)) props.onChange(next);
+    if (sameRect(next, current.last)) return;
+    current.last = next;
+    if (definition && layoutFor(definition.sizes, next) === undefined) return;
+    const arranged = arrange(current.board, instance.id, next, layout.grid);
+    if (!arranged) return;
+    current.landed = next;
+    follow(current, event);
+    props.onArrange(arranged);
+  };
+
+  /**
+   * Keeps the frame with the pointer, set on the element directly so moving the mouse re-renders nothing.
+   * Moving: shifted by the pointer's distance from where it started, minus how far the widget already snapped.
+   * Resizing: its top-left stays put, so its size is the starting size plus the pointer's distance.
+   */
+  const follow = (current: Drag, event: PointerEvent<HTMLElement>) => {
+    const style = root.current?.style;
+    if (!style) return;
+    const dx = event.clientX - current.start.x;
+    const dy = event.clientY - current.start.y;
+    if (current.mode === "move") {
+      const x = dx - (current.landed.x - current.origin.x) * current.pitch.x;
+      const y = dy - (current.landed.y - current.origin.y) * current.pitch.y;
+      style.setProperty("transform", `translate(${x}px, ${y}px)`);
+    } else {
+      style.setProperty("width", `${Math.max(MIN_FRAME_PX, current.size.width + dx)}px`);
+      style.setProperty("height", `${Math.max(MIN_FRAME_PX, current.size.height + dy)}px`);
+    }
   };
 
   const endDrag = () => {
     drag.current = null;
+    for (const name of ["transform", "width", "height"]) root.current?.style.removeProperty(name);
+    root.current?.classList.remove("edit-lifted");
   };
 
   // Buttons inside the overlay must not start a drag.

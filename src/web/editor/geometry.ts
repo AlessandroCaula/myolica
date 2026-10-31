@@ -22,6 +22,14 @@ export function cellAt(clientX: number, clientY: number, gridBox: DOMRect, grid:
   };
 }
 
+/** Distance in px from one cell's start to the next (cell plus gap), across and down. */
+export function cellPitch(gridBox: DOMRect, grid: GridConfig): { x: number; y: number } {
+  return {
+    x: (gridBox.width - grid.gap) / grid.columns,
+    y: (gridBox.height - grid.gap) / grid.rows,
+  };
+}
+
 /** `origin` grown by (dw, dh) cells, at least 1×1 and within the grid's edges. */
 export function resize(origin: Rect, dw: number, dh: number, grid: GridConfig): Rect {
   return {

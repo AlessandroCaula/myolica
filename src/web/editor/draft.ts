@@ -8,6 +8,18 @@ export function updateWidget(layout: Layout, id: string, patch: Partial<PlacedWi
   return { ...layout, widgets: layout.widgets.map((w) => (w.id === id ? { ...w, ...patch } : w)) };
 }
 
+/** Takes the position and size of each widget from `placed` (an arranged copy of the board); the rest stays. */
+export function moveWidgets(layout: Layout, placed: readonly PlacedWidget[]): Layout {
+  const rects = new Map(placed.map((w) => [w.id, w]));
+  return {
+    ...layout,
+    widgets: layout.widgets.map((w) => {
+      const r = rects.get(w.id);
+      return r ? { ...w, x: r.x, y: r.y, w: r.w, h: r.h } : w;
+    }),
+  };
+}
+
 export function removeWidget(layout: Layout, id: string): Layout {
   return { ...layout, widgets: layout.widgets.filter((w) => w.id !== id) };
 }

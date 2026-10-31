@@ -12,7 +12,7 @@ import { gridArea } from "../Panel";
 import { widgets } from "../registry";
 import { showConfig } from "../store";
 import { saveLayout } from "../api";
-import { addWidget, placementFor, removeWidget, updateWidget } from "./draft";
+import { addWidget, moveWidgets, placementFor, removeWidget, updateWidget } from "./draft";
 import { EditOverlay } from "./EditOverlay";
 import { Gallery } from "./Gallery";
 import { SettingsDialog } from "./SettingsDialog";
@@ -87,7 +87,7 @@ export function Editor(props: { config: DashboardConfig; layout: Layout & { save
             instance={instance}
             layout={draft}
             gridRef={gridRef}
-            onChange={(rect) => setDraft((current) => updateWidget(current, instance.id, rect))}
+            onArrange={(placed) => setDraft((current) => moveWidgets(current, placed))}
             onSettings={() => setDialog({ kind: "settings", id: instance.id })}
             onRemove={() => setDraft((current) => removeWidget(current, instance.id))}
           />
