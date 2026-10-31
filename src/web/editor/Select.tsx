@@ -14,7 +14,17 @@ const MARGIN_PX = 8;
  * can be searched: every word typed must appear in the choice's label, group or value ("york" finds New York).
  * Keys: ↑ ↓ move, Enter picks, Esc closes (only the list, not the dialog).
  */
-export function Select(props: { label: string; help?: ReactNode; value: string; choices: readonly Choice[]; onChange: (value: string) => void }) {
+export function Select(props: {
+  label: string;
+  /** No visible label (e.g. in a list row): `label` is then only read out by screen readers. */
+  bare?: boolean;
+  help?: ReactNode;
+  /** Shown while nothing is chosen. */
+  placeholder?: string;
+  value: string;
+  choices: readonly Choice[];
+  onChange: (value: string) => void;
+}) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -116,15 +126,16 @@ export function Select(props: { label: string; help?: ReactNode; value: string; 
 
   let lastGroup: string | undefined;
   return (
-    <div ref={root} className="edit-field edit-select">
-      <span id={`${id}-label`}>{props.label}</span>
+    <div ref={root} className={props.bare ? "edit-select" : "edit-field edit-select"}>
+      {!props.bare && <span id={`${id}-label`}>{props.label}</span>}
       <button
         ref={button}
         type="button"
         className="edit-select-button"
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-labelledby={`${id}-label`}
+        aria-labelledby={props.bare ? undefined : `${id}-label`}
+        aria-label={props.bare ? props.label : undefined}
         onClick={() => (open ? setOpen(false) : show())}
         onKeyDown={(event) => {
           if (!open && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
@@ -133,7 +144,9 @@ export function Select(props: { label: string; help?: ReactNode; value: string; 
           }
         }}
       >
-        <span className="sdk-ellipsis">{selected?.label ?? props.value}</span>
+        <span className={selected || props.value ? "sdk-ellipsis" : "sdk-ellipsis sdk-muted"}>
+          {selected?.label ?? (props.value || props.placeholder)}
+        </span>
         <span aria-hidden="true">▾</span>
       </button>
       {open && (
@@ -152,7 +165,14 @@ export function Select(props: { label: string; help?: ReactNode; value: string; 
               }}
             />
           )}
-          <ul ref={list} id={`${id}-list`} role="listbox" tabIndex={-1} aria-labelledby={`${id}-label`}>
+          <ul
+            ref={list}
+            id={`${id}-list`}
+            role="listbox"
+            tabIndex={-1}
+            aria-labelledby={props.bare ? undefined : `${id}-label`}
+            aria-label={props.bare ? props.label : undefined}
+          >
             {shown.length === 0 && <li className="edit-select-empty">Nothing matches “{query}”</li>}
             {shown.map((choice, index) => {
               const heading = choice.group !== lastGroup ? choice.group : undefined;

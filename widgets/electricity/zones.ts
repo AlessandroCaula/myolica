@@ -19,6 +19,7 @@ const COUNTRIES: Record<string, string> = {
   latvia: "LV",
   lithuania: "LT",
   luxembourg: "DE-LU",
+  montenegro: "ME",
   netherlands: "NL",
   norway: "NO1",
   poland: "PL",
@@ -49,6 +50,25 @@ const OTHER_ZONES = [
   "SE2",
   "SE4",
 ];
+
+/** "denmark" → "Denmark": the value the settings dropdown saves for a country. */
+const title = (name: string) => name.replace(/\b\w/g, (letter) => letter.toUpperCase());
+
+/** Every choice for the settings dropdown: the countries (by name) and the other zones (by code), by label. */
+export const ZONE_OPTIONS: readonly string[] = [
+  ...Object.keys(COUNTRIES)
+    .filter((name) => name !== "czech republic") // the same zone as Czechia
+    .map(title),
+  ...OTHER_ZONES,
+].sort((a, b) => zoneLabel(a).localeCompare(zoneLabel(b)));
+
+/** How a choice reads in the dropdown, so a country's zones sort together: "Denmark · DK2", "Denmark · DK1". */
+export function zoneLabel(value: string): string {
+  const country = COUNTRIES[value.toLowerCase()];
+  if (country) return `${value} · ${country}`;
+  const owner = Object.entries(COUNTRIES).find(([, zone]) => zone.slice(0, 2) === value.slice(0, 2))?.[0];
+  return owner ? `${title(owner)} · ${value}` : value;
+}
 
 const ZONES = new Map([...Object.values(COUNTRIES), ...OTHER_ZONES].map((zone) => [zone.toLowerCase(), zone]));
 

@@ -12,21 +12,36 @@ import {
 } from "@myolica/sdk";
 import type { CurrencyData } from "./server";
 
+/** The currencies the European Central Bank publishes rates for (via Frankfurter), the euro included. */
+const CURRENCIES = [
+  "AUD", "BRL", "CAD", "CHF", "CNY", "CZK", "DKK", "EUR", "GBP", "HKD", "HUF", "IDR", "ILS", "INR", "ISK",
+  "JPY", "KRW", "MXN", "MYR", "NOK", "NZD", "PHP", "PLN", "RON", "SEK", "SGD", "THB", "TRY", "USD", "ZAR",
+] as const;
+
+/** "USD" → "USD · US Dollar", named in the browser's language. */
+function currencyLabel(code: string): string {
+  return `${code} · ${new Intl.DisplayNames(undefined, { type: "currency" }).of(code) ?? code}`;
+}
+
 const settings = defineSettings({
   from: {
-    type: "string",
+    type: "select",
     default: "EUR",
+    options: CURRENCIES,
+    optionLabel: currencyLabel,
     label: "From",
-    description: 'The currency to convert from, as a three-letter code. Click it on the widget to switch. Example: "EUR".',
+    description: 'The currency to convert from. Click it on the widget to switch. Example: "EUR · Euro".',
   },
   currencies: {
     type: "list",
     item: "currency",
     placeholder: "USD",
+    options: CURRENCIES,
+    optionLabel: currencyLabel,
     default: "DKK; USD; GBP",
     label: "Currencies",
     description:
-      'Currencies to convert to, as three-letter codes (the 30 of the European Central Bank). Example: "USD".',
+      'Currencies to convert to, from the ones the European Central Bank publishes. Example: "USD · US Dollar".',
   },
 });
 

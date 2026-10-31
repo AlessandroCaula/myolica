@@ -10,16 +10,18 @@ import {
   type Tone,
 } from "@myolica/sdk";
 import type { ElectricityData } from "./server";
+import { ZONE_OPTIONS, zoneLabel } from "./zones";
 
 const settings = defineSettings({
   zone: {
-    type: "string",
+    type: "select",
     default: "Denmark",
+    options: ZONE_OPTIONS,
+    optionLabel: zoneLabel,
     label: "Country or zone",
     description:
-      "A European country (its capital's price zone) or a zone: Denmark DK1, DK2 · Italy IT-North, IT-Centre-North, " +
-      "IT-Centre-South, IT-South, IT-Sicily, IT-Sardinia · Sweden SE1–SE4 · Norway NO1–NO5. One zone per widget: " +
-      'add another widget for more. Example: "Italy", "DK1".',
+      "A European country (the price zone of its capital) or another of its zones. One zone per widget: add another " +
+      'widget for more. Example: "Denmark · DK1".',
   },
 });
 

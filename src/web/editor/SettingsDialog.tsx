@@ -110,6 +110,8 @@ function Field(props: { name: string; spec: SettingSpec; value: unknown; onChang
           item={spec.item}
           named={spec.named === true}
           placeholder={spec.placeholder}
+          options={spec.options}
+          optionLabel={spec.optionLabel}
           value={String(props.value)}
           onChange={onChange}
         />
@@ -128,7 +130,7 @@ function Field(props: { name: string; spec: SettingSpec; value: unknown; onChang
           label={label}
           help={help}
           value={String(props.value)}
-          choices={spec.options.map((option) => ({ value: option, label: option }))}
+          choices={spec.options.map((option) => ({ value: option, label: spec.optionLabel?.(option) ?? option }))}
           onChange={onChange}
         />
       );

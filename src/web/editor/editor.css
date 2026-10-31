@@ -290,6 +290,7 @@ button.edit-primary {
 /* The form's dropdown (Select.tsx): a button like the inputs, and a list that opens under it. */
 .edit-select-button {
   display: flex;
+  width: 100%;
   align-items: center;
   justify-content: space-between;
   gap: 8px;

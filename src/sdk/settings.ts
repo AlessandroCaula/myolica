@@ -14,7 +14,13 @@ export type SettingSpec =
   | (BaseSpec & { type: "string"; default: string; /** Several lines (a text area in the settings form). */ multiline?: boolean })
   | (BaseSpec & { type: "number"; default: number; min?: number; max?: number })
   | (BaseSpec & { type: "boolean"; default: boolean })
-  | (BaseSpec & { type: "select"; default: string; options: readonly string[] })
+  | (BaseSpec & {
+      type: "select";
+      default: string;
+      options: readonly string[];
+      /** How an option reads in the dropdown, when its value is a code: "USD" → "USD · US dollar". */
+      optionLabel?: (value: string) => string;
+    })
   | (BaseSpec & {
       /** Several items, edited as one row each. Saved as text, "Name: value; value": read it with `parseNamedList`. */
       type: "list";
@@ -25,6 +31,10 @@ export type SettingSpec =
       named?: boolean;
       /** A sample value, shown greyed in an empty row. */
       placeholder?: string;
+      /** When given, each row is a dropdown of these values (each used once) instead of a text box. */
+      options?: readonly string[];
+      /** How an option reads in the dropdown, as for `select`. */
+      optionLabel?: (value: string) => string;
     })
   | (BaseSpec & {
       /** A time zone ("Europe/Rome"), picked from a list; "" (the default) is this computer's. */

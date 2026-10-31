@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { formatNamedList, parseNamedList } from "../../sdk/settings";
+import { Select } from "./Select";
 
 type Row = { name: string; value: string };
 
@@ -14,6 +15,9 @@ export function ListField(props: {
   item: string;
   named: boolean;
   placeholder?: string;
+  /** When given, each row's value is picked from these (each once) instead of typed. */
+  options?: readonly string[];
+  optionLabel?: (value: string) => string;
   value: string;
   onChange: (value: string) => void;
 }) {
@@ -47,13 +51,26 @@ export function ListField(props: {
               onInput={(event) => edit(index, { name: event.currentTarget.value })}
             />
           )}
-          <input
-            type="text"
-            aria-label={props.item}
-            placeholder={props.placeholder}
-            value={row.value}
-            onInput={(event) => edit(index, { value: event.currentTarget.value })}
-          />
+          {props.options ? (
+            <Select
+              bare
+              label={props.item}
+              placeholder={`Choose a ${props.item}`}
+              value={row.value}
+              choices={props.options
+                .filter((option) => option === row.value || !rows.some((other) => other.value === option))
+                .map((option) => ({ value: option, label: props.optionLabel?.(option) ?? option }))}
+              onChange={(value) => edit(index, { value })}
+            />
+          ) : (
+            <input
+              type="text"
+              aria-label={props.item}
+              placeholder={props.placeholder}
+              value={row.value}
+              onInput={(event) => edit(index, { value: event.currentTarget.value })}
+            />
+          )}
           <button type="button" className="edit-icon" aria-label="Move up" disabled={index === 0} onClick={() => move(index, -1)}>
             ↑
           </button>
