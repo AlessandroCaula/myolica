@@ -46,6 +46,86 @@
   color-scheme: light;
 }
 
+/* Sand: warm paper (after Solarized Light and Rosé Pine Dawn), dark brown text, earthy colours. */
+:root[data-theme="sand"] {
+  --bg: #efe6d6;
+  --panel: #f8f1e4;
+  --border: #e0d3bc;
+  --text: #3d3328;
+  --muted: #6b5d4c;
+  --faint: #a69684;
+  --info: #2a6f7a;
+  --ok: #56711a;
+  --warn: #94600e;
+  --crit: #ad3f28;
+  --accent: #ad3f28;
+  color-scheme: light;
+}
+
+/* Clay: deeper and browner than Sand, like terracotta; still a light theme, less bright. */
+:root[data-theme="clay"] {
+  --bg: #d9c9b0;
+  --panel: #e6d8c2;
+  --border: #cdbb9f;
+  --text: #33281d;
+  --muted: #5c4c3a;
+  --faint: #8f7d68;
+  --info: #215c66;
+  --ok: #465d12;
+  --warn: #784e09;
+  --crit: #93351e;
+  --accent: #93351e;
+  color-scheme: light;
+}
+
+/* Night: a deeper, cool blue-black (after Tokyo Night and Nord), soft pastel colours. */
+:root[data-theme="night"] {
+  --bg: #16171f;
+  --panel: #111219;
+  --border: #262838;
+  --text: #c8cde0;
+  --muted: #8a90aa;
+  --faint: #4c5168;
+  --info: #78c4f0;
+  --ok: #8fd4a0;
+  --warn: #e5b567;
+  --crit: #f2877f;
+  --accent: #f2877f;
+  color-scheme: dark;
+}
+
+/* Dusk: deep aubergine and lavender (after Dracula and Catppuccin Mocha), lilac accents. */
+:root[data-theme="dusk"] {
+  --bg: #1e1a2b;
+  --panel: #18151f;
+  --border: #2f2940;
+  --text: #e2dcf0;
+  --muted: #9a90b5;
+  --faint: #5a5272;
+  --info: #bfa2f7;
+  --ok: #a3dfa0;
+  --warn: #f7bd86;
+  --crit: #f28aa6;
+  --accent: #f28aa6;
+  color-scheme: dark;
+}
+
+/* Espresso: coffee brown with cream text, a properly brown dark theme. */
+:root[data-theme="espresso"] {
+  --bg: #2a2019;
+  --panel: #231a14;
+  --border: #3d3027;
+  --text: #f0e2cc;
+  --muted: #b09a82;
+  --faint: #6e5d4e;
+  --info: #7fc4c8;
+  --ok: #b5cf6b;
+  --warn: #e8b45a;
+  --crit: #ec8b6e;
+  --accent: #ec8b6e;
+  color-scheme: dark;
+}
+
 * {
   box-sizing: border-box;
 }

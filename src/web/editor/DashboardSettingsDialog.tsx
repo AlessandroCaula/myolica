@@ -5,7 +5,16 @@ import { showConfig } from "../store";
 import { Dialog } from "./Dialog";
 import { Select } from "./Select";
 
-const THEME_LABELS: Record<Theme, string> = { dark: "Dark", light: "Light", system: "Same as the system" };
+const THEME_LABELS: Record<Theme, string> = {
+  dark: "Dark",
+  light: "Light",
+  sand: "Sand",
+  clay: "Clay",
+  night: "Night",
+  dusk: "Dusk",
+  espresso: "Espresso",
+  system: "Follow system",
+};
 
 /**
  * Settings for the whole dashboard (not one widget), saved in the layout file. Each change is saved at once,
@@ -32,7 +41,7 @@ export function DashboardSettingsDialog(props: { config: DashboardConfig; onClos
       <form method="dialog" className="edit-form">
         <Select
           label="Theme"
-          help={<small className="edit-help">"Same as the system" switches with the system's light or dark appearance.</small>}
+          help={<small className="edit-help">"Follow system" switches between Light and Dark with the system's appearance.</small>}
           value={settings.theme ?? DEFAULT_THEME}
           choices={THEMES.map((theme) => ({ value: theme, label: THEME_LABELS[theme] }))}
           onChange={(value) => change({ theme: THEMES.find((theme) => theme === value) })}

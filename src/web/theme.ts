@@ -8,9 +8,9 @@ const systemLight = matchMedia("(prefers-color-scheme: light)");
 
 let chosen: Theme = DEFAULT_THEME;
 
+/** "system" shows Light or Dark, as the system's appearance is. */
 function paint() {
-  const light = chosen === "light" || (chosen === "system" && systemLight.matches);
-  document.documentElement.dataset.theme = light ? "light" : "dark";
+  document.documentElement.dataset.theme = chosen === "system" ? (systemLight.matches ? "light" : "dark") : chosen;
 }
 
 /** Shows the page in `theme`, and remembers it for the next start. "system" follows the system's appearance. */

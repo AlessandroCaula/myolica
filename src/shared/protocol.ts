@@ -44,8 +44,8 @@ export interface Board {
   widgets: Placement[];
 }
 
-/** The dashboard's colours: dark, light, or following the system's appearance. */
-export const THEMES = ["dark", "light", "system"] as const;
+/** The dashboard's colours: one of the themes in src/web/styles.css, or following the system's appearance. */
+export const THEMES = ["dark", "light", "sand", "clay", "night", "dusk", "espresso", "system"] as const;
 export type Theme = (typeof THEMES)[number];
 /** The theme when the layout file names none. */
 export const DEFAULT_THEME: Theme = "dark";
