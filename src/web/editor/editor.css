@@ -31,7 +31,8 @@
 
 .edit-toggle,
 .edit-toolbar button,
-.edit-form footer button {
+.edit-form footer button,
+.edit-actions button {
   padding: 6px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -461,6 +462,56 @@ button.edit-primary {
 
 .edit-list-add:hover {
   text-decoration: underline;
+}
+
+/* A user's theme: its colour pickers in two columns, each named, with a warning when hard to read. */
+.edit-colors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+}
+
+.edit-color {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.edit-color input[type="color"] {
+  flex: none;
+  width: 32px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+}
+
+.edit-color input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.edit-color input[type="color"]::-webkit-color-swatch {
+  border: 0;
+  border-radius: 3px;
+}
+
+.edit-form .edit-hex {
+  width: 6.5em;
+  padding: 3px 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.edit-warn {
+  font-size: 11px;
+  color: var(--warn);
+}
+
+/* Buttons for a section of the form (e.g. + New theme), under its fields. */
+.edit-actions {
+  display: flex;
+  gap: 8px;
 }
 
 .edit-form footer {

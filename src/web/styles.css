@@ -126,6 +126,14 @@
   color-scheme: dark;
 }
 
+/* A user's own theme (Settings): theme.ts sets its colours (--bg, --panel, --text and the status ones) on <html>;
+   the others are mixed from them. */
+:root[data-theme="custom"] {
+  --muted: color-mix(in srgb, var(--text) 62%, var(--panel));
+  --faint: color-mix(in srgb, var(--text) 38%, var(--panel));
+  --border: color-mix(in srgb, var(--text) 14%, var(--panel));
+}
+
 * {
   box-sizing: border-box;
 }

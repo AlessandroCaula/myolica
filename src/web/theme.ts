@@ -1,23 +1,72 @@
-// Applies the dashboard's theme to the page: the CSS reads `data-theme` on <html> (src/web/styles.css).
+// Shows the dashboard's theme. A built-in theme is a `data-theme` value that src/web/styles.css has colours for;
+// a user's theme sets its colours on <html> itself, and data-theme="custom" mixes the rest from them.
 
-import { DEFAULT_THEME, THEMES, type Theme } from "../shared/protocol";
+import {
+  CUSTOM_COLORS,
+  DEFAULT_THEME,
+  isBuiltInTheme,
+  isCustomColors,
+  type BuiltInTheme,
+  type CustomColors,
+} from "../shared/themes";
+import type { DashboardSettings } from "../shared/protocol";
+import { isDark } from "./colors";
 import { readStored, store } from "./storage";
+
+/** What's on screen: a built-in theme, or a user's theme's colours. */
+type Look = BuiltInTheme | CustomColors;
 
 const KEY = "myolica-theme";
 const systemLight = matchMedia("(prefers-color-scheme: light)");
 
-let chosen: Theme = DEFAULT_THEME;
+let shown: Look = DEFAULT_THEME;
 
-/** "system" shows Light or Dark, as the system's appearance is. */
-function paint() {
-  document.documentElement.dataset.theme = chosen === "system" ? (systemLight.matches ? "light" : "dark") : chosen;
+function paint(look: Look) {
+  const root = document.documentElement;
+  for (const name of CUSTOM_COLORS) root.style.removeProperty(`--${name}`);
+  root.style.colorScheme = "";
+  if (typeof look === "string") {
+    root.dataset.theme = look === "system" ? (systemLight.matches ? "light" : "dark") : look;
+    return;
+  }
+  root.dataset.theme = "custom";
+  for (const name of CUSTOM_COLORS) root.style.setProperty(`--${name}`, look[name]);
+  // Native controls (checkboxes, scrollbars) light or dark to match.
+  root.style.colorScheme = isDark(look.bg) ? "dark" : "light";
 }
 
-/** Shows the page in `theme`, and remembers it for the next start. "system" follows the system's appearance. */
-export function setTheme(theme: Theme) {
-  chosen = theme;
-  store(KEY, theme);
-  paint();
+/** The look a layout's settings choose; a theme that no longer exists shows the default. */
+function lookOf(settings: DashboardSettings | undefined): Look {
+  const theme = settings?.theme ?? DEFAULT_THEME;
+  if (isBuiltInTheme(theme)) return theme;
+  return settings?.themes?.find((custom) => custom.id === theme)?.colors ?? DEFAULT_THEME;
+}
+
+/** Shows the theme the layout's settings choose, and remembers it for the next start. */
+export function showTheme(settings: DashboardSettings | undefined) {
+  shown = lookOf(settings);
+  store(KEY, JSON.stringify(shown));
+  paint(shown);
+}
+
+/** Shows colours without saving or remembering them: a colour while it's being picked. */
+export const previewColors = (colors: CustomColors) => paint(colors);
+
+/** The colours on screen now, to start a new theme from. */
+export function shownColors(): CustomColors {
+  const style = getComputedStyle(document.documentElement);
+  const colors = Object.fromEntries(CUSTOM_COLORS.map((name) => [name, style.getPropertyValue(`--${name}`).trim()]));
+  if (!isCustomColors(colors)) throw new Error("This theme's colours can't be copied");
+  return colors;
+}
+
+function remembered(): Look {
+  try {
+    const value: unknown = JSON.parse(readStored(KEY) ?? "null");
+    return isBuiltInTheme(value) || isCustomColors(value) ? value : DEFAULT_THEME;
+  } catch {
+    return DEFAULT_THEME;
+  }
 }
 
 /**
@@ -25,10 +74,9 @@ export function setTheme(theme: Theme) {
  * doesn't open dark first. Then follows the system's appearance while the theme is "system".
  */
 export function startTheme() {
-  const remembered = readStored(KEY);
-  chosen = THEMES.find((theme) => theme === remembered) ?? DEFAULT_THEME;
-  paint();
+  shown = remembered();
+  paint(shown);
   systemLight.addEventListener("change", () => {
-    if (chosen === "system") paint();
+    if (shown === "system") paint(shown);
   });
 }

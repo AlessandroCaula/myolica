@@ -2,6 +2,7 @@
 // change it deliberately and update both sides together.
 
 import type { Duration } from "../sdk/duration";
+import type { CustomTheme, ThemeId } from "./themes";
 
 /** The grid on one screen: as many cells as fit (see `gridFor`), always filling exactly one screen. */
 export interface GridConfig {
@@ -44,16 +45,12 @@ export interface Board {
   widgets: Placement[];
 }
 
-/** The dashboard's colours: one of the themes in src/web/styles.css, or following the system's appearance. */
-export const THEMES = ["dark", "light", "sand", "clay", "night", "dusk", "espresso", "system"] as const;
-export type Theme = (typeof THEMES)[number];
-/** The theme when the layout file names none. */
-export const DEFAULT_THEME: Theme = "dark";
-
 /** Choices for the whole dashboard, not one widget (the Settings window). Each one is optional. */
 export interface DashboardSettings {
-  /** `DEFAULT_THEME` when left out. */
-  theme?: Theme;
+  /** A built-in theme or one of `themes`; `DEFAULT_THEME` when left out (see src/shared/themes.ts). */
+  theme?: ThemeId;
+  /** The user's own themes. */
+  themes?: CustomTheme[];
 }
 
 /** The saved dashboard: the widgets once, and one board per screen size. */

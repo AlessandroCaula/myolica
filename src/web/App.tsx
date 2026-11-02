@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { layoutFor } from "../shared/boards";
-import { DEFAULT_THEME, type DashboardConfig } from "../shared/protocol";
+import type { DashboardConfig } from "../shared/protocol";
 import { isTyping } from "./dom";
 import { DashboardSettingsDialog } from "./editor/DashboardSettingsDialog";
 import { Editor } from "./editor/Editor";
@@ -8,7 +8,7 @@ import { Grid } from "./Grid";
 import { useConfig, useConnected } from "./store";
 import { useScreenGrid } from "./screen";
 import { readStored, store } from "./storage";
-import { setTheme } from "./theme";
+import { showTheme } from "./theme";
 
 export function App() {
   const config = useConfig();
@@ -34,8 +34,7 @@ function Dashboard({ config }: { config: DashboardConfig }) {
   const [edited, setEdited] = useState(hasEdited);
   const grid = useScreenGrid(config);
   const layout = useMemo(() => layoutFor(config, grid), [config, grid]);
-  const theme = config.settings?.theme ?? DEFAULT_THEME;
-  useEffect(() => setTheme(theme), [theme]);
+  useEffect(() => showTheme(config.settings), [config.settings]);
 
   const edit = () => {
     setEditing(true);

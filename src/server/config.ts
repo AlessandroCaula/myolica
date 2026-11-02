@@ -3,7 +3,17 @@ import { copyFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { parseDuration, type Duration } from "../sdk/duration";
 import { insideGrid, overlaps } from "../shared/layout";
-import { THEMES, type Board, type DashboardConfig, type DashboardSettings, type Placement, type WidgetInstance } from "../shared/protocol";
+import type { Board, DashboardConfig, DashboardSettings, Placement, WidgetInstance } from "../shared/protocol";
+import {
+  CUSTOM_COLORS,
+  isBuiltInTheme,
+  isCustomColors,
+  isCustomThemeId,
+  MAX_THEME_NAME,
+  THEMES,
+  type CustomColors,
+  type CustomTheme,
+} from "../shared/themes";
 
 const CONFIG_DIR = join(import.meta.dir, "../../config");
 const DEFAULT_CONFIG = join(CONFIG_DIR, "default.json");
@@ -130,9 +140,35 @@ function validateConfig(raw: unknown, knownTypes: ReadonlySet<string>): Dashboar
 function validateSettings(settings: unknown): DashboardSettings | undefined {
   if (settings === undefined) return undefined;
   if (typeof settings !== "object" || settings === null || Array.isArray(settings)) throw new Error("config: `settings` must be an object");
-  const { theme } = settings as DashboardSettings;
-  if (theme !== undefined && !THEMES.includes(theme)) throw new Error(`config: \`settings.theme\` must be one of ${THEMES.join(", ")}`);
-  return theme === undefined ? undefined : { theme };
+  const { theme, themes } = settings as DashboardSettings;
+  const custom = themes === undefined ? [] : validateThemes(themes);
+  if (theme !== undefined && !isBuiltInTheme(theme) && !custom.some((own) => own.id === theme)) {
+    throw new Error(`config: \`settings.theme\` must be one of ${THEMES.join(", ")} or the id of one of \`settings.themes\``);
+  }
+  const clean: DashboardSettings = {
+    ...(theme !== undefined && { theme }),
+    ...(custom.length > 0 && { themes: custom }),
+  };
+  return Object.keys(clean).length > 0 ? clean : undefined;
+}
+
+/** The user's own themes, each with a unique id, a name and exactly the colours a theme sets. */
+function validateThemes(themes: unknown): CustomTheme[] {
+  if (!Array.isArray(themes)) throw new Error("config: `settings.themes` must be an array");
+  const ids = new Set<string>();
+  return themes.map((own: Partial<CustomTheme> | null) => {
+    if (!isCustomThemeId(own?.id) || ids.has(own.id)) throw new Error('config: every theme needs a unique `id` like "custom-1"');
+    ids.add(own.id);
+    const name = typeof own.name === "string" ? own.name.trim() : "";
+    if (!name || name.length > MAX_THEME_NAME) throw new Error(`config: theme "${own.id}" needs a \`name\` of 1–${MAX_THEME_NAME} characters`);
+    const given = own.colors;
+    if (!isCustomColors(given)) {
+      throw new Error(`config: theme "${own.id}": \`colors\` needs ${CUSTOM_COLORS.join(", ")}, each like "#1e1a2b"`);
+    }
+    // Only the colours a theme sets, nothing else that was in the file.
+    const colors = Object.fromEntries(CUSTOM_COLORS.map((key) => [key, given[key]])) as CustomColors;
+    return { id: own.id, name, colors };
+  });
 }
 
 const isDuration = (value: unknown): value is Duration => {
