@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- Myolica: four maiolica tiles (the theme's pastels) that make one flower together, like widgets on a board. -->
+  <!-- Myolica: four maiolica tiles (the theme's pastels), like widgets on a board. -->
   <defs>
     <clipPath id="a"><rect x="7" y="7" width="23.5" height="23.5" rx="5"/></clipPath>
     <clipPath id="b"><rect x="33.5" y="7" width="23.5" height="23.5" rx="5"/></clipPath>
@@ -18,9 +18,4 @@
     <circle cx="7" cy="57" r="12" clip-path="url(#c)"/>
     <circle cx="57" cy="57" r="12" clip-path="url(#d)"/>
   </g>
-  <g fill="#1f1d20">
-    <ellipse cx="32" cy="32" rx="5" ry="15" transform="rotate(45 32 32)"/>
-    <ellipse cx="32" cy="32" rx="5" ry="15" transform="rotate(-45 32 32)"/>
-  </g>
-  <circle cx="32" cy="32" r="5.5" fill="#fbf1c7"/>
 </svg>
