@@ -20,10 +20,13 @@ export class HttpError extends Error {
 async function request(url: string | URL, signal?: AbortSignal, headers?: HeadersInit): Promise<Response> {
   const res = await fetch(url, { signal, headers });
   if (!res.ok) {
+    const host = new URL(url).host;
+    // A 5xx is the service's own trouble (down, overloaded, maintenance), and the scheduler retries by itself.
+    if (res.status >= 500) throw new HttpError(`${host} is unavailable right now, trying again soon`, res.status);
     // Many APIs explain the error in a JSON "message" (e.g. "Your API token is invalid."): show it, briefly.
     const message = await res.json().then((body: { message?: unknown }) => body.message, () => undefined);
     const detail = typeof message === "string" ? `: ${message.slice(0, 80)}` : "";
-    throw new HttpError(`${new URL(url).host} responded ${res.status}${detail}`, res.status);
+    throw new HttpError(`${host} responded ${res.status}${detail}`, res.status);
   }
   return res;
 }
