@@ -84,3 +84,19 @@ export function zoneFor(text: string): { code: string; name: string } {
   const code = ZONES.get(key) ?? typed;
   return { code, name: code };
 }
+
+/** Zones that don't use the euro, by the code's first two letters; every other zone (Bulgaria since 2026) does. */
+const CURRENCIES: Record<string, string> = {
+  CH: "CHF",
+  CZ: "CZK",
+  DK: "DKK",
+  HU: "HUF",
+  NO: "NOK",
+  PL: "PLN",
+  RO: "RON",
+  RS: "RSD",
+  SE: "SEK",
+};
+
+/** The currency of a zone's country ("DK1" → "DKK"). */
+export const currencyOf = (zone: string) => CURRENCIES[zone.slice(0, 2)] ?? "EUR";

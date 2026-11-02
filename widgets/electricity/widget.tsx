@@ -23,6 +23,16 @@ const settings = defineSettings({
       "A European country (the price zone of its capital) or another of its zones. One zone per widget: add another " +
       'widget for more. Example: "Denmark · DK1".',
   },
+  currency: {
+    type: "select",
+    default: "local",
+    options: ["local", "euro"],
+    optionLabel: (value) => (value === "euro" ? "Euro" : "The zone's own currency"),
+    label: "Show prices in",
+    description:
+      "The zone's own currency (e.g. DKK for Denmark), converted at the European Central Bank's daily rate, or euro, " +
+      'the currency prices are set in. Euro zones always show euro. Example: "Euro".',
+  },
 });
 
 export type ElectricitySettings = InferSettings<typeof settings>;
@@ -39,9 +49,8 @@ const BAR_PX = 20;
 const TIME = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const HH = new Intl.DateTimeFormat(undefined, { hour: "2-digit", hourCycle: "h23" });
 const WEEKDAY = new Intl.DateTimeFormat(undefined, { weekday: "short" });
-/** Euro cents/kWh, with decimals only where they matter (spot prices are sometimes a fraction of a cent). */
-const cents = (price: number) =>
-  price.toLocaleString(undefined, { maximumFractionDigits: Math.abs(price) < 1 ? 2 : Math.abs(price) < 10 ? 1 : 0 });
+/** A price with 3 significant digits, in any unit: "12.3" cents, "0.62" DKK, "0.05" cents, "41" HUF. */
+const amount = (price: number) => price.toLocaleString(undefined, { maximumSignificantDigits: 3 });
 
 /** The local day of a time ("2026-10-25"); a day has 23 or 25 hours when the clocks change. */
 const dayOf = (time: number) => new Date(time).toLocaleDateString("sv");
@@ -77,8 +86,8 @@ function cheapest(hours: Hour[]) {
  * One bar per upcoming hour, as many as fit, labelled every third hour (midnight shows the day). Heights share one
  * scale (`low`–`high` of all hours), so days compare; colours come from `toneOf`.
  */
-function Bars(props: { hours: Hour[]; low: number; high: number; toneOf: (hour: Hour) => Tone }) {
-  const { hours, low, high, toneOf } = props;
+function Bars(props: { hours: Hour[]; unit: string; low: number; high: number; toneOf: (hour: Hour) => Tone }) {
+  const { hours, unit, low, high, toneOf } = props;
   const [ref, box] = useElementSize<HTMLDivElement>();
   const shown = box ? hours.slice(0, Math.floor(box.width / BAR_PX)) : [];
   // Bars start at zero (or at the lowest price, when prices go negative).
@@ -92,7 +101,7 @@ function Bars(props: { hours: Hour[]; low: number; high: number; toneOf: (hour: 
         return (
           <div
             key={h.time}
-            title={`${TIME.format(date)} · ${cents(h.price)} cent/kWh`}
+            title={`${TIME.format(date)} · ${amount(h.price)} ${unit}`}
             style={{ flex: "1 1 0", minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}
           >
             <div style={{ flex: 1, width: "70%", display: "flex", alignItems: "flex-end" }}>
@@ -122,7 +131,7 @@ function Bars(props: { hours: Hour[]; low: number; high: number; toneOf: (hour: 
 export default defineWidget<ElectricityData>()({
   title: "Electricity",
   description: "Hourly electricity prices before taxes, and the cheapest hours.",
-  source: "Energy-Charts (SMARD.de, CC BY 4.0)",
+  source: "Energy-Charts (SMARD.de, CC BY 4.0); exchange rates: ECB via Frankfurter",
   // small → the price now · medium → + the cheapest hours · large → + highest and a bar per upcoming hour ·
   // wide → + today's and tomorrow's average
   sizes: { ...SIZES.compact, wide: { w: 4, h: 2 } },
@@ -146,11 +155,13 @@ export default defineWidget<ElectricityData>()({
           <span
             style={{ fontSize: size.name === "small" ? "min(34cqh, 24cqw)" : 34, fontWeight: 500, fontVariantNumeric: "tabular-nums" }}
           >
-            {cents(current.price)}
+            {amount(current.price)}
           </span>
           {/* Under the number in the 1×1 layout, where both don't fit on one line. */}
-          {size.name === "small" ? <div className="sdk-muted" style={{ fontSize: 11, marginTop: 4 }}>cent/kWh</div> : (
-            <span className="sdk-muted" style={{ fontSize: 12 }}> cent/kWh</span>
+          {size.name === "small" ? (
+            <div className="sdk-muted" style={{ fontSize: 11, marginTop: 4 }} title={data.note || undefined}>{data.unit}</div>
+          ) : (
+            <span className="sdk-muted" style={{ fontSize: 12 }} title={data.note || undefined}> {data.unit}</span>
           )}
         </div>
       </div>
@@ -160,7 +171,7 @@ export default defineWidget<ElectricityData>()({
     const best = cheapest(upcoming);
     const cheapestRow =
       best &&
-      ([`Cheapest ${WINDOW} h`, `${HH.format(best.from)}–${HH.format(best.from + WINDOW * HOUR)} · ${cents(best.average)}`] as const);
+      ([`Cheapest ${WINDOW} h`, `${HH.format(best.from)}–${HH.format(best.from + WINDOW * HOUR)} · ${amount(best.average)}`] as const);
     if (size.name === "medium") {
       return (
         <div className="sdk-col" style={{ justifyContent: "center", gap: 8 }}>
@@ -173,13 +184,13 @@ export default defineWidget<ElectricityData>()({
     const peak = upcoming.reduce((max, h) => (h.price > max.price ? h : max));
     const items: (readonly [string, string])[] = [
       ...(cheapestRow ? [cheapestRow] : []),
-      ["Highest", `${TIME.format(peak.time)} · ${cents(peak.price)}`],
+      ["Highest", `${TIME.format(peak.time)} · ${amount(peak.price)}`],
     ];
     const wide = size.name === "wide";
     if (wide) {
       const midnight = new Date(now);
       midnight.setHours(24, 0, 0, 0);
-      const average = (hours: Hour[]) => cents(hours.reduce((sum, h) => sum + h.price, 0) / hours.length);
+      const average = (hours: Hour[]) => amount(hours.reduce((sum, h) => sum + h.price, 0) / hours.length);
       const tomorrow = data.hours.filter((h) => h.time >= midnight.getTime());
       items.push(
         ["Today", `average ${average(data.hours.filter((h) => h.time < midnight.getTime()))}`],
@@ -200,6 +211,7 @@ export default defineWidget<ElectricityData>()({
         </div>
         <Bars
           hours={upcoming}
+          unit={data.unit}
           low={Math.min(...data.hours.map((h) => h.price))}
           high={Math.max(...data.hours.map((h) => h.price))}
           toneOf={toneOf}

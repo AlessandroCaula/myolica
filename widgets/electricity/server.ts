@@ -2,10 +2,12 @@
 // steps. Tomorrow's prices are published around 13:00. The spot price is what the electricity itself costs;
 // grid tariffs, taxes and VAT come on top and differ by country and company, so they're left out.
 // Some zones' data is for private use only (see api.energy-charts.info): fine for a personal dashboard.
+// Prices are in euro for every zone; the zone's own currency comes from the European Central Bank's daily
+// reference rate, through the Frankfurter API (no key).
 
 import { defineServer, fetchJson, HttpError, type DataOf, type ServerContext } from "@myolica/sdk/server";
 import type { ElectricitySettings } from "./widget";
-import { zoneFor } from "./zones";
+import { currencyOf, zoneFor } from "./zones";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -27,6 +29,45 @@ function oneAtATime<T>(request: () => Promise<T>): Promise<T> {
 }
 
 /** "2026-10-25" for a time, in this computer's time zone. */
+/** How long an exchange rate is kept: the ECB publishes once per working day, around 16:00 CET. */
+const RATE_MS = 6 * HOUR;
+
+interface Rates {
+  date: string;
+  /** Currency → units of it for 1 euro. */
+  rates: Record<string, number>;
+}
+
+/** The latest rates, shared by all electricity widgets: one request every `RATE_MS` at most. */
+let rates: { at: number; value: Promise<Rates> } | undefined;
+
+/** Its own timeout, not a widget's signal: one widget cancelling must not fail the others waiting on it. */
+function latestRates(): Promise<Rates> {
+  if (!rates || Date.now() - rates.at > RATE_MS) {
+    const value = fetchJson<Rates>("https://api.frankfurter.dev/v1/latest?base=EUR", AbortSignal.timeout(15_000));
+    rates = { at: Date.now(), value };
+    // A failed request is tried again next time, not kept for hours.
+    value.catch(() => (rates = undefined));
+  }
+  return rates.value;
+}
+
+/**
+ * The unit to show prices in, and how to turn EUR/MWh into it. In euro, cents/kWh (EUR/MWh ÷ 10); in another
+ * currency, units/kWh ("DKK/kWh"), the way its own price sites show them. Without a rate, euro, saying why.
+ */
+async function unitFor(zone: string, inEuro: boolean) {
+  const euro = { unit: "€ cent/kWh", perMWh: 0.1 };
+  const currency = currencyOf(zone);
+  if (inEuro || currency === "EUR") return { ...euro, note: "" };
+  const latest = await latestRates().catch(() => undefined);
+  const rate = latest?.rates[currency];
+  if (!latest || rate === undefined) {
+    return { ...euro, note: latest ? `No exchange rate for ${currency}: shown in euro` : "Exchange rate unavailable: shown in euro" };
+  }
+  return { unit: `${currency}/kWh`, perMWh: rate / 1000, note: `ECB rate of ${latest.date}: 1 EUR = ${rate} ${currency}` };
+}
+
 const localDate = (time: number) => new Date(time).toLocaleDateString("sv");
 
 const server = defineServer({
@@ -62,12 +103,17 @@ const server = defineServer({
       hours.set(hour, quarters);
     });
     if (hours.size === 0) throw new Error(`No prices for ${zone.name}`);
+    const { unit, perMWh, note } = await unitFor(zone.code, settings.currency === "euro");
     return {
       zone,
-      /** From the start of today, one per hour: euro cents/kWh (EUR/MWh ÷ 10), 2 decimals. */
+      /** "€ cent/kWh" or "DKK/kWh". */
+      unit,
+      /** Where the exchange rate came from, or why there's none ("" in euro). */
+      note,
+      /** From the start of today, one per hour, in `unit`, 4 decimals. */
       hours: [...hours].map(([time, quarters]) => ({
         time,
-        price: Math.round((quarters.reduce((a, b) => a + b, 0) / quarters.length) * 10) / 100,
+        price: Math.round((quarters.reduce((a, b) => a + b, 0) / quarters.length) * perMWh * 10_000) / 10_000,
       })),
     };
   },
