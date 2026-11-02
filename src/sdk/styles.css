@@ -176,6 +176,17 @@ a.sdk-list-title:hover {
 
 /* Generic layout helpers for widgets. */
 
+/* Shown only while the pointer is over (or the focus is in) the nearest .sdk-hover: a row's actions, like delete.
+   Hidden, not removed, so the row's text doesn't move when it appears. */
+.sdk-hover-only {
+  visibility: hidden;
+}
+
+.sdk-hover:hover .sdk-hover-only,
+.sdk-hover:focus-within .sdk-hover-only {
+  visibility: visible;
+}
+
 /* One line of text, cut with "…" when it doesn't fit (also inside flex rows, thanks to min-width). */
 .sdk-ellipsis {
   min-width: 0;
