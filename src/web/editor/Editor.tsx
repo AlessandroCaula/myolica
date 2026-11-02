@@ -8,6 +8,7 @@ import { messageOf } from "../../shared/errors";
 import { arrange, type Layout, type PlacedWidget } from "../../shared/layout";
 import type { DashboardConfig } from "../../shared/protocol";
 import { isTyping } from "../dom";
+import { ADD_EVENT } from "../menu";
 import { Grid } from "../Grid";
 import { gridArea } from "../Panel";
 import { widgets } from "../registry";
@@ -27,6 +28,8 @@ type Placing = { id: string; board: readonly PlacedWidget[] };
 export function Editor(props: {
   config: DashboardConfig;
   layout: Layout & { saved: boolean };
+  /** Starts with the Add widget list open. */
+  adding: boolean;
   /** Opens the dashboard's Settings dialog (it's App's: it also opens outside edit mode). */
   onSettings: () => void;
   onClose: () => void;
@@ -34,7 +37,7 @@ export function Editor(props: {
   // The board as it was when editing started: a window resized meanwhile doesn't change what's being edited.
   const [original] = useState(props.layout);
   const [draft, setDraft] = useState<Layout>(original);
-  const [dialog, setDialog] = useState<OpenDialog>();
+  const [dialog, setDialog] = useState<OpenDialog | undefined>(props.adding ? { kind: "gallery" } : undefined);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
   const [placing, setPlacing] = useState<Placing>();
@@ -114,13 +117,20 @@ export function Editor(props: {
     };
   }, [placing]);
 
-  // Esc leaves edit mode (an open dialog handles its own Esc first).
+  // Esc leaves edit mode (an open dialog handles its own Esc first); Myolica.app's Add Widget ⌘N opens the list.
   useEffect(() => {
+    const openGallery = () => {
+      if (!placing) setDialog({ kind: "gallery" });
+    };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !dialog && !placing && !isTyping(event.target)) cancel();
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener(ADD_EVENT, openGallery);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener(ADD_EVENT, openGallery);
+    };
   }, [dialog, dirty, placing]);
 
   const editing = dialog?.kind === "settings" ? draft.widgets.find((w) => w.id === dialog.id) : undefined;

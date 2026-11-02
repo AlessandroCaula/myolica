@@ -5,6 +5,7 @@ import { isTyping } from "./dom";
 import { DashboardSettingsDialog } from "./editor/DashboardSettingsDialog";
 import { Editor } from "./editor/Editor";
 import { Grid } from "./Grid";
+import { ADD_EVENT, EDIT_EVENT, SETTINGS_EVENT } from "./menu";
 import { useConfig, useConnected } from "./store";
 import { useScreenGrid } from "./screen";
 import { readStored, store } from "./storage";
@@ -14,10 +15,6 @@ export function App() {
   const config = useConfig();
   return config ? <Dashboard config={config} /> : <div className="boot">Connecting…</div>;
 }
-
-/** Sent by Myolica.app's menus (app/macos/main.swift) to open edit mode and the Settings dialog. */
-const EDIT_EVENT = "myolica:edit";
-const SETTINGS_EVENT = "myolica:settings";
 
 // Not under the "myolica:" prefix of useStoredState: those keys are cleaned up with their widget instances.
 const EDITED_KEY = "myolica-edited";
@@ -29,15 +26,16 @@ const rememberEdited = () => store(EDITED_KEY, "1");
 /** The board for this screen's size, shown as the dashboard or in edit mode. */
 function Dashboard({ config }: { config: DashboardConfig }) {
   const connected = useConnected();
-  const [editing, setEditing] = useState(false);
+  /** Edit mode, and whether it opened with the Add widget list. */
+  const [editing, setEditing] = useState<"layout" | "add">();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [edited, setEdited] = useState(hasEdited);
   const grid = useScreenGrid(config);
   const layout = useMemo(() => layoutFor(config, grid), [config, grid]);
   useEffect(() => showTheme(config.settings), [config.settings]);
 
-  const edit = () => {
-    setEditing(true);
+  const edit = (start: "layout" | "add" = "layout") => {
+    setEditing(start);
     if (!edited) {
       setEdited(true);
       rememberEdited();
@@ -45,18 +43,23 @@ function Dashboard({ config }: { config: DashboardConfig }) {
   };
 
   // "E" opens the editor — not while typing, and not with ⌘/Ctrl/Alt (those belong to the browser).
-  // Myolica.app's menus (Edit Layout ⌘E, which also works in text fields) send the `myolica:edit` event instead.
+  // Myolica.app's menus (Edit Layout ⌘E, which also works in text fields) send the `myolica:edit` event instead,
+  // and Add Widget ⌘N the add event (in edit mode, the editor handles that one itself).
   useEffect(() => {
     if (editing) return;
     const onKeyDown = (event: KeyboardEvent) => {
       const plain = !event.metaKey && !event.ctrlKey && !event.altKey;
       if (plain && event.key.toLowerCase() === "e" && !isTyping(event.target)) edit();
     };
+    const onEdit = () => edit();
+    const onAdd = () => edit("add");
     window.addEventListener("keydown", onKeyDown);
-    window.addEventListener(EDIT_EVENT, edit);
+    window.addEventListener(EDIT_EVENT, onEdit);
+    window.addEventListener(ADD_EVENT, onAdd);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener(EDIT_EVENT, edit);
+      window.removeEventListener(EDIT_EVENT, onEdit);
+      window.removeEventListener(ADD_EVENT, onAdd);
     };
   }, [editing, edited]);
 
@@ -70,7 +73,13 @@ function Dashboard({ config }: { config: DashboardConfig }) {
   return (
     <>
       {editing ? (
-        <Editor config={config} layout={layout} onSettings={() => setSettingsOpen(true)} onClose={() => setEditing(false)} />
+        <Editor
+          config={config}
+          layout={layout}
+          adding={editing === "add"}
+          onSettings={() => setSettingsOpen(true)}
+          onClose={() => setEditing(undefined)}
+        />
       ) : (
         <Grid layout={layout} />
       )}
@@ -79,7 +88,7 @@ function Dashboard({ config }: { config: DashboardConfig }) {
         // Invisible until the mouse reaches the top-right corner, so it never clutters the dashboard. Until
         // edit mode was opened once in this browser it stays visible and names the key, so it can be found.
         <div className={edited ? "edit-corner" : "edit-corner edit-hint"}>
-          <button type="button" className="edit-toggle" title="Edit layout (E)" onClick={edit}>
+          <button type="button" className="edit-toggle" title="Edit layout (E)" onClick={() => edit()}>
             {edited ? "✎ Edit" : "✎ Edit layout · E"}
           </button>
         </div>

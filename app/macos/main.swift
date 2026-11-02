@@ -196,11 +196,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     showInPage("myolica:edit")
   }
 
+  @objc private func addWidget() {
+    showInPage("myolica:add")
+  }
+
   @objc private func openSettings() {
     showInPage("myolica:settings")
   }
 
-  /// Shows the window and sends the page an event (src/web/App.tsx listens: edit mode, the Settings dialog).
+  /// Shows the window and sends the page an event (src/web/menu.ts: edit mode, Add widget, the Settings dialog).
   private func showInPage(_ event: String) {
     showDashboard()
     webView.evaluateJavaScript("dispatchEvent(new Event('\(event)'))")
@@ -240,8 +244,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     statusItem.button?.image = icon
     let menu = NSMenu()
     menu.addItem(withTitle: "Show Dashboard", action: #selector(showDashboard), keyEquivalent: "")
-    // Shows the same ⌘E as the View menu, so either menu teaches it.
+    // Shows the same ⌘E and ⌘N as the View menu, so either menu teaches them.
     menu.addItem(withTitle: "Edit Layout", action: #selector(editLayout), keyEquivalent: "e")
+    menu.addItem(withTitle: "Add Widget…", action: #selector(addWidget), keyEquivalent: "n")
     menu.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
     menu.addItem(withTitle: "Reload", action: #selector(reload), keyEquivalent: "")
     menu.addItem(.separator())
@@ -281,6 +286,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     submenu("View", [
       // Plain E can't be a menu shortcut (it would take the key from text fields); the page handles E itself.
       item("Edit Layout", #selector(editLayout), "e"),
+      item("Add Widget…", #selector(addWidget), "n"),
       item("Reload", #selector(reload), "r"),
       item("Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control]),
     ])
