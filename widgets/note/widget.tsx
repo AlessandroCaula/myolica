@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { defineSettings, defineWidget } from "@myolica/sdk";
 
 const settings = defineSettings({
-  text: { type: "string", default: "", label: "Text", multiline: true, description: "You can also type straight into the note." },
+  text: { type: "string", default: "", hidden: true },
 });
 
 /** How long after the last key press the note is saved. */

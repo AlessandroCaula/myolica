@@ -55,7 +55,7 @@ export function SettingsDialog(props: {
             onChange={(interval) => onChange({ interval })}
           />
         )}
-        {Object.entries(schema).map(([key, spec]) => (
+        {Object.entries(schema).map(([key, spec]) => !spec.hidden && (
           <Field key={key} name={key} spec={spec} value={values[key]} onChange={(value) => setValue(key, value)} />
         ))}
         {/* Only widgets whose settings feed their server part: the new data arrives after saving. */}
@@ -157,11 +157,7 @@ function Field(props: { name: string; spec: SettingSpec; value: unknown; onChang
       return (
         <label>
           {label}
-          {spec.multiline ? (
-            <textarea rows={6} value={String(props.value)} onInput={(event) => onChange(event.currentTarget.value)} />
-          ) : (
-            <input type="text" value={String(props.value)} onInput={(event) => onChange(event.currentTarget.value)} />
-          )}
+          <input type="text" value={String(props.value)} onInput={(event) => onChange(event.currentTarget.value)} />
           {help}
         </label>
       );

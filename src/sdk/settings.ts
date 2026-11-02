@@ -8,10 +8,12 @@ interface BaseSpec {
    * to switch.` when it can); notes; last, `Example: "…".`
    */
   description?: string;
+  /** Saved like any setting but not in the settings form: the widget edits it itself (a note's text). */
+  hidden?: boolean;
 }
 
 export type SettingSpec =
-  | (BaseSpec & { type: "string"; default: string; /** Several lines (a text area in the settings form). */ multiline?: boolean })
+  | (BaseSpec & { type: "string"; default: string })
   | (BaseSpec & { type: "number"; default: number; min?: number; max?: number })
   | (BaseSpec & { type: "boolean"; default: boolean })
   | (BaseSpec & {

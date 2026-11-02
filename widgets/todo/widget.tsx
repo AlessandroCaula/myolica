@@ -3,15 +3,8 @@ import { defineSettings, defineWidget, SIZES, TextButton } from "@myolica/sdk";
 import { formatTasks, moveTask, parseTasks, type Task } from "./tasks";
 
 const settings = defineSettings({
-  tasks: {
-    type: "string",
-    default: "",
-    label: "Tasks",
-    multiline: true,
-    description:
-      'One task per line; "[x]" in front marks it done. You can also add, tick off, edit and drag tasks on the widget. ' +
-      'Example: "[ ] Buy milk".',
-  },
+  // One task per line (see ./tasks.ts).
+  tasks: { type: "string", default: "", hidden: true },
 });
 
 const MAX_TASK = 200;
