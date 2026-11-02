@@ -67,6 +67,38 @@
     {
       "id": "progress-2x3",
       "type": "time-progress"
+    },
+    {
+      "id": "todo-small",
+      "type": "todo"
+    },
+    {
+      "id": "todo-medium",
+      "type": "todo",
+      "settings": {
+        "tasks": "[ ] Buy milk\n[x] Call the dentist"
+      }
+    },
+    {
+      "id": "todo-tall",
+      "type": "todo",
+      "settings": {
+        "tasks": "[ ] Buy milk\n[x] Call the dentist\n[ ] Book train tickets to Aarhus for the conference next week\n[ ] Reply to Henrik\n[x] Water the plants\n[ ] Renew passport"
+      }
+    },
+    {
+      "id": "todo-large",
+      "type": "todo",
+      "settings": {
+        "tasks": "[ ] Buy milk\n[x] Call the dentist\n[ ] Book train tickets to Aarhus for the conference next week\n[ ] Reply to Henrik\n[x] Water the plants\n[ ] Renew passport"
+      }
+    },
+    {
+      "id": "todo-wide",
+      "type": "todo",
+      "settings": {
+        "tasks": "[ ] Buy milk\n[x] Call the dentist\n[ ] Book train tickets to Aarhus for the conference next week\n[ ] Reply to Henrik\n[x] Water the plants\n[ ] Renew passport"
+      }
     }
   ],
   "boards": [
@@ -157,6 +189,41 @@
           "y": 3,
           "w": 2,
           "h": 3
+        },
+        {
+          "id": "todo-small",
+          "x": 8,
+          "y": 1,
+          "w": 1,
+          "h": 1
+        },
+        {
+          "id": "todo-medium",
+          "x": 4,
+          "y": 2,
+          "w": 2,
+          "h": 1
+        },
+        {
+          "id": "todo-tall",
+          "x": 11,
+          "y": 2,
+          "w": 1,
+          "h": 2
+        },
+        {
+          "id": "todo-large",
+          "x": 9,
+          "y": 2,
+          "w": 2,
+          "h": 2
+        },
+        {
+          "id": "todo-wide",
+          "x": 9,
+          "y": 4,
+          "w": 3,
+          "h": 2
         }
       ]
     }
