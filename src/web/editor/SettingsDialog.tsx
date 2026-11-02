@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { SettingSpec, SettingsSchema } from "../../sdk";
 import { parseDuration, type Duration } from "../../sdk/duration";
 import { resolveSettings, settingsOverrides } from "../../sdk/settings";
+import { messageOf } from "../../shared/errors";
 import type { WidgetInstance } from "../../shared/protocol";
 import { refreshWidget } from "../api";
 import { showsCard } from "../Panel";
@@ -80,7 +81,7 @@ function RefreshButton({ id }: { id: string }) {
     setStatus("Refreshing…");
     refreshWidget(id).then(
       () => setStatus("Updating now"),
-      (err: unknown) => setStatus(err instanceof Error ? err.message : String(err)),
+      (err: unknown) => setStatus(messageOf(err)),
     );
   };
   return (

@@ -1,4 +1,5 @@
 import { isValidSetting, resolveSettings, settingsOverrides } from "../sdk/settings";
+import { messageOf } from "../shared/errors";
 import { EVENTS, type DashboardConfig } from "../shared/protocol";
 import { loadConfig, saveConfig, watchConfig } from "./config";
 import { EventHub } from "./events";
@@ -39,7 +40,7 @@ const stopWatching = watchConfig(async () => {
     hub.broadcast(EVENTS.layout, config);
     console.log("config reloaded");
   } catch (err) {
-    console.error(`config not reloaded: ${err instanceof Error ? err.message : err}`);
+    console.error(`config not reloaded: ${messageOf(err)}`);
   }
 });
 
@@ -55,7 +56,7 @@ async function save(write: () => Promise<void>): Promise<Response> {
     await write();
     return new Response(null, { status: 204 });
   } catch (err) {
-    return Response.json({ error: err instanceof Error ? err.message : String(err) }, { status: 400 });
+    return Response.json({ error: messageOf(err) }, { status: 400 });
   }
 }
 

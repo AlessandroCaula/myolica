@@ -4,6 +4,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { withLayout } from "../../shared/boards";
+import { messageOf } from "../../shared/errors";
 import { arrange, type Layout, type PlacedWidget } from "../../shared/layout";
 import type { DashboardConfig } from "../../shared/protocol";
 import { isTyping } from "../dom";
@@ -57,7 +58,7 @@ export function Editor(props: {
       showConfig(next);
       props.onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(messageOf(err));
       setSaving(false);
     }
   };

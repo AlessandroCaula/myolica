@@ -11,6 +11,7 @@
 
 import { parseDuration } from "../sdk/duration";
 import { resolveSettings } from "../sdk/settings";
+import { messageOf } from "../shared/errors";
 import type { DashboardConfig, WidgetInstance, WidgetUpdate } from "../shared/protocol";
 import type { ServerRegistryEntry } from "./registry";
 
@@ -109,7 +110,7 @@ class Job {
     } catch (err) {
       if (!this.active) return;
       this.failures++;
-      const message = err instanceof Error ? err.message : String(err);
+      const message = messageOf(err);
       console.warn(`[${this.instance.id}] ${message}`);
       this.emit({ id: this.instance.id, error: message, updatedAt: Date.now() });
     } finally {
