@@ -9,7 +9,8 @@ import { join } from "node:path";
 
 const args = process.argv.slice(2);
 const flag = (name: string, fallback: string) =>
-  args.find((a) => a.startsWith(`--${name}=`))?.split("=")[1] ?? fallback;
+  // Everything after the first "=": a URL can have its own ("?grid=12x6").
+  args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? fallback;
 const out = args.find((a) => !a.startsWith("--")) ?? join(tmpdir(), "myolica.png");
 const width = Number(flag("width", "1920"));
 const height = Number(flag("height", "1080"));
@@ -59,7 +60,9 @@ try {
       console.log(`pressed        ${step.value}`);
     } else {
       const { result } = await cdp.send("Runtime.evaluate", {
-        expression: `(() => { const els = document.querySelectorAll(${JSON.stringify(step.value)}); els.forEach((el) => el.click()); return els.length; })()`,
+        // Clicked from a timer, like a real click arriving from the event loop: a click run inside this evaluate
+        // call can leave it unanswered (seen when opening the Settings dialog from edit mode).
+        expression: `(() => { const els = document.querySelectorAll(${JSON.stringify(step.value)}); setTimeout(() => els.forEach((el) => el.click())); return els.length; })()`,
         returnByValue: true,
       });
       console.log(`clicked        ${result.value} element(s) matching ${step.value}`);
