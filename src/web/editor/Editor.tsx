@@ -23,7 +23,13 @@ type OpenDialog = { kind: "gallery" } | { kind: "settings"; id: string };
 /** A widget just added and still following the pointer, and the board as it was when it was added. */
 type Placing = { id: string; board: readonly PlacedWidget[] };
 
-export function Editor(props: { config: DashboardConfig; layout: Layout & { saved: boolean }; onClose: () => void }) {
+export function Editor(props: {
+  config: DashboardConfig;
+  layout: Layout & { saved: boolean };
+  /** Opens the dashboard's Settings dialog (it's App's: it also opens outside edit mode). */
+  onSettings: () => void;
+  onClose: () => void;
+}) {
   // The board as it was when editing started: a window resized meanwhile doesn't change what's being edited.
   const [original] = useState(props.layout);
   const [draft, setDraft] = useState<Layout>(original);
@@ -148,6 +154,9 @@ export function Editor(props: { config: DashboardConfig; layout: Layout & { save
               ? `Drag to move · corner to resize · ${columns}×${rows} screen`
               : `New ${columns}×${rows} screen: saving gives it its own layout`}
         </span>
+        <button type="button" onClick={props.onSettings}>
+          Settings
+        </button>
         <button type="button" onClick={() => setDialog({ kind: "gallery" })}>
           + Add widget
         </button>

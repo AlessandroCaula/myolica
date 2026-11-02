@@ -192,10 +192,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     webView.reload()
   }
 
-  /// Opens the page's edit mode (src/web/App.tsx listens for this event).
   @objc private func editLayout() {
+    showInPage("myolica:edit")
+  }
+
+  @objc private func openSettings() {
+    showInPage("myolica:settings")
+  }
+
+  /// Shows the window and sends the page an event (src/web/App.tsx listens: edit mode, the Settings dialog).
+  private func showInPage(_ event: String) {
     showDashboard()
-    webView.evaluateJavaScript("dispatchEvent(new Event('myolica:edit'))")
+    webView.evaluateJavaScript("dispatchEvent(new Event('\(event)'))")
   }
 
   // MARK: Links
@@ -234,6 +242,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     menu.addItem(withTitle: "Show Dashboard", action: #selector(showDashboard), keyEquivalent: "")
     // Shows the same ⌘E as the View menu, so either menu teaches it.
     menu.addItem(withTitle: "Edit Layout", action: #selector(editLayout), keyEquivalent: "e")
+    menu.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
     menu.addItem(withTitle: "Reload", action: #selector(reload), keyEquivalent: "")
     menu.addItem(.separator())
     menu.addItem(withTitle: "Quit Myolica", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
@@ -254,6 +263,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
       return item
     }
     submenu("Myolica", [
+      item("Settings…", #selector(openSettings), ","),
+      .separator(),
       item("Hide Myolica", #selector(NSApplication.hide(_:)), "h"),
       .separator(),
       item("Quit Myolica", #selector(NSApplication.terminate(_:)), "q"),

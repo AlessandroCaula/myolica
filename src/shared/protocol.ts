@@ -44,12 +44,25 @@ export interface Board {
   widgets: Placement[];
 }
 
+/** The dashboard's colours: dark, light, or following the system's appearance. */
+export const THEMES = ["dark", "light", "system"] as const;
+export type Theme = (typeof THEMES)[number];
+/** The theme when the layout file names none. */
+export const DEFAULT_THEME: Theme = "dark";
+
+/** Choices for the whole dashboard, not one widget (the Settings window). Each one is optional. */
+export interface DashboardSettings {
+  /** `DEFAULT_THEME` when left out. */
+  theme?: Theme;
+}
+
 /** The saved dashboard: the widgets once, and one board per screen size. */
 export interface DashboardConfig {
   /** Target cell size in px; each screen fits as many as it can (cells stretch a little to fill it). */
   cell: { w: number; h: number };
   /** Gap between panels in px. */
   gap: number;
+  settings?: DashboardSettings;
   widgets: WidgetInstance[];
   boards: Board[];
 }

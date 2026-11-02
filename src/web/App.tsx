@@ -1,46 +1,41 @@
 import { useEffect, useMemo, useState } from "react";
 import { layoutFor } from "../shared/boards";
-import type { DashboardConfig } from "../shared/protocol";
+import { DEFAULT_THEME, type DashboardConfig } from "../shared/protocol";
 import { isTyping } from "./dom";
+import { DashboardSettingsDialog } from "./editor/DashboardSettingsDialog";
 import { Editor } from "./editor/Editor";
 import { Grid } from "./Grid";
 import { useConfig, useConnected } from "./store";
 import { useScreenGrid } from "./screen";
+import { readStored, store } from "./storage";
+import { setTheme } from "./theme";
 
 export function App() {
   const config = useConfig();
   return config ? <Dashboard config={config} /> : <div className="boot">Connecting…</div>;
 }
 
-/** Sent by Myolica.app's menus (app/macos/main.swift) to open edit mode. */
+/** Sent by Myolica.app's menus (app/macos/main.swift) to open edit mode and the Settings dialog. */
 const EDIT_EVENT = "myolica:edit";
+const SETTINGS_EVENT = "myolica:settings";
 
 // Not under the "myolica:" prefix of useStoredState: those keys are cleaned up with their widget instances.
 const EDITED_KEY = "myolica-edited";
 
-function hasEdited() {
-  try {
-    return localStorage.getItem(EDITED_KEY) !== null;
-  } catch {
-    return false;
-  }
-}
-
-function rememberEdited() {
-  try {
-    localStorage.setItem(EDITED_KEY, "1");
-  } catch {
-    // Storage can be unavailable (private mode): the hint then shows again after a reload.
-  }
-}
+// Without storage, the hint shows again after a reload.
+const hasEdited = () => readStored(EDITED_KEY) !== null;
+const rememberEdited = () => store(EDITED_KEY, "1");
 
 /** The board for this screen's size, shown as the dashboard or in edit mode. */
 function Dashboard({ config }: { config: DashboardConfig }) {
   const connected = useConnected();
   const [editing, setEditing] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [edited, setEdited] = useState(hasEdited);
   const grid = useScreenGrid(config);
   const layout = useMemo(() => layoutFor(config, grid), [config, grid]);
+  const theme = config.settings?.theme ?? DEFAULT_THEME;
+  useEffect(() => setTheme(theme), [theme]);
 
   const edit = () => {
     setEditing(true);
@@ -66,9 +61,21 @@ function Dashboard({ config }: { config: DashboardConfig }) {
     };
   }, [editing, edited]);
 
+  // Settings opens over the dashboard or over edit mode (from its toolbar).
+  useEffect(() => {
+    const open = () => setSettingsOpen(true);
+    window.addEventListener(SETTINGS_EVENT, open);
+    return () => window.removeEventListener(SETTINGS_EVENT, open);
+  }, []);
+
   return (
     <>
-      {editing ? <Editor config={config} layout={layout} onClose={() => setEditing(false)} /> : <Grid layout={layout} />}
+      {editing ? (
+        <Editor config={config} layout={layout} onSettings={() => setSettingsOpen(true)} onClose={() => setEditing(false)} />
+      ) : (
+        <Grid layout={layout} />
+      )}
+      {settingsOpen && <DashboardSettingsDialog config={config} onClose={() => setSettingsOpen(false)} />}
       {!editing && (
         // Invisible until the mouse reaches the top-right corner, so it never clutters the dashboard. Until
         // edit mode was opened once in this browser it stays visible and names the key, so it can be found.

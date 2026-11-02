@@ -3,7 +3,7 @@ import { copyFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { parseDuration, type Duration } from "../sdk/duration";
 import { insideGrid, overlaps } from "../shared/layout";
-import type { Board, DashboardConfig, Placement, WidgetInstance } from "../shared/protocol";
+import { THEMES, type Board, type DashboardConfig, type DashboardSettings, type Placement, type WidgetInstance } from "../shared/protocol";
 
 const CONFIG_DIR = join(import.meta.dir, "../../config");
 const DEFAULT_CONFIG = join(CONFIG_DIR, "default.json");
@@ -28,7 +28,7 @@ export async function loadConfig(knownTypes: ReadonlySet<string>): Promise<Dashb
  * placement per line. The config watcher then reloads it and pushes it to every open dashboard.
  */
 export async function saveConfig(raw: unknown, knownTypes: ReadonlySet<string>): Promise<void> {
-  const { cell, gap, widgets, boards } = validateConfig(raw, knownTypes);
+  const { cell, gap, settings, widgets, boards } = validateConfig(raw, knownTypes);
   const list = (items: readonly unknown[], indent: string) => items.map((item) => `${indent}${JSON.stringify(item)}`).join(",\n");
   const boardLines = boards.map(
     ({ widgets: placed, ...size }) =>
@@ -36,7 +36,7 @@ export async function saveConfig(raw: unknown, knownTypes: ReadonlySet<string>):
   );
   await Bun.write(
     CONFIG_FILE,
-    `{\n  "cell": ${JSON.stringify(cell)},\n  "gap": ${gap},\n  "widgets": [\n${list(widgets, "    ")}\n  ],\n  "boards": [\n${boardLines.join(",\n")}\n  ]\n}\n`,
+    `{\n  "cell": ${JSON.stringify(cell)},\n  "gap": ${gap},\n${settings ? `  "settings": ${JSON.stringify(settings)},\n` : ""}  "widgets": [\n${list(widgets, "    ")}\n  ],\n  "boards": [\n${boardLines.join(",\n")}\n  ]\n}\n`,
   );
 }
 
@@ -59,12 +59,13 @@ export function watchConfig(onChange: () => void): () => void {
  * Widgets that no board shows are dropped.
  */
 function validateConfig(raw: unknown, knownTypes: ReadonlySet<string>): DashboardConfig {
-  const { cell, gap, widgets, boards } = (raw ?? {}) as Partial<DashboardConfig>;
+  const { cell, gap, settings, widgets, boards } = (raw ?? {}) as Partial<DashboardConfig>;
   if (raw && typeof raw === "object" && "grid" in raw && !boards) {
     throw new Error("config: old format (one `grid`, positions on each widget). Move positions into `boards` like config/default.json");
   }
   if (!cell || !isPositiveInt(cell.w) || !isPositiveInt(cell.h)) throw new Error("config: `cell` needs positive integer `w`/`h` (px)");
   if (!isNonNegativeInt(gap)) throw new Error("config: `gap` must be an integer >= 0");
+  const cleanSettings = validateSettings(settings);
   if (!Array.isArray(widgets)) throw new Error("config: `widgets` must be an array");
   if (!Array.isArray(boards) || boards.length === 0) throw new Error("config: `boards` must be a non-empty array");
 
@@ -119,9 +120,19 @@ function validateConfig(raw: unknown, knownTypes: ReadonlySet<string>): Dashboar
   return {
     cell: { w: cell.w, h: cell.h },
     gap,
+    ...(cleanSettings && { settings: cleanSettings }),
     widgets: [...instances.values()].filter((w) => shown.has(w.id)),
     boards: cleanBoards,
   };
+}
+
+/** The dashboard's own settings, without unknown fields; undefined when none is set. */
+function validateSettings(settings: unknown): DashboardSettings | undefined {
+  if (settings === undefined) return undefined;
+  if (typeof settings !== "object" || settings === null || Array.isArray(settings)) throw new Error("config: `settings` must be an object");
+  const { theme } = settings as DashboardSettings;
+  if (theme !== undefined && !THEMES.includes(theme)) throw new Error(`config: \`settings.theme\` must be one of ${THEMES.join(", ")}`);
+  return theme === undefined ? undefined : { theme };
 }
 
 const isDuration = (value: unknown): value is Duration => {

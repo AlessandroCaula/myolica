@@ -19,6 +19,7 @@
   /* Highlights that aren't a status, e.g. today in the calendar. */
   --accent: #ff7d7d;
   --radius: 6px;
+  color-scheme: dark;
   /* Checkboxes and other native controls use the palette too. */
   accent-color: var(--info);
   font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
@@ -26,6 +27,23 @@
   color: var(--text);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
+}
+
+/* The light theme (theme.ts sets data-theme): a soft warm grey page, near-white panels, the dark theme's
+   background as text, and the same hues darker, so coloured text stays readable (contrast ≥ 4.5:1 on panels). */
+:root[data-theme="light"] {
+  --bg: #f3f1ed;
+  --panel: #fbfaf8;
+  --border: #e0dcd4;
+  --text: #262427;
+  --muted: #6b655e;
+  --faint: #a39e96;
+  --info: #0b7a93;
+  --ok: #5f7d00;
+  --warn: #a8640a;
+  --crit: #c13a32;
+  --accent: #c13a32;
+  color-scheme: light;
 }
 
 * {
