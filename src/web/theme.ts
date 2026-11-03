@@ -42,11 +42,25 @@ function lookOf(settings: DashboardSettings | undefined): Look {
   return settings?.themes?.find((custom) => custom.id === theme)?.colors ?? DEFAULT_THEME;
 }
 
+/** Myolica.app's bridge (app/macos/main.swift); a browser doesn't have it. */
+type AppBridge = { webkit?: { messageHandlers?: { theme?: { postMessage(colors: unknown): void } } } };
+
+/** Tells Myolica.app the colours on screen, so its window and "Starting…" page open in this theme next time. */
+function tellApp() {
+  const app = (window as Window & AppBridge).webkit?.messageHandlers?.theme;
+  if (!app) return;
+  const style = getComputedStyle(document.documentElement);
+  // "rgb(243, 241, 237)" → [243, 241, 237]
+  const rgb = (color: string) => color.match(/\d+/g)?.slice(0, 3).map(Number);
+  app.postMessage({ background: rgb(style.backgroundColor), text: rgb(style.color) });
+}
+
 /** Shows the theme the layout's settings choose, and remembers it for the next start. */
 export function showTheme(settings: DashboardSettings | undefined) {
   shown = lookOf(settings);
   store(KEY, shown);
   paint(shown);
+  tellApp();
 }
 
 /** Shows colours without saving or remembering them: a colour while it's being picked. */
@@ -73,6 +87,8 @@ export function startTheme() {
   shown = remembered();
   paint(shown);
   systemLight.addEventListener("change", () => {
-    if (shown === "system") paint(shown);
+    if (shown !== "system") return;
+    paint(shown);
+    tellApp();
   });
 }

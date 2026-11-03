@@ -108,7 +108,7 @@ final class Server {
   }
 }
 
-final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
   private var server: Server?
   private var window: NSWindow!
   private var webView: WKWebView!
@@ -151,10 +151,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     let configuration = WKWebViewConfiguration()
     // The page's per-screen choices (useStoredState) live in localStorage, kept between launches.
     configuration.websiteDataStore = .default()
+    configuration.userContentController.add(self, name: "theme")
     webView = WKWebView(frame: .zero, configuration: configuration)
     webView.navigationDelegate = self
     webView.uiDelegate = self
-    webView.underPageBackgroundColor = Theme.background
 
     window = NSWindow(
       contentRect: NSRect(x: 0, y: 0, width: 1512, height: 860),
@@ -163,10 +163,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
       defer: false
     )
     window.title = "Myolica"
-    window.backgroundColor = Theme.background
     window.isReleasedWhenClosed = false
     window.collectionBehavior = [.fullScreenPrimary]
     window.contentView = webView
+    paint(Theme.saved)
     window.center()
     // Remembers its size, position and screen between launches.
     window.setFrameAutosaveName("Dashboard")
@@ -176,11 +176,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
   /// A short text in the window while there's no dashboard to show.
   private func showMessage(_ html: String) {
+    let theme = Theme.saved
     let page = """
-      <body style="margin:0;height:100vh;display:grid;place-items:center;background:#262427;color:#a89984;
-      font:14px -apple-system,system-ui,sans-serif">\(html)</body>
+      <body style="margin:0;height:100vh;display:grid;place-items:center;background:\(theme.css(theme.background));
+      color:\(theme.css(theme.text));opacity:0.65;font:14px -apple-system,system-ui,sans-serif">\(html)</body>
       """
     webView.loadHTMLString(page, baseURL: nil)
+  }
+
+  /// The window's colour behind the page, seen while it loads or resizes.
+  private func paint(_ theme: Theme) {
+    window.backgroundColor = theme.color
+    webView.underPageBackgroundColor = theme.color
+  }
+
+  /// The page tells its colours whenever the theme changes (src/web/theme.ts): use them now and at the next start.
+  func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+    guard let theme = Theme(message.body) else { return }
+    theme.save()
+    paint(theme)
   }
 
   @objc private func showDashboard() {
@@ -298,9 +312,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
   }
 }
 
-/// The page's background (src/web/styles.css `--bg`), so nothing flashes white while it loads.
-enum Theme {
-  static let background = NSColor(srgbRed: 0x26 / 255, green: 0x24 / 255, blue: 0x27 / 255, alpha: 1)
+/// The dashboard's colours, as the page last told them, so the window opens in its theme (no dark or white flash).
+struct Theme {
+  var background: [Int]
+  var text: [Int]
+
+  /// The dark theme (src/web/styles.css), until the page tells another.
+  static let dark = Theme(background: [0x26, 0x24, 0x27], text: [0xfb, 0xf1, 0xc7])
+
+  private static let key = "theme"
+
+  static var saved: Theme { UserDefaults.standard.object(forKey: key).flatMap(Theme.init) ?? dark }
+
+  func save() { UserDefaults.standard.set(["background": background, "text": text], forKey: Theme.key) }
+
+  var color: NSColor {
+    NSColor(srgbRed: CGFloat(background[0]) / 255, green: CGFloat(background[1]) / 255,
+            blue: CGFloat(background[2]) / 255, alpha: 1)
+  }
+
+  func css(_ rgb: [Int]) -> String { "rgb(\(rgb[0]),\(rgb[1]),\(rgb[2]))" }
+}
+
+extension Theme {
+  /// Reads what the page sent (or what was saved): nil unless both colours are three numbers 0–255.
+  init?(_ value: Any) {
+    guard let colors = value as? [String: Any],
+          let background = Theme.rgb(colors["background"]), let text = Theme.rgb(colors["text"]) else { return nil }
+    self.init(background: background, text: text)
+  }
+
+  private static func rgb(_ value: Any?) -> [Int]? {
+    guard let rgb = value as? [Int], rgb.count == 3, rgb.allSatisfy((0...255).contains) else { return nil }
+    return rgb
+  }
 }
 
 let app = NSApplication.shared
