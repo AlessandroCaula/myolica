@@ -23,10 +23,12 @@ function splitTime(formatter: Intl.DateTimeFormat, date: Date): { time: string; 
 
 /**
  * The largest font size at which the text still fits on one line: as tall as `heightShare` of the
- * panel, but never wider than it. Widths are in em, estimated from tabular digits (~0.6 em each).
+ * panel, but never wider than it. Widths are in em, measured in the system font at this weight and spacing:
+ * a tabular digit is 0.57 em, a separator (":", ".") about 0.2 em, AM/PM letters 0.3 em at their smaller size.
  */
 function fitFontSize(time: string, period: string | undefined, heightShare: number): string {
-  const widthEm = time.length * 0.6 + (period ? 0.15 + period.length * 0.26 : 0);
+  const digits = time.replace(/\D/g, "").length;
+  const widthEm = digits * 0.57 + (time.length - digits) * 0.2 + (period ? 0.15 + period.length * 0.3 : 0);
   return `min(${heightShare}cqh, ${Math.floor(92 / widthEm)}cqw)`;
 }
 
@@ -71,7 +73,7 @@ export default defineWidget()({
     const timeText = (
       <div
         style={{
-          fontSize: fitFontSize(clock, period, size.name === "small" ? 60 : 55),
+          fontSize: fitFontSize(clock, period, size.name === "small" ? 70 : 64),
           fontWeight: 300,
           lineHeight: 1,
           letterSpacing: "-0.03em",
