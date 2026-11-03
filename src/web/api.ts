@@ -15,6 +15,9 @@ async function send(url: string, method: "PUT" | "PATCH" | "POST", body: unknown
 /** Saves the whole layout (edit mode). Throws with the server's validation message when it's rejected. */
 export const saveLayout = (config: DashboardConfig) => send("/api/config", "PUT", config);
 
+/** Replaces the layout with one read from a file: unchecked here, the server validates it like any save. */
+export const importLayout = (layout: unknown) => send("/api/config", "PUT", layout);
+
 /** Changes some of one widget's settings (a widget saving from inside its panel, e.g. a note's text). */
 export const saveSettings = (id: string, patch: Record<string, unknown>) =>
   send(`/api/widgets/${encodeURIComponent(id)}/settings`, "PATCH", patch);

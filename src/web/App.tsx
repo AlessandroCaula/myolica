@@ -83,7 +83,9 @@ function Dashboard({ config }: { config: DashboardConfig }) {
       ) : (
         <Grid layout={layout} />
       )}
-      {settingsOpen && <DashboardSettingsDialog config={config} onClose={() => setSettingsOpen(false)} />}
+      {settingsOpen && (
+        <DashboardSettingsDialog config={config} onImported={() => setEditing(undefined)} onClose={() => setSettingsOpen(false)} />
+      )}
       {!editing && (
         // Invisible until the mouse reaches the top-right corner, so it never clutters the dashboard. Until
         // edit mode was opened once in this browser it stays visible and names the key, so it can be found.

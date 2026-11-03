@@ -2,6 +2,7 @@ import { existsSync, watch } from "node:fs";
 import { copyFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { parseDuration, type Duration } from "../sdk/duration";
+import { formatConfig } from "../shared/config-file";
 import { insideGrid, overlaps } from "../shared/layout";
 import type { Board, DashboardConfig, DashboardSettings, Placement, WidgetInstance } from "../shared/protocol";
 import {
@@ -33,23 +34,10 @@ export async function loadConfig(knownTypes: ReadonlySet<string>): Promise<Dashb
   return validateConfig(await Bun.file(CONFIG_FILE).json(), knownTypes);
 }
 
-/**
- * Validates and writes the layout, readable by hand: one widget per line, then each board with one
- * placement per line. Returns what was written. The config watcher then reloads it and pushes it to every open
- * dashboard.
- */
+/** Validates and writes the layout (see formatConfig). Returns what was written; the config watcher then reloads it. */
 export async function saveConfig(raw: unknown, knownTypes: ReadonlySet<string>): Promise<DashboardConfig> {
   const saved = validateConfig(raw, knownTypes);
-  const { cell, gap, settings, widgets, boards } = saved;
-  const list = (items: readonly unknown[], indent: string) => items.map((item) => `${indent}${JSON.stringify(item)}`).join(",\n");
-  const boardLines = boards.map(
-    ({ widgets: placed, ...size }) =>
-      `    {"columns": ${size.columns}, "rows": ${size.rows}, "widgets": [\n${list(placed, "      ")}\n    ]}`,
-  );
-  await Bun.write(
-    CONFIG_FILE,
-    `{\n  "cell": ${JSON.stringify(cell)},\n  "gap": ${gap},\n${settings ? `  "settings": ${JSON.stringify(settings)},\n` : ""}  "widgets": [\n${list(widgets, "    ")}\n  ],\n  "boards": [\n${boardLines.join(",\n")}\n  ]\n}\n`,
-  );
+  await Bun.write(CONFIG_FILE, formatConfig(saved));
   return saved;
 }
 

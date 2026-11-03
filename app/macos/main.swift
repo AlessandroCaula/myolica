@@ -7,6 +7,7 @@
 // `bun run dev`), the app shows that one and leaves it alone.
 
 import AppKit
+import UniformTypeIdentifiers
 import WebKit
 
 /// Where things are, written into Info.plist by the build script.
@@ -108,7 +109,7 @@ final class Server {
   }
 }
 
-final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
+final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, WKDownloadDelegate {
   private var server: Server?
   private var window: NSWindow!
   private var webView: WKWebView!
@@ -230,6 +231,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
   func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
     guard let url = action.request.url else { return decisionHandler(.allow) }
+    // Settings → Export: the page's own data: link, saved where the user picks (see Files below).
+    if action.shouldPerformDownload && url.scheme == "data" { return decisionHandler(.download) }
     let isDashboard = url.host == server?.url.host && url.port == server?.url.port
     // The "Starting…" message is a local page with no address (about:blank).
     if isDashboard || url.scheme == "about" { return decisionHandler(.allow) }
@@ -247,6 +250,44 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
   /// Only web addresses: anything else a page could try to open (files, other apps) is ignored.
   private func openInBrowser(_ url: URL) {
     if url.scheme == "http" || url.scheme == "https" { NSWorkspace.shared.open(url) }
+  }
+
+  // MARK: Files and questions (WebKit shows none of these by itself)
+
+  func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {
+    download.delegate = self
+  }
+
+  /// Where an exported layout goes: a save panel, named as the page suggests.
+  func download(_ download: WKDownload, decideDestinationUsing response: URLResponse, suggestedFilename: String,
+                completionHandler: @escaping (URL?) -> Void) {
+    let panel = NSSavePanel()
+    panel.nameFieldStringValue = suggestedFilename
+    panel.beginSheetModal(for: window) { result in
+      guard result == .OK, let url = panel.url else { return completionHandler(nil) }
+      // The panel has already asked before replacing a file, and a download never overwrites one.
+      try? FileManager.default.removeItem(at: url)
+      completionHandler(url)
+    }
+  }
+
+  /// A file picker (`<input type="file">`): the page's only one is Settings → Import, for a layout file.
+  func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters,
+               initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
+    let panel = NSOpenPanel()
+    panel.allowsMultipleSelection = parameters.allowsMultipleSelection
+    panel.allowedContentTypes = [.json]
+    panel.beginSheetModal(for: window) { result in completionHandler(result == .OK ? panel.urls : nil) }
+  }
+
+  /// `window.confirm` (replace the dashboard, discard edits): without this, WebKit answers Cancel by itself.
+  func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
+               initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
+    let alert = NSAlert()
+    alert.messageText = message
+    alert.addButton(withTitle: "OK")
+    alert.addButton(withTitle: "Cancel")
+    alert.beginSheetModal(for: window) { completionHandler($0 == .alertFirstButtonReturn) }
   }
 
   // MARK: Menus
