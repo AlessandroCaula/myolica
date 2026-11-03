@@ -11,7 +11,7 @@ import {
 } from "../shared/themes";
 import type { DashboardSettings } from "../shared/protocol";
 import { isDark } from "./colors";
-import { readStored, store } from "./storage";
+import { readStored, store } from "../sdk/storage";
 
 /** What's on screen: a built-in theme, or a user's theme's colours. */
 type Look = BuiltInTheme | CustomColors;
@@ -45,7 +45,7 @@ function lookOf(settings: DashboardSettings | undefined): Look {
 /** Shows the theme the layout's settings choose, and remembers it for the next start. */
 export function showTheme(settings: DashboardSettings | undefined) {
   shown = lookOf(settings);
-  store(KEY, JSON.stringify(shown));
+  store(KEY, shown);
   paint(shown);
 }
 
@@ -61,12 +61,8 @@ export function shownColors(): CustomColors {
 }
 
 function remembered(): Look {
-  try {
-    const value: unknown = JSON.parse(readStored(KEY) ?? "null");
-    return isBuiltInTheme(value) || isCustomColors(value) ? value : DEFAULT_THEME;
-  } catch {
-    return DEFAULT_THEME;
-  }
+  const value = readStored(KEY);
+  return isBuiltInTheme(value) || isCustomColors(value) ? value : DEFAULT_THEME;
 }
 
 /**

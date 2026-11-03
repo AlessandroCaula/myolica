@@ -1,6 +1,7 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { InstanceContext, storedStateKey } from "./context";
 import { observeSize, type BoxSize } from "./resize";
+import { readStored, store } from "./storage";
 
 export type { BoxSize } from "./resize";
 
@@ -66,24 +67,17 @@ export function useElementSize<T extends Element>(): [RefObject<T | null>, BoxSi
  */
 export function useStoredState<T>(key: string, initial: T): [T, (value: T) => void] {
   const storageKey = storedStateKey(useContext(InstanceContext), key);
+  // Without storage (private windows), the choice lasts until the page reloads.
   const [value, setValue] = useState<T>(() => {
-    try {
-      const raw = localStorage.getItem(storageKey);
-      return raw === null ? initial : (JSON.parse(raw) as T);
-    } catch {
-      return initial;
-    }
+    const saved = readStored(storageKey);
+    return saved === undefined ? initial : (saved as T);
   });
-  const store = useCallback(
+  const remember = useCallback(
     (next: T) => {
       setValue(next);
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(next));
-      } catch {
-        // Storage can be unavailable (private mode); the choice then lasts until reload.
-      }
+      store(storageKey, next);
     },
     [storageKey],
   );
-  return [value, store];
+  return [value, remember];
 }

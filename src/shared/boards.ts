@@ -3,7 +3,7 @@
 // on a screen size not seen before — the closest board, adapted to fit, until it's edited and saved.
 
 import { findFreeSpot, insideGrid, isFree, type Layout, type PlacedWidget } from "./layout";
-import type { Board, DashboardConfig, GridConfig, Placement } from "./protocol";
+import type { Board, DashboardConfig, GridCells, GridConfig, Placement } from "./protocol";
 
 /** How many cells fit a `width` × `height` px screen: rounded, so cells stretch or shrink a little to fill it. */
 export function gridFor(width: number, height: number, config: Pick<DashboardConfig, "cell" | "gap">): GridConfig {
@@ -12,7 +12,7 @@ export function gridFor(width: number, height: number, config: Pick<DashboardCon
   return { columns: fit(width, config.cell.w), rows: fit(height, config.cell.h), gap: config.gap };
 }
 
-const sameSize = (board: Board, grid: { columns: number; rows: number }) =>
+const sameSize = (board: Board, grid: GridCells) =>
   board.columns === grid.columns && board.rows === grid.rows;
 
 /** The board saved for this grid, else the one closest in size (preferring the larger on a tie). */

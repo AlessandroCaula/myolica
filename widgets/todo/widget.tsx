@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
-import { defineSettings, defineWidget, SIZES, TextButton } from "@myolica/sdk";
+import { defineSettings, defineWidget, messageOf, SIZES, TextButton } from "@myolica/sdk";
 import { formatTasks, moveTask, parseTasks, type Task } from "./tasks";
 
 const settings = defineSettings({
@@ -224,7 +224,7 @@ function useTasks(saved: string, save: (patch: { tasks: string }) => Promise<voi
       .then(() => save({ tasks: text }))
       .catch((err: unknown) => {
         setPending(undefined);
-        setError(err instanceof Error ? err.message : "Not saved");
+        setError(messageOf(err));
       });
   };
   return { tasks, latest, update, error };

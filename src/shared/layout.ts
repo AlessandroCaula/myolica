@@ -1,7 +1,7 @@
 // Grid rules shared by the server (validating a saved layout) and the editor (moving, resizing and
 // placing widgets), so both sides always agree on what a valid layout is.
 
-import type { GridConfig, WidgetInstance } from "./protocol";
+import type { GridCells, GridConfig, Placement, WidgetInstance } from "./protocol";
 
 /** A widget's position and size, in grid cells. */
 export interface Rect {
@@ -24,15 +24,15 @@ export function overlaps(a: Rect, b: Rect): boolean {
   return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 }
 
-export function insideGrid(rect: Rect, grid: { columns: number; rows: number }): boolean {
+export function insideGrid(rect: Rect, grid: GridCells): boolean {
   return rect.x >= 0 && rect.y >= 0 && rect.x + rect.w <= grid.columns && rect.y + rect.h <= grid.rows;
 }
 
 /** Whether `rect` fits in the grid without overlapping any widget except `ignoreId` (the one being moved). */
 export function isFree(
   rect: Rect,
-  grid: { columns: number; rows: number },
-  placed: readonly (Rect & { id: string })[],
+  grid: GridCells,
+  placed: readonly Placement[],
   ignoreId?: string,
 ): boolean {
   return insideGrid(rect, grid) && placed.every((w) => w.id === ignoreId || !overlaps(rect, w));
@@ -41,8 +41,8 @@ export function isFree(
 /** The first free spot for a widget of this size, scanning rows top to bottom, left to right. */
 export function findFreeSpot(
   size: { w: number; h: number },
-  grid: { columns: number; rows: number },
-  placed: readonly (Rect & { id: string })[],
+  grid: GridCells,
+  placed: readonly Placement[],
 ): Rect | undefined {
   for (let y = 0; y + size.h <= grid.rows; y++) {
     for (let x = 0; x + size.w <= grid.columns; x++) {
@@ -61,11 +61,11 @@ export function findFreeSpot(
  * The editor passes the board as it was when the drag started, so a widget pushed aside goes back once it's no
  * longer in the way.
  */
-export function arrange<T extends Rect & { id: string }>(
+export function arrange<T extends Placement>(
   placed: readonly T[],
   id: string,
   target: Rect,
-  grid: { columns: number; rows: number },
+  grid: GridCells,
 ): T[] | undefined {
   const moving = placed.find((w) => w.id === id);
   if (!moving || !insideGrid(target, grid)) return undefined;
@@ -73,7 +73,7 @@ export function arrange<T extends Rect & { id: string }>(
     .filter((w) => w.id !== id && overlaps(w, target))
     .sort((a, b) => b.w * b.h - a.w * a.h);
   const moved = new Map<string, T>([[id, { ...moving, ...pick(target) }]]);
-  const settled: (Rect & { id: string })[] = placed.filter((w) => w.id !== id && !inTheWay.includes(w));
+  const settled: Placement[] = placed.filter((w) => w.id !== id && !inTheWay.includes(w));
   settled.push(moved.get(id)!);
   for (const widget of inTheWay) {
     const swapped = { x: widget.x + moving.x - target.x, y: widget.y + moving.y - target.y, w: widget.w, h: widget.h };
@@ -90,8 +90,8 @@ export function arrange<T extends Rect & { id: string }>(
 function nearestFreeSpot(
   widget: Rect,
   vacated: Rect,
-  grid: { columns: number; rows: number },
-  placed: readonly (Rect & { id: string })[],
+  grid: GridCells,
+  placed: readonly Placement[],
 ): Rect | undefined {
   let best: Rect | undefined;
   let bestScore = Infinity;

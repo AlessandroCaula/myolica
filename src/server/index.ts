@@ -50,10 +50,14 @@ hot.stopMyolica = () => {
   hub.close();
 };
 
-/** Runs a save; validation errors go back to the page as `{ error }`. */
-async function save(write: () => Promise<void>): Promise<Response> {
+/**
+ * Runs a save; validation errors go back to the page as `{ error }`. What was written is the layout from now on,
+ * at once: the watcher reloads it only a moment later, and a save arriving meanwhile must build on this one, not
+ * on the layout before it (it would undo this save). Dashboards still hear of it only through the watcher.
+ */
+async function save(write: () => Promise<DashboardConfig>): Promise<Response> {
   try {
-    await write();
+    config = await write();
     return new Response(null, { status: 204 });
   } catch (err) {
     return Response.json({ error: messageOf(err) }, { status: 400 });
@@ -100,7 +104,7 @@ const server = Bun.serve({
           }
           const settings = settingsOverrides(schema, { ...resolveSettings(schema, instance.settings), ...patch });
           const updated = config.widgets.map((w) => (w === instance ? { ...w, settings } : w));
-          await saveConfig({ ...config, widgets: updated }, knownTypes);
+          return saveConfig({ ...config, widgets: updated }, knownTypes);
         })),
     },
     // "Refresh now" from a widget's settings: runs it at once; the new data arrives like any update.

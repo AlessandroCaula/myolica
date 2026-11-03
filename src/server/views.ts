@@ -4,9 +4,9 @@
 // counts as showing every widget.
 
 import { gridFor, layoutFor } from "../shared/boards";
-import type { DashboardConfig } from "../shared/protocol";
+import type { DashboardConfig, GridCells } from "../shared/protocol";
 
-export type View = { screen: { width: number; height: number } } | { grid: { columns: number; rows: number } } | "all";
+export type View = { screen: { width: number; height: number } } | { grid: GridCells } | "all";
 
 /** "1512x860" → [1512, 860]; undefined unless both are sensible positive integers. */
 function pair(value: string | null): [number, number] | undefined {

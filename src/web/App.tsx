@@ -8,7 +8,7 @@ import { Grid } from "./Grid";
 import { ADD_EVENT, EDIT_EVENT, SETTINGS_EVENT } from "./menu";
 import { useConfig, useConnected } from "./store";
 import { useScreenGrid } from "./screen";
-import { readStored, store } from "./storage";
+import { readStored, store } from "../sdk/storage";
 import { showTheme } from "./theme";
 
 export function App() {
@@ -20,8 +20,8 @@ export function App() {
 const EDITED_KEY = "myolica-edited";
 
 // Without storage, the hint shows again after a reload.
-const hasEdited = () => readStored(EDITED_KEY) !== null;
-const rememberEdited = () => store(EDITED_KEY, "1");
+const hasEdited = () => readStored(EDITED_KEY) !== undefined;
+const rememberEdited = () => store(EDITED_KEY, true);
 
 /** The board for this screen's size, shown as the dashboard or in edit mode. */
 function Dashboard({ config }: { config: DashboardConfig }) {

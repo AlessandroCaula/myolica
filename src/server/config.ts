@@ -35,10 +35,12 @@ export async function loadConfig(knownTypes: ReadonlySet<string>): Promise<Dashb
 
 /**
  * Validates and writes the layout, readable by hand: one widget per line, then each board with one
- * placement per line. The config watcher then reloads it and pushes it to every open dashboard.
+ * placement per line. Returns what was written. The config watcher then reloads it and pushes it to every open
+ * dashboard.
  */
-export async function saveConfig(raw: unknown, knownTypes: ReadonlySet<string>): Promise<void> {
-  const { cell, gap, settings, widgets, boards } = validateConfig(raw, knownTypes);
+export async function saveConfig(raw: unknown, knownTypes: ReadonlySet<string>): Promise<DashboardConfig> {
+  const saved = validateConfig(raw, knownTypes);
+  const { cell, gap, settings, widgets, boards } = saved;
   const list = (items: readonly unknown[], indent: string) => items.map((item) => `${indent}${JSON.stringify(item)}`).join(",\n");
   const boardLines = boards.map(
     ({ widgets: placed, ...size }) =>
@@ -48,6 +50,7 @@ export async function saveConfig(raw: unknown, knownTypes: ReadonlySet<string>):
     CONFIG_FILE,
     `{\n  "cell": ${JSON.stringify(cell)},\n  "gap": ${gap},\n${settings ? `  "settings": ${JSON.stringify(settings)},\n` : ""}  "widgets": [\n${list(widgets, "    ")}\n  ],\n  "boards": [\n${boardLines.join(",\n")}\n  ]\n}\n`,
   );
+  return saved;
 }
 
 /** Calls `onChange` (debounced) whenever the config file changes. Returns a stop function. */

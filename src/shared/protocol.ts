@@ -4,10 +4,14 @@
 import type { Duration } from "../sdk/duration";
 import type { CustomTheme, ThemeId } from "./themes";
 
-/** The grid on one screen: as many cells as fit (see `gridFor`), always filling exactly one screen. */
-export interface GridConfig {
+/** How many cells a grid has, across and down. */
+export interface GridCells {
   columns: number;
   rows: number;
+}
+
+/** The grid on one screen: as many cells as fit (see `gridFor`), always filling exactly one screen. */
+export interface GridConfig extends GridCells {
   /** Gap between panels in px. */
   gap: number;
 }
@@ -39,9 +43,7 @@ export interface Placement {
 }
 
 /** The arrangement for screens whose grid has this many columns × rows. */
-export interface Board {
-  columns: number;
-  rows: number;
+export interface Board extends GridCells {
   widgets: Placement[];
 }
 

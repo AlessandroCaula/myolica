@@ -13,8 +13,7 @@ export interface Cell {
 export function cellAt(clientX: number, clientY: number, gridBox: DOMRect, grid: GridConfig): Cell {
   const along = (position: number, start: number, length: number, count: number) => {
     const cellSize = (length - grid.gap * (count + 1)) / count;
-    const index = Math.floor((position - start - grid.gap) / (cellSize + grid.gap));
-    return Math.min(count - 1, Math.max(0, index));
+    return clamp(Math.floor((position - start - grid.gap) / (cellSize + grid.gap)), 0, count - 1);
   };
   return {
     col: along(clientX, gridBox.left, gridBox.width, grid.columns),

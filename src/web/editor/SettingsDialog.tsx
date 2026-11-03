@@ -26,6 +26,8 @@ export function SettingsDialog(props: {
   const definition = entry?.definition;
   const schema: SettingsSchema = definition?.settings ?? {};
   const values = resolveSettings(schema, instance.settings) as Record<string, unknown>;
+  /** The settings the form shows: hidden ones are edited on the widget itself. */
+  const fields = Object.entries(schema).filter(([, spec]) => !spec.hidden);
   const card = showsCard(instance);
   const setValue = (key: string, value: unknown) =>
     onChange({ settings: settingsOverrides(schema, { ...values, [key]: value }) });
@@ -55,11 +57,11 @@ export function SettingsDialog(props: {
             onChange={(interval) => onChange({ interval })}
           />
         )}
-        {Object.entries(schema).map(([key, spec]) => !spec.hidden && (
+        {fields.map(([key, spec]) => (
           <Field key={key} name={key} spec={spec} value={values[key]} onChange={(value) => setValue(key, value)} />
         ))}
         {/* Only widgets whose settings feed their server part: the new data arrives after saving. */}
-        {entry?.server && Object.keys(schema).length > 0 && (
+        {entry?.server && fields.length > 0 && (
           <p className="edit-help">Settings that change the data (e.g. a new location) apply after you save.</p>
         )}
         {definition?.source && <p className="edit-source">Data: {definition.source}</p>}
