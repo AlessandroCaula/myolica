@@ -1,0 +1,40 @@
+import { describe, expect, test } from "bun:test";
+import { describe as weatherCode, mm, rainSummary, type Hour } from "./forecast";
+
+/** Hours from 12:00 on, with the given rain in mm. */
+const hours = (rain: number[]): Hour[] =>
+  rain.map((amount, i) => ({ hour: (12 + i) % 24, rain: amount, code: 0, isDay: true, temperature: 10, chance: 0, wind: 3 }));
+
+describe("rainSummary", () => {
+  test("no rain", () => {
+    expect(rainSummary(hours([0, 0, 0.05]))).toEqual({ text: "No rain next 3 h", wet: false });
+  });
+
+  test("rain later, with how much", () => {
+    expect(rainSummary(hours([0, 0, 1.2, 0.8]))).toEqual({ text: "Rain from 14:00 · 2.0 mm", wet: true });
+  });
+
+  test("rain now, and when it comes back", () => {
+    expect(rainSummary(hours([0.5, 0.5, 0, 0, 0, 2]))).toEqual({ text: "Rain now · 1.0 mm · again from 17:00", wet: true });
+  });
+
+  test("a single dry hour inside a shower doesn't split it", () => {
+    expect(rainSummary(hours([1, 0, 1]))).toEqual({ text: "Rain now · 2.0 mm", wet: true });
+  });
+});
+
+test("mm: one decimal below 10, whole numbers above", () => {
+  expect(mm(2.44)).toBe("2.4");
+  expect(mm(14.6)).toBe("15");
+});
+
+describe("weather codes", () => {
+  test("the night icon after dark, when there is one", () => {
+    expect(weatherCode(0, true)).toEqual({ text: "Clear", icon: "☀️" });
+    expect(weatherCode(0, false)).toEqual({ text: "Clear", icon: "🌙" });
+    expect(weatherCode(3, false).icon).toBe("☁️");
+  });
+  test("an unknown code still shows something", () => {
+    expect(weatherCode(42).text).toBe("Unknown");
+  });
+});

@@ -139,11 +139,14 @@ export function parseNamedList(text: string): { name?: string; value: string }[]
     });
 }
 
+/** `text` without what matches `split` (it would split the item), and without doubled spaces. */
+const clean = (text: string, split: RegExp) => text.replace(split, " ").replace(/\s+/g, " ").trim();
+
 /** The reverse of `parseNamedList`, for the settings form. Empty values are dropped; ";" and ": " are taken out of
  * the parts, where they would split them. */
 export function formatNamedList(items: readonly { name?: string; value: string }[]): string {
   return items
-    .map(({ name = "", value }) => ({ name: name.replace(/;|: /g, " ").trim(), value: value.replace(/;/g, " ").trim() }))
+    .map(({ name = "", value }) => ({ name: clean(name, /;|: /g), value: clean(value, /;/g) }))
     .filter(({ value }) => value)
     .map(({ name, value }) => (name ? `${name}: ${value}` : value))
     .join("; ");

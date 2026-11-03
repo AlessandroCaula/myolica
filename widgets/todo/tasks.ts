@@ -6,8 +6,8 @@ export interface Task {
   done: boolean;
 }
 
-/** "[x] ", "[ ] ", also after a Markdown "- " (a pasted checklist). */
-const BOX = /^(?:[-*]\s+)?\[([ xX])\]\s*/;
+/** "[x] ", "[ ] ", also after a Markdown "- " (a pasted checklist); a space (or the line's end) must follow. */
+const BOX = /^(?:[-*]\s+)?\[([ xX])\](?:\s+|$)/;
 
 export function parseTasks(text: string): Task[] {
   return text

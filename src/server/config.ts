@@ -71,7 +71,7 @@ export function watchConfig(onChange: () => void): () => void {
  * Returns a clean copy with only the known fields, so nothing unexpected reaches the scheduler or the file.
  * Widgets that no board shows are dropped.
  */
-function validateConfig(raw: unknown, knownTypes: ReadonlySet<string>): DashboardConfig {
+export function validateConfig(raw: unknown, knownTypes: ReadonlySet<string>): DashboardConfig {
   const { cell, gap, settings, widgets, boards } = (raw ?? {}) as Partial<DashboardConfig>;
   if (raw && typeof raw === "object" && "grid" in raw && !boards) {
     throw new Error("config: old format (one `grid`, positions on each widget). Move positions into `boards` like config/default.json");
