@@ -90,8 +90,9 @@ class Job {
 
   private async run() {
     this.running = true;
-    this.abort = new AbortController();
-    const signal = AbortSignal.any([this.abort.signal, AbortSignal.timeout(this.timeout)]);
+    const stopped = new AbortController();
+    this.abort = stopped;
+    const signal = AbortSignal.any([stopped.signal, AbortSignal.timeout(this.timeout)]);
     try {
       const data = await this.entry.server.fetch({
         settings: this.settings,
@@ -99,7 +100,8 @@ class Job {
         signal,
         instanceId: this.instance.id,
       });
-      if (!this.active) return;
+      // Stopped meanwhile: even if it was started again since (a page reload), this run's result is stale.
+      if (stopped.signal.aborted) return;
       const json = JSON.stringify(data);
       const recovered = this.failures > 0;
       this.failures = 0;
@@ -108,7 +110,8 @@ class Job {
         this.emit({ id: this.instance.id, data, updatedAt: Date.now() });
       }
     } catch (err) {
-      if (!this.active) return;
+      // Cancelled by `stop()`, not a failure (a timeout still is one).
+      if (stopped.signal.aborted) return;
       this.failures++;
       const message = messageOf(err);
       console.warn(`[${this.instance.id}] ${message}`);

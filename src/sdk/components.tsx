@@ -115,7 +115,7 @@ export function TextButton(props: { children: ReactNode; onClick: () => void; ti
 
 /**
  * The name of what's shown out of several (locations, charts); with more than one it's a button that shows
- * the next. Keep `selected` with `useStoredState` so each screen remembers its choice.
+ * the next. Keep `selected` with `useChoice` so each screen remembers its choice.
  */
 export function NextButton(props: { names: readonly string[]; selected: number; onSelect: (index: number) => void }) {
   const { names, selected, onSelect } = props;

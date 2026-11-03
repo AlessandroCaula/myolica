@@ -1,13 +1,14 @@
 import {
   defineSettings,
   defineWidget,
+  localDay,
   NextButton,
   SIZES,
+  useChoice,
   useElementSize,
-  useStoredState,
   type InferSettings,
 } from "@myolica/sdk";
-import { describe, hh, mm, rainSummary, WET_MM, weekday, type Day, type Hour } from "./forecast";
+import { describe, hh, mm, rainSummary, WET_DAY_MM, WET_MM, weekday, type Day, type Hour } from "./forecast";
 import type { WeatherData } from "./server";
 
 const settings = defineSettings({
@@ -102,9 +103,9 @@ function DayRow({ days, big }: { days: Day[]; big: boolean }) {
           const d = describe(day.code);
           return (
             <span key={day.date} title={d.text}>
-              <span className="sdk-muted">{weekday.format(new Date(`${day.date}T12:00`))}</span> {d.icon} {day.max}°
+              <span className="sdk-muted">{weekday.format(localDay(day.date))}</span> {d.icon} {day.max}°
               <span className="sdk-faint">/{day.min}°</span>
-              {day.rain >= 0.5 && <span style={{ color: "var(--info)" }}> {mm(day.rain)} mm</span>}
+              {day.rain >= WET_DAY_MM && <span style={{ color: "var(--info)" }}> {mm(day.rain)} mm</span>}
             </span>
           );
         })}
@@ -117,12 +118,12 @@ function DayRow({ days, big }: { days: Day[]; big: boolean }) {
         const d = describe(day.code);
         return (
           <div key={day.date} style={{ textAlign: "center", flex: 1, minWidth: 52 }} title={d.text}>
-            <div className="sdk-muted">{weekday.format(new Date(`${day.date}T12:00`))}</div>
+            <div className="sdk-muted">{weekday.format(localDay(day.date))}</div>
             <div style={{ fontSize: 18, margin: "2px 0" }}>{d.icon}</div>
             <div>
               {day.max}° <span className="sdk-faint">{day.min}°</span>
             </div>
-            <div style={{ color: "var(--info)", minHeight: "1.4em" }}>{day.rain >= 0.5 ? `${mm(day.rain)} mm` : ""}</div>
+            <div style={{ color: "var(--info)", minHeight: "1.4em" }}>{day.rain >= WET_DAY_MM ? `${mm(day.rain)} mm` : ""}</div>
           </div>
         );
       })}
@@ -139,10 +140,7 @@ export default defineWidget<WeatherData>()({
   settings,
 
   Component({ data, size }) {
-    // Which of the configured locations is shown; remembered in this browser.
-    const [selected, setSelected] = useStoredState("location", 0);
-    // The list may have shrunk since the choice was stored.
-    const index = selected % data.locations.length;
+    const [index, setIndex] = useChoice("location", data.locations.length);
     const place = data.locations[index]!;
     const now = describe(place.code, place.isDay);
 
@@ -189,9 +187,9 @@ export default defineWidget<WeatherData>()({
       );
     }
 
-    const location = <NextButton names={data.locations.map((l) => l.name)} selected={index} onSelect={setSelected} />;
+    const location = <NextButton names={data.locations.map((l) => l.name)} selected={index} onSelect={setIndex} />;
     const [today, ...nextDays] = place.daily;
-    const dayNames = nextDays.map((day) => weekday.format(new Date(`${day.date}T12:00`)));
+    const dayNames = nextDays.map((day) => weekday.format(localDay(day.date)));
     const hours = <HourlyStrip hours={place.hourly} dayNames={dayNames} extended={size.name === "full"} />;
 
     if (size.name === "large") {

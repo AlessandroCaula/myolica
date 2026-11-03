@@ -46,6 +46,8 @@ export type Day = Forecast["daily"][number];
 
 /** Less than this many mm in an hour counts as dry. */
 export const WET_MM = 0.1;
+/** A day with less than this many mm shows no rain amount (a few drops aren't worth a line). */
+export const WET_DAY_MM = 0.5;
 
 export const weekday = new Intl.DateTimeFormat(undefined, { weekday: "short" });
 /** 7 → "07" */

@@ -5,7 +5,8 @@ import type { Game, TeamData } from "./games";
 import type { FootballSettings } from "./widget";
 
 const RESULTS = 5;
-const FIXTURES = 4;
+/** As many as the widget shows at most. */
+const FIXTURES = 3;
 
 /** The official API first; ESPN when it fails (no key, a rejected key, or the service is down). */
 async function load(team: string, signal: AbortSignal): Promise<TeamData & { source: string }> {

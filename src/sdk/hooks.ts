@@ -62,6 +62,15 @@ export function useElementSize<T extends Element>(): [RefObject<T | null>, BoxSi
 }
 
 /**
+ * Which of `count` configured things (locations, charts) is shown: remembered in this browser like
+ * `useStoredState`, and wrapped around when the list got shorter since. Pair it with `<NextButton>`.
+ */
+export function useChoice(key: string, count: number): [number, (index: number) => void] {
+  const [selected, select] = useStoredState(key, 0);
+  return [count > 0 ? selected % count : 0, select];
+}
+
+/**
  * Like `useState`, but remembered in this browser for this widget instance (survives reloads).
  * For view choices such as "which location is shown" — not for data that must sync across devices.
  */

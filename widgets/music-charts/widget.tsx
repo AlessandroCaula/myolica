@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { defineSettings, defineWidget, FailedNote, NextButton, SIZES, useStoredState, WebLink, type InferSettings } from "@myolica/sdk";
+import { defineSettings, defineWidget, FailedNote, localDay, NextButton, SIZES, useChoice, WebLink, type InferSettings } from "@myolica/sdk";
 import type { MusicChartsData } from "./server";
 
 const settings = defineSettings({
@@ -83,9 +83,7 @@ export default defineWidget<MusicChartsData>()({
   settings,
 
   Component({ data, size }) {
-    const [selected, setSelected] = useStoredState("chart", 0);
-    // The list may have shrunk since the choice was stored.
-    const index = selected % data.charts.length;
+    const [index, setIndex] = useChoice("chart", data.charts.length);
     const chart = data.charts[index]!;
     const { tracks } = chart;
 
@@ -120,11 +118,11 @@ export default defineWidget<MusicChartsData>()({
       <div className="sdk-col" style={{ gap: 10 }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: 8, fontSize: 12 }}>
           <span className="sdk-muted">
-            <NextButton names={data.charts.map((c) => c.name)} selected={index} onSelect={setSelected} />
+            <NextButton names={data.charts.map((c) => c.name)} selected={index} onSelect={setIndex} />
           </span>
           <span className="sdk-faint" style={{ marginLeft: "auto", fontSize: 11 }}>
             {chart.source}
-            {chart.date && `, ${DAY.format(new Date(`${chart.date}T12:00`))}`}
+            {chart.date && `, ${DAY.format(localDay(chart.date))}`}
           </span>
         </div>
         <div className="sdk-fill">{rows}</div>

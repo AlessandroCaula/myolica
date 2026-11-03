@@ -28,7 +28,6 @@ function oneAtATime<T>(request: () => Promise<T>): Promise<T> {
   return result;
 }
 
-/** "2026-10-25" for a time, in this computer's time zone. */
 /** How long an exchange rate is kept: the ECB publishes once per working day, around 16:00 CET. */
 const RATE_MS = 6 * HOUR;
 
@@ -68,6 +67,7 @@ async function unitFor(zone: string, inEuro: boolean) {
   return { unit: `${currency}/kWh`, perMWh: rate / 1000, note: `ECB rate of ${latest.date}: 1 EUR = ${rate} ${currency}` };
 }
 
+/** "2026-10-25" for a time, in this computer's time zone. */
 const localDate = (time: number) => new Date(time).toLocaleDateString("sv");
 
 const server = defineServer({

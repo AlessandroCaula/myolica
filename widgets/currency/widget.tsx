@@ -3,10 +3,12 @@ import {
   defineSettings,
   defineWidget,
   FailedNote,
+  localDay,
   NextButton,
   SIZES,
   Sparkline,
   toneOfChange,
+  useChoice,
   useStoredState,
   type InferSettings,
 } from "@myolica/sdk";
@@ -96,10 +98,9 @@ export default defineWidget<CurrencyData>()({
 
   Component({ data, size }) {
     // View choices for this screen: the currency to convert from and the amount typed.
-    const [selected, setSelected] = useStoredState("from", 0);
-    const [amountText, setAmountText] = useStoredState("amount", "");
     const codes = [data.base, ...data.currencies.map((c) => c.code)];
-    const index = selected % codes.length;
+    const [index, setIndex] = useChoice("from", codes.length);
+    const [amountText, setAmountText] = useStoredState("amount", "");
     const base = codes[index]!;
     const amount = parseAmount(amountText);
     const rows = rowsFrom(data, base);
@@ -146,7 +147,7 @@ export default defineWidget<CurrencyData>()({
             textAlign: "right",
           }}
         />
-        <NextButton names={codes} selected={index} onSelect={setSelected} />
+        <NextButton names={codes} selected={index} onSelect={setIndex} />
         <span className="sdk-faint" style={{ marginLeft: "auto", fontSize: 11 }}>30 days</span>
       </div>
     );
@@ -180,7 +181,7 @@ export default defineWidget<CurrencyData>()({
         {chart && (
           <>
             <FailedNote names={data.failed} />
-            <span className="sdk-faint" style={{ fontSize: 11 }}>Rates of {DATE.format(new Date(`${data.date}T12:00`))}</span>
+            <span className="sdk-faint" style={{ fontSize: 11 }}>Rates of {DATE.format(localDay(data.date))}</span>
           </>
         )}
       </div>

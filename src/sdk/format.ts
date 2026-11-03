@@ -33,6 +33,12 @@ export function formatChange(fraction: number): string {
   return `${fraction > 0 ? "+" : ""}${value}%`;
 }
 
+/**
+ * A day from an API ("2026-11-03") as a date to format. Read as noon local time: "2026-11-03" alone means midnight
+ * UTC, which is still the day before in the Americas.
+ */
+export const localDay = (date: string) => new Date(`${date}T12:00`);
+
 /** Milliseconds ago → "now", "12 min", "3 h", "2 d" (short, for list rows). */
 export function formatAge(ms: number): string {
   const minutes = Math.floor(ms / 60_000);
