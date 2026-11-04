@@ -49,6 +49,16 @@ function useFocused(focus = true) {
 }
 
 /**
+ * Whether a key is one the task fields act on (Enter, Escape), marked as handled. Otherwise WebKit in Myolica.app hands
+ * it back to macOS, which finds nothing to do with it and beeps.
+ */
+function handled(event: KeyboardEvent): boolean {
+  if (event.key !== "Enter" && event.key !== "Escape") return false;
+  event.preventDefault();
+  return true;
+}
+
+/**
  * A task being edited. Leaving it saves it; Enter too, and opens a new task under it (`next`); Escape puts it back
  * unchanged. Emptied, it's deleted. (`onDone` can come more than once: the browser also sends "blur" when it removes
  * the field.)
@@ -64,8 +74,9 @@ function EditField(props: { task: Task; onDone: (text: string, next?: boolean) =
       aria-label="Task"
       style={{ ...FIELD, ...taskText(props.task.done) }}
       onKeyDown={(event) => {
+        if (!handled(event)) return;
         if (event.key === "Enter") props.onDone(event.currentTarget.value, true);
-        if (event.key === "Escape") props.onDone(props.task.text);
+        else props.onDone(props.task.text);
       }}
       onBlur={(event) => props.onDone(event.currentTarget.value)}
     />
@@ -182,9 +193,10 @@ function NewTask(props: { focus: boolean; onAdd: (text: string) => void; onClose
         aria-label="New task"
         style={FIELD}
         onKeyDown={(event) => {
+          if (!handled(event)) return;
           if (event.key === "Escape") event.currentTarget.value = "";
           if (event.key === "Enter" && add(event.currentTarget)) replaced.current = true;
-          else if (event.key === "Enter" || event.key === "Escape") event.currentTarget.blur();
+          else event.currentTarget.blur();
         }}
         onBlur={(event) => {
           if (replaced.current) return;
