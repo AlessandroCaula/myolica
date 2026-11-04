@@ -103,6 +103,7 @@ export function Editor(props: {
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
+      event.preventDefault(); // no beep in Myolica.app
       event.stopPropagation(); // not also "leave edit mode"
       setDraft((current) => moveWidgets(current, placing.board));
       setPlacing(undefined);
@@ -123,7 +124,9 @@ export function Editor(props: {
       if (!placing) setDialog({ kind: "gallery" });
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !dialog && !placing && !isTyping(event.target)) cancel();
+      if (event.key !== "Escape" || dialog || placing || isTyping(event.target)) return;
+      event.preventDefault(); // no beep in Myolica.app
+      cancel();
     };
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener(ADD_EVENT, openGallery);

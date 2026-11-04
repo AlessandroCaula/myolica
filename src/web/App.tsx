@@ -49,7 +49,9 @@ function Dashboard({ config }: { config: DashboardConfig }) {
     if (editing) return;
     const onKeyDown = (event: KeyboardEvent) => {
       const plain = !event.metaKey && !event.ctrlKey && !event.altKey;
-      if (plain && event.key.toLowerCase() === "e" && !isTyping(event.target)) edit();
+      if (!plain || event.key.toLowerCase() !== "e" || isTyping(event.target)) return;
+      event.preventDefault(); // handled: in Myolica.app, an unhandled key makes macOS beep
+      edit();
     };
     const onEdit = () => edit();
     const onAdd = () => edit("add");

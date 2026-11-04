@@ -113,7 +113,8 @@ class Job {
       // Cancelled by `stop()`, not a failure (a timeout still is one).
       if (stopped.signal.aborted) return;
       this.failures++;
-      const message = messageOf(err);
+      // Only the time limit is left to abort it: say so plainly, not "The operation timed out".
+      const message = signal.aborted ? `The data source didn't answer within ${seconds(this.timeout)}` : messageOf(err);
       console.warn(`[${this.instance.id}] ${message}`);
       this.emit({ id: this.instance.id, error: message, updatedAt: Date.now() });
     } finally {
@@ -131,6 +132,8 @@ class Job {
     this.publish(update);
   }
 }
+
+const seconds = (ms: number) => `${Math.max(1, Math.round(ms / 1000))} s`;
 
 /** Identity of a job: if any of this changes, the job is recreated. */
 const jobKey = (i: WidgetInstance) => JSON.stringify([i.id, i.type, i.interval, i.settings ?? {}]);
