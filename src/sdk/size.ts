@@ -36,6 +36,17 @@ export const SIZES = {
     tall: { w: 1, h: 2 },
     large: { w: 2, h: 2 },
   },
+  /**
+   * `compactTall` plus a one-row `wide` layout from 3×1 (2×1 is `medium`), for widgets with a sequence that reads
+   * down a column or across a row (hours, prices). Each fills a longer panel with more of it.
+   */
+  compactTallWide: {
+    small: { w: 1, h: 1 },
+    medium: { w: 2, h: 1 },
+    tall: { w: 1, h: 2 },
+    wide: { w: 3, h: 1 },
+    large: { w: 2, h: 2 },
+  },
 } as const satisfies Record<string, SizeMap>;
 
 /**

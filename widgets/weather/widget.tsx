@@ -49,8 +49,7 @@ const HOUR_COLUMN_PX = 46;
  * chance of rain and wind per hour, bigger days.
  */
 const sizes = {
-  ...SIZES.compactTall,
-  wide: { w: 3, h: 1 },
+  ...SIZES.compactTallWide,
   forecast: { w: 3, h: 2 },
   full: { w: 4, h: 3 },
 };

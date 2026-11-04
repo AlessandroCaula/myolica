@@ -47,7 +47,7 @@
       }
     },
     {
-      "id": "electricity-wide",
+      "id": "electricity-full",
       "type": "electricity"
     },
     {
@@ -151,7 +151,7 @@
           "h": 2
         },
         {
-          "id": "electricity-wide",
+          "id": "electricity-full",
           "x": 8,
           "y": 2,
           "w": 4,

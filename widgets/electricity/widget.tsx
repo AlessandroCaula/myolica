@@ -82,6 +82,14 @@ function cheapest(hours: Hour[]) {
   return best;
 }
 
+/** An hour's label: "Now", the hour, or at midnight the day it starts. `every`: label only every so many hours. */
+function hourLabel(time: number, index: number, every: number) {
+  const date = new Date(time);
+  const midnight = date.getHours() === 0;
+  const text = index === 0 ? "Now" : midnight ? WEEKDAY.format(date) : date.getHours() % every === 0 ? HH.format(date) : "";
+  return { text, midnight };
+}
+
 /**
  * One bar per upcoming hour, as many as fit, labelled every third hour (midnight shows the day). Heights share one
  * scale (`low`–`high` of all hours), so days compare; colours come from `toneOf`.
@@ -95,13 +103,11 @@ function Bars(props: { hours: Hour[]; unit: string; low: number; high: number; t
   return (
     <div ref={ref} style={{ flex: 1, minHeight: 0, display: "flex", alignItems: "stretch" }}>
       {shown.map((h, i) => {
-        const date = new Date(h.time);
-        const midnight = date.getHours() === 0;
-        const label = i === 0 ? "Now" : midnight ? WEEKDAY.format(date) : date.getHours() % 3 === 0 ? HH.format(date) : "";
+        const label = hourLabel(h.time, i, 3);
         return (
           <div
             key={h.time}
-            title={`${TIME.format(date)} · ${amount(h.price)} ${unit}`}
+            title={`${TIME.format(h.time)} · ${amount(h.price)} ${unit}`}
             style={{ flex: "1 1 0", minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}
           >
             <div style={{ flex: 1, width: "70%", display: "flex", alignItems: "flex-end" }}>
@@ -116,10 +122,10 @@ function Bars(props: { hours: Hour[]; unit: string; low: number; high: number; t
               />
             </div>
             <span
-              className={midnight ? undefined : "sdk-muted"}
-              style={{ fontSize: 10, height: "1.3em", whiteSpace: "nowrap", fontWeight: midnight ? 600 : undefined }}
+              className={label.midnight ? undefined : "sdk-muted"}
+              style={{ fontSize: 10, height: "1.3em", whiteSpace: "nowrap", fontWeight: label.midnight ? 600 : undefined }}
             >
-              {label}
+              {label.text}
             </span>
           </div>
         );
@@ -128,13 +134,50 @@ function Bars(props: { hours: Hour[]; unit: string; low: number; high: number; t
   );
 }
 
+/**
+ * One row per upcoming hour, as many as fit the height (only whole rows show): the time and the price in its colour.
+ * The hours of the cheapest stretch (`cheap`) are tinted.
+ */
+function HourRows(props: { hours: Hour[]; unit: string; cheap?: { from: number }; toneOf: (hour: Hour) => Tone }) {
+  const { hours, unit, cheap, toneOf } = props;
+  const inCheap = (time: number) => cheap !== undefined && time >= cheap.from && time < cheap.from + WINDOW * HOUR;
+  // The list takes what's left of the column's height (not all of it, as `sdk-list-fill` would).
+  return (
+    <ul className="sdk-list sdk-list-fill" style={{ flex: "1 1 0", height: "auto", minHeight: 0, gap: 2, fontSize: 12 }}>
+      {hours.map((h, i) => {
+        const label = hourLabel(h.time, i, 1);
+        return (
+          <li
+            key={h.time}
+            title={`${TIME.format(h.time)} · ${amount(h.price)} ${unit}`}
+            style={{
+              flexDirection: "row",
+              justifyContent: "space-between",
+              padding: "1px 4px",
+              borderRadius: 4,
+              fontVariantNumeric: "tabular-nums",
+              background: inCheap(h.time) ? "color-mix(in srgb, var(--ok) 18%, transparent)" : undefined,
+            }}
+          >
+            <span className={label.midnight ? undefined : "sdk-muted"} style={{ fontWeight: label.midnight ? 600 : undefined }}>
+              {label.text}
+            </span>
+            <span style={{ color: toneColor(toneOf(h)) }}>{amount(h.price)}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export default defineWidget<ElectricityData>()({
   title: "Electricity",
   description: "Hourly electricity prices before taxes, and the cheapest hours.",
   source: "Energy-Charts (SMARD.de, CC BY 4.0); exchange rates: ECB via Frankfurter",
-  // small → the price now · medium → + the cheapest hours · large → + highest and a bar per upcoming hour ·
-  // wide → + today's and tomorrow's average
-  sizes: { ...SIZES.compact, wide: { w: 4, h: 2 } },
+  // small → the price now · medium → + the cheapest hours · tall → one row per upcoming hour, the cheapest
+  // tinted · wide → the price now beside a bar per upcoming hour · large → + highest · full → + today's and
+  // tomorrow's average
+  sizes: { ...SIZES.compactTallWide, full: { w: 4, h: 2 } },
   defaultSize: "large",
   settings,
 
@@ -146,6 +189,8 @@ export default defineWidget<ElectricityData>()({
     if (!current) return <div className="sdk-muted" style={{ fontSize: 12 }}>No prices yet</div>;
 
     const toneOf = tonesByDay(data.hours);
+    // In the narrow layouts the unit goes under the number, where both don't fit on one line.
+    const narrow = size.name === "small" || size.name === "tall";
     const price = (
       <div className="sdk-col" style={{ flex: "none", height: "auto", gap: 4 }}>
         <span className="sdk-muted sdk-ellipsis" style={{ fontSize: 11 }}>
@@ -157,8 +202,7 @@ export default defineWidget<ElectricityData>()({
           >
             {amount(current.price)}
           </span>
-          {/* Under the number in the 1×1 layout, where both don't fit on one line. */}
-          {size.name === "small" ? (
+          {narrow ? (
             <div className="sdk-muted" style={{ fontSize: 11, marginTop: 4 }} title={data.note || undefined}>{data.unit}</div>
           ) : (
             <span className="sdk-muted" style={{ fontSize: 12 }} title={data.note || undefined}> {data.unit}</span>
@@ -181,13 +225,47 @@ export default defineWidget<ElectricityData>()({
       );
     }
 
+    if (size.name === "tall") {
+      return (
+        <div className="sdk-col" style={{ gap: 8 }}>
+          {price}
+          <HourRows hours={upcoming} unit={data.unit} cheap={best} toneOf={toneOf} />
+        </div>
+      );
+    }
+
+    const bars = (
+      <Bars
+        hours={upcoming}
+        unit={data.unit}
+        low={Math.min(...data.hours.map((h) => h.price))}
+        high={Math.max(...data.hours.map((h) => h.price))}
+        toneOf={toneOf}
+      />
+    );
+    if (size.name === "wide") {
+      return (
+        <div className="sdk-row" style={{ alignItems: "stretch", gap: 16, height: "100%" }}>
+          <div className="sdk-col" style={{ flex: "none", justifyContent: "center", gap: 6 }}>
+            {price}
+            {cheapestRow && (
+              <span className="sdk-muted" style={{ fontSize: 12 }}>
+                {cheapestRow.join(" ")}
+              </span>
+            )}
+          </div>
+          {bars}
+        </div>
+      );
+    }
+
     const peak = upcoming.reduce((max, h) => (h.price > max.price ? h : max));
     const items: (readonly [string, string])[] = [
       ...(cheapestRow ? [cheapestRow] : []),
       ["Highest", `${TIME.format(peak.time)} · ${amount(peak.price)}`],
     ];
-    const wide = size.name === "wide";
-    if (wide) {
+    const full = size.name === "full";
+    if (full) {
       const midnight = new Date(now);
       midnight.setHours(24, 0, 0, 0);
       const average = (hours: Hour[]) => amount(hours.reduce((sum, h) => sum + h.price, 0) / hours.length);
@@ -204,18 +282,12 @@ export default defineWidget<ElectricityData>()({
       <div className="sdk-col" style={{ gap: 12 }}>
         {/* Side by side only where there's room; the 2-cell-wide layout stacks them. */}
         <div
-          style={{ display: "flex", flexDirection: wide ? "row" : "column", alignItems: wide ? "center" : "stretch", gap: wide ? 24 : 10 }}
+          style={{ display: "flex", flexDirection: full ? "row" : "column", alignItems: full ? "center" : "stretch", gap: full ? 24 : 10 }}
         >
           {price}
           {details}
         </div>
-        <Bars
-          hours={upcoming}
-          unit={data.unit}
-          low={Math.min(...data.hours.map((h) => h.price))}
-          high={Math.max(...data.hours.map((h) => h.price))}
-          toneOf={toneOf}
-        />
+        {bars}
       </div>
     );
   },

@@ -1,0 +1,22 @@
+{
+  "cell": {"w":115,"h":130},
+  "gap": 10,
+  "widgets": [
+    {"id":"el-1x2","type":"electricity","title":"1×2"},
+    {"id":"el-1x4","type":"electricity","title":"1×4","settings":{"zone":"Germany"}},
+    {"id":"el-3x1","type":"electricity","title":"3×1"},
+    {"id":"el-5x1","type":"electricity","title":"5×1","settings":{"zone":"Germany"}},
+    {"id":"el-2x2","type":"electricity","title":"2×2"},
+    {"id":"el-4x2","type":"electricity","title":"4×2"}
+  ],
+  "boards": [
+    {"columns": 12, "rows": 6, "widgets": [
+      {"id":"el-1x2","x":0,"y":0,"w":1,"h":2},
+      {"id":"el-1x4","x":1,"y":0,"w":1,"h":4},
+      {"id":"el-3x1","x":2,"y":0,"w":3,"h":1},
+      {"id":"el-5x1","x":2,"y":1,"w":5,"h":1},
+      {"id":"el-2x2","x":2,"y":2,"w":2,"h":2},
+      {"id":"el-4x2","x":4,"y":2,"w":4,"h":2}
+    ]}
+  ]
+}

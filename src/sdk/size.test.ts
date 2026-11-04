@@ -13,6 +13,13 @@ describe("layoutFor", () => {
     expect(layoutFor(SIZES.compactTall, { w: 1, h: 3 })).toBe("tall");
   });
 
+  test("a one-row panel from 3 cells gets the wide layout, a taller one the large", () => {
+    expect(layoutFor(SIZES.compactTallWide, { w: 4, h: 1 })).toBe("wide");
+    expect(layoutFor(SIZES.compactTallWide, { w: 2, h: 1 })).toBe("medium");
+    expect(layoutFor(SIZES.compactTallWide, { w: 1, h: 4 })).toBe("tall");
+    expect(layoutFor(SIZES.compactTallWide, { w: 3, h: 2 })).toBe("large");
+  });
+
   test("on equal area, the layout declared later wins", () => {
     expect(layoutFor(SIZES.compactTall, { w: 2, h: 2 })).toBe("large");
   });
