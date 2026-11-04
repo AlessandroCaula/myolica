@@ -5,6 +5,8 @@ import {
   FailedNote,
   localDay,
   NextButton,
+  QuoteColumn,
+  QuoteTicker,
   SIZES,
   Sparkline,
   toneOfChange,
@@ -69,9 +71,13 @@ function rowsFrom(data: CurrencyData, base: string): Row[] {
     });
 }
 
-/** Small amounts with 4 decimals (rates like 0.1338), bigger ones with 2 (money). */
+/**
+ * Small amounts with 4 decimals (rates like 0.1338), bigger ones with 2 (money), and none from 1000 up, so
+ * converted amounts still fit one column.
+ */
 const money = (value: number) => {
-  const digits = Math.abs(value) < 10 ? 4 : 2;
+  const size = Math.abs(value);
+  const digits = size < 10 ? 4 : size < 1000 ? 2 : 0;
   return value.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 };
 
@@ -86,13 +92,40 @@ const MEDIUM_ROWS = 3;
 
 const DATE = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short" });
 
+/** The amount to convert (empty = 1), typed in every layout and shared by all of them. */
+function AmountInput({ value, onChange, width }: { value: string; onChange: (text: string) => void; width?: string }) {
+  return (
+    <input
+      type="text"
+      inputMode="decimal"
+      placeholder="1"
+      aria-label="Amount to convert"
+      value={value}
+      onInput={(event) => onChange(event.currentTarget.value)}
+      style={{
+        // Without a width: all the width the line leaves free, with less padding (in one column every pixel
+        // counts: it's a digit more).
+        ...(width ? { width, padding: "1px 4px" } : { flex: 1, width: 0, padding: "1px 1px" }),
+        border: "none",
+        borderBottom: "1px solid var(--border)",
+        background: "transparent",
+        color: "var(--text)",
+        font: "inherit",
+        fontVariantNumeric: "tabular-nums",
+        textAlign: "right",
+      }}
+    />
+  );
+}
+
 export default defineWidget<CurrencyData>()({
   title: "Currency",
   description: "Exchange rates over the last 30 days, with a converter.",
   source: "European Central Bank (Frankfurter)",
-  // small → one rate · medium → the converter (amount, the currency to convert from: click to switch) and one
-  // row per currency · large → + a 30-day chart per row
-  sizes: SIZES.compact,
+  // Every layout starts with the converter: an amount and the currency to convert from (click to switch).
+  // small → the first currency · medium → one row per currency · tall / wide → one currency per row / side by
+  // side, as many as fit · large → + a 30-day chart per row
+  sizes: SIZES.compactTallWide,
   defaultSize: "large",
   settings,
 
@@ -104,51 +137,70 @@ export default defineWidget<CurrencyData>()({
     const base = codes[index]!;
     const amount = parseAmount(amountText);
     const rows = rowsFrom(data, base);
+    const converted = (row: Row) => money(amount * row.history.at(-1)!);
+    // The amount and the currency to convert from, the same size in every layout. One column (small, tall) has
+    // no room for the switch's position; only the side-by-side wide layout leads to its results with "=".
+    const narrow = size.name === "small" || size.name === "tall";
+    const from = (
+      <div style={{ display: "flex", alignItems: "baseline", gap: narrow ? 4 : 6, flex: "none", fontSize: 14, whiteSpace: "nowrap" }}>
+        <AmountInput value={amountText} onChange={setAmountText} width={narrow ? undefined : "6em"} />
+        <NextButton names={codes} selected={index} onSelect={setIndex} compact={narrow} />
+        {size.name === "wide" && "="}
+      </div>
+    );
 
     if (size.name === "small") {
       const row = rows[0];
       if (!row) return null;
+      const value = converted(row);
       return (
         <div className="sdk-col" style={{ justifyContent: "center", gap: 2, whiteSpace: "nowrap" }}>
-          <span className="sdk-muted" style={{ fontSize: 11 }}>1 {base} =</span>
-          <span style={{ fontSize: "min(26cqh, 18cqw)", fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>
-            {money(row.history.at(-1)!)}
+          {/* Some room under the amount, so it reads as the question and the number as the answer. */}
+          <div style={{ marginBottom: 12 }}>{from}</div>
+          {/* Shrinks for long amounts so the number always fits the width (a digit is about 0.6em wide). */}
+          <span style={{ fontSize: `min(26cqh, ${Math.min(18, 140 / value.length)}cqw)`, fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>
+            {value}
           </span>
           <span style={{ fontSize: 12 }}>
-            {row.code} <Change change={row.change} label="30d" />
+            {row.code} <Change change={row.change} />
           </span>
         </div>
       );
     }
 
+    if (size.name === "tall" || size.name === "wide") {
+      const items = rows.map((row) => ({
+        key: row.code,
+        name: row.code,
+        value: converted(row),
+        change: row.change,
+        changeLabel: "30d",
+      }));
+      return size.name === "tall" ? (
+        <div className="sdk-col">
+          {from}
+          <div className="sdk-fill">
+            <QuoteColumn items={items} />
+          </div>
+        </div>
+      ) : (
+        <div className="sdk-row" style={{ alignItems: "stretch", height: "100%", gap: 16 }}>
+          <div style={{ alignSelf: "center" }}>{from}</div>
+          <div className="sdk-fill">
+            <QuoteTicker items={items} />
+          </div>
+        </div>
+      );
+    }
+
     const chart = size.name === "large";
-    // The short layout uses slightly bigger text and is centred, with room for its first rows only.
+    // The short layout's rows use slightly bigger text and are centred, with room for the first ones only.
     const fontSize = chart ? 13 : 14;
-    // The converter: an amount (empty = 1) in the chosen currency, which is clicked to switch.
-    // With charts, extra room under it keeps the first chart from crowding the input.
+    // With charts, extra room under the converter keeps the first chart from crowding the input.
     const converter = (
-      <div style={{ display: "flex", alignItems: "baseline", gap: 8, fontSize, flex: "none", marginBottom: chart ? 6 : 0 }}>
-        <input
-          type="text"
-          inputMode="decimal"
-          placeholder="1"
-          aria-label="Amount to convert"
-          value={amountText}
-          onInput={(event) => setAmountText(event.currentTarget.value)}
-          style={{
-            width: "6em",
-            padding: "1px 4px",
-            border: "none",
-            borderBottom: "1px solid var(--border)",
-            background: "transparent",
-            color: "var(--text)",
-            font: "inherit",
-            fontVariantNumeric: "tabular-nums",
-            textAlign: "right",
-          }}
-        />
-        <NextButton names={codes} selected={index} onSelect={setIndex} />
-        <span className="sdk-faint" style={{ marginLeft: "auto", fontSize: 11 }}>30 days</span>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 8, flex: "none", marginBottom: chart ? 6 : 0 }}>
+        {from}
+        <span className="sdk-faint" style={{ marginLeft: "auto", fontSize: 11, whiteSpace: "nowrap" }}>30 days</span>
       </div>
     );
     const list = (
@@ -157,7 +209,7 @@ export default defineWidget<CurrencyData>()({
           <li key={row.code} style={{ gap: 3 }}>
             <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
               <span className="sdk-muted" style={{ flex: 1 }}>{row.code}</span>
-              <span style={{ fontVariantNumeric: "tabular-nums" }}>{money(amount * row.history.at(-1)!)}</span>
+              <span style={{ fontVariantNumeric: "tabular-nums" }}>{converted(row)}</span>
               <span style={{ minWidth: "4.6em", textAlign: "right" }}>
                 <Change change={row.change} />
               </span>

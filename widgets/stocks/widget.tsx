@@ -1,4 +1,15 @@
-import { Change, defineSettings, defineWidget, FailedNote, SIZES, Sparkline, toneOfChange, type InferSettings } from "@myolica/sdk";
+import {
+  Change,
+  defineSettings,
+  defineWidget,
+  FailedNote,
+  QuoteColumn,
+  QuoteTicker,
+  SIZES,
+  Sparkline,
+  toneOfChange,
+  type InferSettings,
+} from "@myolica/sdk";
 import { PERIOD_NAMES, PERIODS } from "./periods";
 import type { StocksData } from "./server";
 
@@ -28,12 +39,14 @@ export default defineWidget<StocksData>()({
   title: "Stocks",
   description: "Prices and changes of stocks, funds and currencies, today or over time.",
   source: "Yahoo Finance",
-  sizes: SIZES.compact,
+  sizes: SIZES.compactTallWide,
   defaultSize: "large",
   settings,
 
-  // small: the first symbol · medium: one row per symbol, as many as fit · large: + the period's chart per row.
-  // With a period other than Today, its change is shown too (in medium instead of today's, for lack of room).
+  // small: the first symbol · medium: one row per symbol, as many as fit · tall: one symbol per row (name, then
+  // price and change) · wide: the symbols side by side, as many as fit · large: + the period's chart per row.
+  // With a period other than Today, its change is shown too (in medium, tall and wide instead of today's, for
+  // lack of room).
   Component({ data, size }) {
     const label = PERIODS[data.period].short;
     const periodChange = (q: Quote) => label && <Change change={q.periodChange} label={label} />;
@@ -48,6 +61,16 @@ export default defineWidget<StocksData>()({
         </div>
       );
     }
+    if (size.name === "tall" || size.name === "wide") {
+      const items = data.quotes.map((q) => ({
+        key: q.symbol,
+        name: q.name,
+        value: price(q),
+        ...(label ? { change: q.periodChange, changeLabel: label } : { change: q.change }),
+      }));
+      return size.name === "tall" ? <QuoteColumn items={items} /> : <QuoteTicker items={items} />;
+    }
+
     const chart = size.name === "large";
     const rows = (
       // medium is short: tighter rows, centred so leftover space is shared above and below.
