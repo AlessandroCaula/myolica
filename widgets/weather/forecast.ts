@@ -55,6 +55,18 @@ export const hh = (hour: number) => String(hour).padStart(2, "0");
 /** Rain amount: one decimal below 10 mm ("2.4"), whole numbers above ("14"). */
 export const mm = (amount: number) => (amount >= 10 ? Math.round(amount).toString() : amount.toFixed(1));
 
+export type HourLabel = { text: string; midnight: boolean };
+
+/** Each hour's label: "Now", the hour ("07"), or at midnight the name of the day it starts (`dayNames`: the next days'). */
+export function hourLabels(hours: Hour[], dayNames: string[]): HourLabel[] {
+  let midnights = 0;
+  return hours.map((h, i) => {
+    const midnight = i > 0 && h.hour === 0;
+    if (midnight) midnights++;
+    return { midnight, text: i === 0 ? "Now" : midnight ? (dayNames[midnights - 1] ?? "00") : hh(h.hour) };
+  });
+}
+
 /** Wet stretches of hours. A single dry hour inside a shower doesn't split it. */
 function rainSpells(hours: Hour[]): { start: number; end: number; total: number }[] {
   const spells: { start: number; end: number; total: number }[] = [];

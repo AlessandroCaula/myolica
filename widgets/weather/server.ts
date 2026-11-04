@@ -27,9 +27,6 @@ interface OpenMeteoResponse {
     temperature_2m_max: number[];
     temperature_2m_min: number[];
     precipitation_sum: number[];
-    /** Local "YYYY-MM-DDTHH:MM". */
-    sunrise: string[];
-    sunset: string[];
   };
 }
 
@@ -56,8 +53,6 @@ function toForecast(name: string, { current, hourly, daily }: OpenMeteoResponse)
     isDay: current.is_day === 1,
     wind: Math.round(current.wind_speed_10m),
     windFrom: compass(current.wind_direction_10m),
-    /** Today's sunrise and sunset, local "HH:MM". */
-    sun: { rise: daily.sunrise[0]?.slice(11, 16), set: daily.sunset[0]?.slice(11, 16) },
     hourly: hourly.time.slice(start, end).map((time, offset) => {
       const i = start + offset;
       return {
@@ -98,7 +93,7 @@ const server = defineServer({
       longitude: places.map((p) => p.longitude).join(","),
       current: "temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,is_day",
       hourly: "temperature_2m,precipitation,precipitation_probability,weather_code,is_day,wind_speed_10m",
-      daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,sunrise,sunset",
+      daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum",
       temperature_unit: settings.units,
       wind_speed_unit: "ms",
       timezone: "auto",

@@ -8,7 +8,18 @@ import {
   useElementSize,
   type InferSettings,
 } from "@myolica/sdk";
-import { describe, hh, mm, rainSummary, WET_DAY_MM, WET_MM, weekday, type Day, type Hour } from "./forecast";
+import {
+  describe,
+  hourLabels,
+  mm,
+  rainSummary,
+  WET_DAY_MM,
+  WET_MM,
+  weekday,
+  type Day,
+  type Hour,
+  type HourLabel,
+} from "./forecast";
 import type { WeatherData } from "./server";
 
 const settings = defineSettings({
@@ -32,19 +43,23 @@ export type WeatherSettings = InferSettings<typeof settings>;
 const HOUR_COLUMN_PX = 46;
 
 /**
- * small → icon + temperature · medium → + description and rain summary · large → + location, high/low, wind and
- * hours · forecast → the details beside the current weather, + the next days · detailed → + sunrise/sunset ·
- * full → + chance of rain and wind per hour, bigger days.
+ * Every layout names the place (click: the next one). small → icon + temperature · medium → + description and
+ * rain summary · tall → one row per hour, the next days · wide → the current weather beside the hours · large →
+ * + high/low, wind and hours · forecast → the details beside the current weather, + the next days · full → +
+ * chance of rain and wind per hour, bigger days.
  */
 const sizes = {
-  ...SIZES.compact,
+  ...SIZES.compactTall,
+  wide: { w: 3, h: 1 },
   forecast: { w: 3, h: 2 },
-  detailed: { w: 4, h: 2 },
   full: { w: 4, h: 3 },
 };
 
-/** The layouts with hours: spread over the panel's height, the bottom row kept a little off its edge. */
-const SPREAD = { justifyContent: "space-between", paddingBottom: 6 } as const;
+/**
+ * The layouts with hours: a panel taller than the layout shares the extra height evenly above, between and below
+ * the rows (not all between them); the bottom row is kept a little off the edge when there's none.
+ */
+const SPREAD = { justifyContent: "space-evenly", paddingBottom: 6 } as const;
 
 /** One row of hours, as many as fit the width. `extended` adds each hour's chance of rain and wind. */
 function HourlyStrip({ hours, dayNames, extended }: { hours: Hour[]; dayNames: string[]; extended: boolean }) {
@@ -52,24 +67,21 @@ function HourlyStrip({ hours, dayNames, extended }: { hours: Hour[]; dayNames: s
   const shown = box ? hours.slice(0, Math.max(3, Math.floor(box.width / HOUR_COLUMN_PX))) : [];
   // The mm line only takes space when some shown hour has rain.
   const anyRain = shown.some((h) => h.rain >= WET_MM);
-  let midnights = 0;
+  const labels = hourLabels(shown, dayNames);
 
   return (
     <div ref={ref} style={{ display: "flex", flex: "none" }}>
-      {shown.map((h, i) => {
-        // Midnight shows the day it starts.
-        const midnight = i > 0 && h.hour === 0;
-        if (midnight) midnights++;
-        const label = i === 0 ? "Now" : midnight ? (dayNames[midnights - 1] ?? "00") : hh(h.hour);
-        return <HourColumn key={i} hour={h} label={label} strong={midnight} showRain={anyRain} extended={extended} />;
-      })}
+      {shown.map((h, i) => (
+        <HourColumn key={i} hour={h} label={labels[i]!} showRain={anyRain} extended={extended} />
+      ))}
     </div>
   );
 }
 
 /** One hour: time, icon, temperature, the rain in mm when it rains (+ chance and wind when extended). */
-function HourColumn(props: { hour: Hour; label: string; strong: boolean; showRain: boolean; extended: boolean }) {
-  const { hour: h, label, strong, showRain, extended } = props;
+function HourColumn(props: { hour: Hour; label: HourLabel; showRain: boolean; extended: boolean }) {
+  const { hour: h, label, showRain, extended } = props;
+  const strong = label.midnight;
   const { text, icon } = describe(h.code, h.isDay);
   const small = { fontSize: 11, fontVariantNumeric: "tabular-nums" } as const;
   return (
@@ -78,7 +90,7 @@ function HourColumn(props: { hour: Hour; label: string; strong: boolean; showRai
       style={{ flex: "1 1 0", minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}
     >
       <span className={strong ? undefined : "sdk-muted"} style={{ fontSize: 11, fontWeight: strong ? 600 : undefined }}>
-        {label}
+        {label.text}
       </span>
       <span style={{ fontSize: 16, lineHeight: 1.2 }}>{icon}</span>
       <span style={{ fontSize: 13, fontVariantNumeric: "tabular-nums" }}>{h.temperature}°</span>
@@ -99,8 +111,64 @@ function HourColumn(props: { hour: Hour; label: string; strong: boolean; showRai
   );
 }
 
+/** One row per hour, as many as fit the height: only whole rows show (`sdk-list-fill`). */
+function HourRows({ hours, dayNames }: { hours: Hour[]; dayNames: string[] }) {
+  // The mm column only takes space when some hour has rain.
+  const anyRain = hours.some((h) => h.rain >= WET_MM);
+  const labels = hourLabels(hours, dayNames);
+  // The list takes what's left of the column's height (not all of it, as `sdk-list-fill` would).
+  return (
+    <ul className="sdk-list sdk-list-fill" style={{ flex: "1 1 0", height: "auto", minHeight: 0, gap: 4, fontSize: 12 }}>
+      {hours.map((h, i) => {
+        const { midnight, text: label } = labels[i]!;
+        const { text, icon } = describe(h.code, h.isDay);
+        return (
+          <li
+            key={i}
+            title={`${text} · ${h.chance}% chance of rain`}
+            style={{ flexDirection: "row", alignItems: "center", gap: 4, fontVariantNumeric: "tabular-nums" }}
+          >
+            <span className={midnight ? undefined : "sdk-muted"} style={{ width: "2.3em", fontWeight: midnight ? 600 : undefined }}>
+              {label}
+            </span>
+            <span>{icon}</span>
+            <span style={{ flex: 1, textAlign: "right" }}>{h.temperature}°</span>
+            {anyRain && (
+              <span style={{ width: "2.2em", textAlign: "right", fontSize: 11, color: "var(--info)" }}>
+                {h.rain >= WET_MM ? mm(h.rain) : ""}
+              </span>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** The next days, one per row: for the tall layout. */
+function DayRows({ days }: { days: Day[] }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, fontVariantNumeric: "tabular-nums" }}>
+      {days.map((day) => {
+        const d = describe(day.code);
+        return (
+          <div key={day.date} className="sdk-row" style={{ alignItems: "center", gap: 4 }} title={d.text}>
+            <span className="sdk-muted" style={{ width: "2.3em" }}>
+              {weekday.format(localDay(day.date))}
+            </span>
+            <span>{d.icon}</span>
+            <span style={{ flex: 1, textAlign: "right", whiteSpace: "nowrap" }}>
+              {day.max}° <span className="sdk-faint">{day.min}°</span>
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /** The next days: one compact line, or (`big`) a column per day. */
-function DayRow({ days, big }: { days: Day[]; big: boolean }) {
+function DayStrip({ days, big }: { days: Day[]; big: boolean }) {
   if (!big) {
     return (
       <div className="sdk-row" style={{ flex: "none", fontSize: 12, justifyContent: "space-between", whiteSpace: "nowrap" }}>
@@ -141,7 +209,7 @@ export default defineWidget<WeatherData>()({
   description: "Weather now, by the hour and for the next days.",
   source: "Open-Meteo",
   sizes,
-  defaultSize: "detailed",
+  defaultSize: "forecast",
   settings,
 
   Component({ data, size }) {
@@ -149,24 +217,42 @@ export default defineWidget<WeatherData>()({
     const place = data.locations[index]!;
     const now = describe(place.code, place.isDay);
 
+    // Every layout names the place, and switches to the next one on click when there are several.
+    const location = <NextButton names={data.locations.map((l) => l.name)} selected={index} onSelect={setIndex} />;
+    // The place on its own line, above the weather.
+    const placeLine = (
+      <div className="sdk-muted sdk-ellipsis" style={{ fontSize: 12 }}>
+        {location}
+      </div>
+    );
+
     if (size.name === "small") {
       return (
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, height: "100%" }}>
-          <span style={{ fontSize: "min(45cqh, 26cqw)", lineHeight: 1 }}>{now.icon}</span>
-          <span style={{ fontSize: "min(45cqh, 26cqw)", fontWeight: 500, lineHeight: 1 }}>{place.temperature}°</span>
+        <div className="sdk-col" style={{ alignItems: "center", justifyContent: "center", gap: 6 }}>
+          <div className="sdk-muted sdk-ellipsis" style={{ fontSize: 11, maxWidth: "100%" }}>
+            {location}
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <span style={{ fontSize: "min(38cqh, 24cqw)", lineHeight: 1 }}>{now.icon}</span>
+            <span style={{ fontSize: "min(38cqh, 24cqw)", fontWeight: 500, lineHeight: 1 }}>{place.temperature}°</span>
+          </div>
         </div>
       );
     }
 
-    // In the one-row medium layout the icon and temperature take a larger share of the height.
-    const compact = size.name === "medium";
+    // In the one-row layouts the icon and temperature take a larger share of the height (less in medium, which
+    // also has a line above and one below them).
+    const [iconSize, temperatureSize] =
+      size.name === "medium"
+        ? ["min(34cqh, 16cqw)", "min(28cqh, 14cqw)"]
+        : size.name === "wide"
+          ? ["min(48cqh, 16cqw)", "min(40cqh, 14cqw)"]
+          : ["clamp(28px, 20cqh, 64px)", "clamp(24px, 17cqh, 56px)"];
     const current = (
       <div style={{ display: "flex", alignItems: "center", gap: 12, flex: "none" }}>
-        <span style={{ fontSize: compact ? "min(48cqh, 16cqw)" : "clamp(28px, 20cqh, 64px)", lineHeight: 1 }}>
-          {now.icon}
-        </span>
+        <span style={{ fontSize: iconSize, lineHeight: 1 }}>{now.icon}</span>
         <div>
-          <div style={{ fontSize: compact ? "min(40cqh, 14cqw)" : "clamp(24px, 17cqh, 56px)", fontWeight: 500, lineHeight: 1 }}>
+          <div style={{ fontSize: temperatureSize, fontWeight: 500, lineHeight: 1 }}>
             {place.temperature}°
           </div>
           <div className="sdk-muted" style={{ fontSize: 12, marginTop: 4, whiteSpace: "nowrap" }}>
@@ -183,21 +269,52 @@ export default defineWidget<WeatherData>()({
         {rain.text}
       </div>
     );
-    if (compact) {
+    if (size.name === "medium") {
       return (
-        <div className="sdk-col" style={{ justifyContent: "center", gap: 6 }}>
+        <div className="sdk-col" style={{ justifyContent: "center", gap: 4 }}>
+          {placeLine}
           {current}
           {rainLine}
         </div>
       );
     }
 
-    const location = <NextButton names={data.locations.map((l) => l.name)} selected={index} onSelect={setIndex} />;
     const [today, ...nextDays] = place.daily;
     const dayNames = nextDays.map((day) => weekday.format(localDay(day.date)));
     const hours = <HourlyStrip hours={place.hourly} dayNames={dayNames} extended={size.name === "full"} />;
     const highLow = today && `High ${today.max}° · Low ${today.min}°`;
     const wind = `Wind ${place.wind} m/s ${place.windFrom}`;
+
+    if (size.name === "tall") {
+      return (
+        <div className="sdk-col" style={{ gap: 8, paddingBottom: 6 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 4, flex: "none" }}>
+            {placeLine}
+            <div className="sdk-row" style={{ alignItems: "center", gap: 6 }}>
+              <span style={{ fontSize: 26, lineHeight: 1 }}>{now.icon}</span>
+              <span style={{ fontSize: 26, fontWeight: 500, lineHeight: 1 }}>{place.temperature}°</span>
+            </div>
+            <div className="sdk-muted sdk-ellipsis" style={{ fontSize: 12 }} title={`${now.text} · feels ${place.feelsLike}°`}>
+              {now.text}
+            </div>
+          </div>
+          <HourRows hours={place.hourly} dayNames={dayNames} />
+          <DayRows days={nextDays.slice(0, 3)} />
+        </div>
+      );
+    }
+
+    if (size.name === "wide") {
+      return (
+        <div className="sdk-row" style={{ alignItems: "center", gap: 16, height: "100%" }}>
+          <div className="sdk-col" style={{ flex: "none", justifyContent: "center", gap: 4 }}>
+            {placeLine}
+            {current}
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>{hours}</div>
+        </div>
+      );
+    }
 
     if (size.name === "large") {
       return (
@@ -213,33 +330,20 @@ export default defineWidget<WeatherData>()({
       );
     }
 
-    // forecast, detailed and full: current conditions with the details beside them, the hours, the next days.
-    const narrow = size.name === "forecast";
+    // forecast and full: current conditions with the details beside them, the hours, the next days.
     return (
       <div className="sdk-col" style={{ ...SPREAD, gap: 10 }}>
         <div className="sdk-row" style={{ alignItems: "center" }}>
           {current}
           <div className="sdk-muted" style={{ fontSize: 12, lineHeight: 1.6, textAlign: "right", minWidth: 0 }}>
             <div>{location}</div>
-            {/* Narrower: high/low and wind on their own lines, and no sunrise/sunset. */}
-            {narrow ? (
-              <>
-                {highLow && <div>{highLow}</div>}
-                <div>{wind}</div>
-              </>
-            ) : (
-              <div>{highLow ? `${highLow} · ${wind}` : wind}</div>
-            )}
-            {!narrow && place.sun.rise && place.sun.set && (
-              <div>
-                Sunrise {place.sun.rise} · Sunset {place.sun.set}
-              </div>
-            )}
+            {highLow && <div>{highLow}</div>}
+            <div>{wind}</div>
             {rainLine}
           </div>
         </div>
         {hours}
-        <DayRow days={nextDays} big={size.name === "full"} />
+        <DayStrip days={nextDays} big={size.name === "full"} />
       </div>
     );
   },

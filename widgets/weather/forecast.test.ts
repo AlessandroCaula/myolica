@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { describe as weatherCode, mm, rainSummary, type Hour } from "./forecast";
+import { describe as weatherCode, hourLabels, mm, rainSummary, type Hour } from "./forecast";
 
 /** Hours from 12:00 on, with the given rain in mm. */
 const hours = (rain: number[]): Hour[] =>
@@ -37,4 +37,11 @@ describe("weather codes", () => {
   test("an unknown code still shows something", () => {
     expect(weatherCode(42).text).toBe("Unknown");
   });
+});
+
+test("hourLabels: Now, the hour, and the day's name at each midnight", () => {
+  const hours = [22, 23, 0, 1].map((hour) => ({ hour }) as Hour);
+  expect(hourLabels(hours, ["Thu", "Fri"]).map((l) => l.text)).toEqual(["Now", "23", "Thu", "01"]);
+  expect(hourLabels(hours, []).map((l) => l.midnight)).toEqual([false, false, true, false]);
+  expect(hourLabels([{ hour: 0 } as Hour], ["Thu"])[0]!.text).toBe("Now");
 });
