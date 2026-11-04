@@ -32,14 +32,19 @@ export type WeatherSettings = InferSettings<typeof settings>;
 const HOUR_COLUMN_PX = 46;
 
 /**
- * small → icon + temperature · medium → + description and rain summary · large → + location and hours ·
- * forecast → + high/low, wind, sun and the next days · full → + chance of rain and wind per hour, bigger days.
+ * small → icon + temperature · medium → + description and rain summary · large → + location, high/low, wind and
+ * hours · forecast → the details beside the current weather, + the next days · detailed → + sunrise/sunset ·
+ * full → + chance of rain and wind per hour, bigger days.
  */
 const sizes = {
   ...SIZES.compact,
-  forecast: { w: 4, h: 2 },
+  forecast: { w: 3, h: 2 },
+  detailed: { w: 4, h: 2 },
   full: { w: 4, h: 3 },
 };
+
+/** The layouts with hours: spread over the panel's height, the bottom row kept a little off its edge. */
+const SPREAD = { justifyContent: "space-between", paddingBottom: 6 } as const;
 
 /** One row of hours, as many as fit the width. `extended` adds each hour's chance of rain and wind. */
 function HourlyStrip({ hours, dayNames, extended }: { hours: Hour[]; dayNames: string[]; extended: boolean }) {
@@ -136,7 +141,7 @@ export default defineWidget<WeatherData>()({
   description: "Weather now, by the hour and for the next days.",
   source: "Open-Meteo",
   sizes,
-  defaultSize: "forecast",
+  defaultSize: "detailed",
   settings,
 
   Component({ data, size }) {
@@ -191,13 +196,16 @@ export default defineWidget<WeatherData>()({
     const [today, ...nextDays] = place.daily;
     const dayNames = nextDays.map((day) => weekday.format(localDay(day.date)));
     const hours = <HourlyStrip hours={place.hourly} dayNames={dayNames} extended={size.name === "full"} />;
+    const highLow = today && `High ${today.max}° · Low ${today.min}°`;
+    const wind = `Wind ${place.wind} m/s ${place.windFrom}`;
 
     if (size.name === "large") {
       return (
-        <div className="sdk-col" style={{ justifyContent: "space-between" }}>
+        <div className="sdk-col" style={SPREAD}>
           {current}
           <div className="sdk-muted" style={{ fontSize: 12, lineHeight: 1.6 }}>
             <div>{location}</div>
+            <div className="sdk-ellipsis">{highLow ? `${highLow} · ${wind}` : wind}</div>
             {rainLine}
           </div>
           {hours}
@@ -205,18 +213,24 @@ export default defineWidget<WeatherData>()({
       );
     }
 
-    // forecast and full: current conditions + details, the hours, the next days.
+    // forecast, detailed and full: current conditions with the details beside them, the hours, the next days.
+    const narrow = size.name === "forecast";
     return (
-      <div className="sdk-col" style={{ justifyContent: "space-between", gap: 10 }}>
+      <div className="sdk-col" style={{ ...SPREAD, gap: 10 }}>
         <div className="sdk-row" style={{ alignItems: "center" }}>
           {current}
-          <div className="sdk-muted" style={{ fontSize: 12, lineHeight: 1.6, textAlign: "right" }}>
+          <div className="sdk-muted" style={{ fontSize: 12, lineHeight: 1.6, textAlign: "right", minWidth: 0 }}>
             <div>{location}</div>
-            <div>
-              {today && `High ${today.max}° · Low ${today.min}° · `}
-              Wind {place.wind} m/s {place.windFrom}
-            </div>
-            {place.sun.rise && place.sun.set && (
+            {/* Narrower: high/low and wind on their own lines, and no sunrise/sunset. */}
+            {narrow ? (
+              <>
+                {highLow && <div>{highLow}</div>}
+                <div>{wind}</div>
+              </>
+            ) : (
+              <div>{highLow ? `${highLow} · ${wind}` : wind}</div>
+            )}
+            {!narrow && place.sun.rise && place.sun.set && (
               <div>
                 Sunrise {place.sun.rise} · Sunset {place.sun.set}
               </div>

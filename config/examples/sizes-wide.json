@@ -1,0 +1,14 @@
+{
+  "cell": {"w":115,"h":130},
+  "gap": 10,
+  "widgets": [
+    {"id":"weather-3x2","type":"weather","title":"Weather 3×2","settings":{"locations":"Copenhagen; Kongens Lyngby; Rome, IT"}},
+    {"id":"weather-3x2-one","type":"weather","title":"Weather 3×2"}
+  ],
+  "boards": [
+    {"columns": 12, "rows": 6, "widgets": [
+      {"id":"weather-3x2","x":0,"y":0,"w":3,"h":2},
+      {"id":"weather-3x2-one","x":3,"y":0,"w":3,"h":2}
+    ]}
+  ]
+}
