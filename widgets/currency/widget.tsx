@@ -6,7 +6,7 @@ import {
   localDay,
   NextButton,
   QuoteColumn,
-  QuoteTicker,
+  QuoteRow,
   SIZES,
   Sparkline,
   toneOfChange,
@@ -123,9 +123,9 @@ export default defineWidget<CurrencyData>()({
   description: "Exchange rates over the last 30 days, with a converter.",
   source: "European Central Bank (Frankfurter)",
   // Every layout starts with the converter: an amount and the currency to convert from (click to switch).
-  // small → the first currency · medium → one row per currency · tall / wide → one currency per row / side by
-  // side, as many as fit · large → + a 30-day chart per row
-  sizes: SIZES.compactTallWide,
+  // small → the first currency · medium → one row per currency (also in a 3×1) · tall → one currency per row,
+  // as many as fit · wide (from 4×1) → all of them side by side, sized to fit · large → + a 30-day chart per row
+  sizes: SIZES.compactTallRow,
   defaultSize: "large",
   settings,
 
@@ -187,7 +187,7 @@ export default defineWidget<CurrencyData>()({
         <div className="sdk-row" style={{ alignItems: "stretch", height: "100%", gap: 16 }}>
           <div style={{ alignSelf: "center" }}>{from}</div>
           <div className="sdk-fill">
-            <QuoteTicker items={items} />
+            <QuoteRow items={items} />
           </div>
         </div>
       );

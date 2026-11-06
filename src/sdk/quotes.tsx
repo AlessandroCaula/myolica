@@ -1,13 +1,12 @@
-// Prices with their change in one column or one row: the tall and wide layouts of widgets that list several
-// (stocks, currencies). Both show as many whole items as fit, with CSS only (no measuring).
+// Prices with their change down one column or across one row: the tall and wide layouts of widgets that list
+// several (stocks, currencies). The column shows as many whole items as fit; the row fits them all. CSS only.
 
-import type { ReactNode } from "react";
 import { Change } from "./components";
 
 export interface QuoteItem {
   key: string;
   /** What it is: "Apple", "USD". */
-  name: ReactNode;
+  name: string;
   /** The price or rate, formatted. */
   value: string;
   /** The change as a fraction, shown in its colour. */
@@ -38,29 +37,56 @@ export function QuoteColumn({ items }: { items: readonly QuoteItem[] }) {
   );
 }
 
+/** Items on two lines from this many, so each stays readable. */
+const TWO_LINES_FROM = 6;
+
 /**
- * The items side by side (name, value, change stacked), as many as fit the width. Each item is as tall as the
- * row, so the ones that don't fit wrap to a second line below it, which is clipped.
+ * The width one item needs, in em of its value's font: the longest of its three lines (a digit is about 0.6em;
+ * the name and change are at 0.6em), plus the room between items. Names longer than 12 characters are cut.
  */
-export function QuoteTicker({ items }: { items: readonly QuoteItem[] }) {
+function widthOf(item: QuoteItem): number {
+  const change = 7 + (item.changeLabel ? item.changeLabel.length + 1 : 0);
+  return Math.max(item.value.length * 0.6, Math.min(item.name.length, 12) * 0.36, change * 0.36) + 1;
+}
+
+/** The name and change: smaller than the value, but never too small to read. */
+const SECONDARY = { fontSize: "max(10px, 0.6em)", lineHeight: 1.2 } as const;
+
+/**
+ * All the items side by side (name, value, change stacked), sized so every one fits: one item is a big number,
+ * more share the width with smaller text, and from 6 they take two lines. Sized with CSS from its own box (it's a
+ * size container), so it fits whatever else shares the panel.
+ */
+export function QuoteRow({ items }: { items: readonly QuoteItem[] }) {
+  if (items.length === 0) return null;
+  const lines = items.length >= TWO_LINES_FROM ? 2 : 1;
+  const perLine = Math.ceil(items.length / lines);
+  const em = perLine * Math.max(...items.map(widthOf));
+  // As wide as the items allow, as tall as the lines allow (an item is about 3 of its em tall), and never huge.
+  const fontSize = `min(36px, ${(100 / em).toFixed(2)}cqw, ${(100 / (lines * 3)).toFixed(2)}cqh)`;
   return (
-    <div
-      style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-around", columnGap: 16, height: "100%", overflow: "hidden" }}
-    >
-      {items.map((item) => (
-        <div
-          key={item.key}
-          style={{ height: "100%", display: "flex", flexDirection: "column", justifyContent: "center", gap: 2, whiteSpace: "nowrap" }}
-        >
-          <span className="sdk-muted" style={{ fontSize: 11 }}>
-            {item.name}
-          </span>
-          <span style={{ fontSize: 16, fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>{item.value}</span>
-          <span style={{ fontSize: 11 }}>
-            <Change change={item.change} label={item.changeLabel} />
-          </span>
-        </div>
-      ))}
+    <div style={{ containerType: "size", height: "100%" }}>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: `repeat(${perLine}, minmax(0, 1fr))`,
+          alignContent: "space-evenly",
+          height: "100%",
+          fontSize,
+        }}
+      >
+        {items.map((item) => (
+          <div key={item.key} style={{ display: "flex", flexDirection: "column", alignItems: "center", minWidth: 0 }}>
+            <span className="sdk-muted sdk-ellipsis" style={{ ...SECONDARY, maxWidth: "100%" }}>
+              {item.name}
+            </span>
+            <span style={{ fontWeight: 500, fontVariantNumeric: "tabular-nums", lineHeight: 1.2 }}>{item.value}</span>
+            <span style={SECONDARY}>
+              <Change change={item.change} label={item.changeLabel} />
+            </span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

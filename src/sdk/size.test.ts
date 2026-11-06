@@ -20,6 +20,12 @@ describe("layoutFor", () => {
     expect(layoutFor(SIZES.compactTallWide, { w: 3, h: 2 })).toBe("large");
   });
 
+  test("with items side by side, a 3×1 keeps the 2×1 and the wide layout starts at 4×1", () => {
+    expect(layoutFor(SIZES.compactTallRow, { w: 3, h: 1 })).toBe("medium");
+    expect(layoutFor(SIZES.compactTallRow, { w: 4, h: 1 })).toBe("wide");
+    expect(layoutFor(SIZES.compactTallRow, { w: 4, h: 2 })).toBe("large");
+  });
+
   test("on equal area, the layout declared later wins", () => {
     expect(layoutFor(SIZES.compactTall, { w: 2, h: 2 })).toBe("large");
   });

@@ -4,7 +4,7 @@ import {
   defineWidget,
   FailedNote,
   QuoteColumn,
-  QuoteTicker,
+  QuoteRow,
   SIZES,
   Sparkline,
   toneOfChange,
@@ -39,12 +39,13 @@ export default defineWidget<StocksData>()({
   title: "Stocks",
   description: "Prices and changes of stocks, funds and currencies, today or over time.",
   source: "Yahoo Finance",
-  sizes: SIZES.compactTallWide,
+  sizes: SIZES.compactTallRow,
   defaultSize: "large",
   settings,
 
-  // small: the first symbol · medium: one row per symbol, as many as fit · tall: one symbol per row (name, then
-  // price and change) · wide: the symbols side by side, as many as fit · large: + the period's chart per row.
+  // small: the first symbol · medium: one row per symbol, as many as fit (also in a 3×1) · tall: one symbol per
+  // row (name, then price and change) · wide (from 4×1): all the symbols side by side, sized to fit · large: + the
+  // period's chart per row.
   // With a period other than Today, its change is shown too (in medium, tall and wide instead of today's, for
   // lack of room).
   Component({ data, size }) {
@@ -68,7 +69,7 @@ export default defineWidget<StocksData>()({
         value: price(q),
         ...(label ? { change: q.periodChange, changeLabel: label } : { change: q.change }),
       }));
-      return size.name === "tall" ? <QuoteColumn items={items} /> : <QuoteTicker items={items} />;
+      return size.name === "tall" ? <QuoteColumn items={items} /> : <QuoteRow items={items} />;
     }
 
     const chart = size.name === "large";
