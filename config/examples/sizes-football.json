@@ -1,0 +1,26 @@
+{
+  "cell": {"w": 115, "h": 130},
+  "gap": 10,
+  "widgets": [
+    {"id":"football-1x2","type":"football","title":"Football 1×2"},
+    {"id":"football-1x4","type":"football","title":"Football 1×4","settings":{"team":"Liverpool"}},
+    {"id":"football-2x1","type":"football","title":"Football 2×1"},
+    {"id":"football-3x1","type":"football","title":"Football 3×1"},
+    {"id":"football-4x1","type":"football","title":"Football 4×1","settings":{"team":"Liverpool"}},
+    {"id":"football-6x1","type":"football","title":"Football 6×1"},
+    {"id":"football-2x2","type":"football","title":"Football 2×2"},
+    {"id":"football-4x2","type":"football","title":"Football 4×2","settings":{"team":"Liverpool"}}
+  ],
+  "boards": [
+    {"columns": 12, "rows": 6, "widgets": [
+      {"id":"football-1x2","x":0,"y":0,"w":1,"h":2},
+      {"id":"football-1x4","x":1,"y":0,"w":1,"h":4},
+      {"id":"football-2x1","x":2,"y":0,"w":2,"h":1},
+      {"id":"football-3x1","x":4,"y":0,"w":3,"h":1},
+      {"id":"football-4x1","x":2,"y":1,"w":4,"h":1},
+      {"id":"football-6x1","x":2,"y":2,"w":6,"h":1},
+      {"id":"football-2x2","x":8,"y":0,"w":2,"h":2},
+      {"id":"football-4x2","x":2,"y":3,"w":4,"h":2}
+    ]}
+  ]
+}
