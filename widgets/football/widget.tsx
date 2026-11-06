@@ -18,8 +18,8 @@ type Standing = FootballData["table"][number];
 
 /** small → next match (or the live score) · medium → last result + next match · tall → next match, form, the
  * league table around the team · wide → last result, next match, position, form, later matches, one per column
- * · large → recent results + next matches · table → + the league table. */
-const sizes = { ...SIZES.compactTallWide, table: { w: 4, h: 2 } };
+ * · large → recent results + next matches · full → + the league table. */
+const sizes = { ...SIZES.compactTallWide, full: { w: 4, h: 2 } };
 
 const DAY = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short" });
 /** "Sun 25": short enough to leave room for the opponent. */
@@ -246,15 +246,15 @@ export default defineWidget<FootballData>()({
 
     const results = (count: number) =>
       data.results.slice(-count).map((m) => <Row key={m.time} lead={<Result match={m} />} opponent={versus(m)} when={DAY.format(m.time)} />);
-    // The competition only fits in the wide layout.
-    const wide = size.name === "table";
+    // The competition only fits in the full layout.
+    const full = size.name === "full";
     const fixtures = (count: number) =>
       data.fixtures.slice(0, count).map((m) => (
         <Row
           key={m.time}
           lead={SHORT_DAY.format(m.time)}
           opponent={versus(m)}
-          when={wide ? `${TIME.format(m.time)} · ${m.competition}` : TIME.format(m.time)}
+          when={full ? `${TIME.format(m.time)} · ${m.competition}` : TIME.format(m.time)}
         />
       ));
     const liveRow = data.live && (

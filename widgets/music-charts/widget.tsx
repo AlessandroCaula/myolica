@@ -74,10 +74,10 @@ export default defineWidget<MusicChartsData>()({
   title: "Music charts",
   description: "The most played songs, worldwide or by country, with covers.",
   source: "Spotify (through kworb.net), or Deezer",
-  // small → the #1 · medium → the top rows, with yesterday's plays · large → + the chart's name (to switch
-  // charts), where it's from and its day.
+  // small → the #1 · medium → the top rows, with yesterday's plays · tall → the chart's name, the #1 with its
+  // cover, then the next songs as text · large → + the chart's name (to switch charts), where it's from and its day.
   // A bigger panel shows more rows (scale: false), in two columns from 4 cells wide.
-  sizes: SIZES.compact,
+  sizes: SIZES.compactTall,
   defaultSize: "large",
   scale: false,
   settings,
@@ -101,6 +101,46 @@ export default defineWidget<MusicChartsData>()({
       );
     }
 
+    const names = data.charts.map((c) => c.name);
+
+    if (size.name === "tall") {
+      const [top, ...rest] = tracks;
+      if (!top) return null;
+      // One column: a cover per row would leave the title a few letters, so only the #1 has one, and titles take
+      // two lines rather than being cut.
+      return (
+        <div className="sdk-col" style={{ gap: 6 }}>
+          <span className="sdk-muted" style={{ fontSize: 11 }}>
+            <NextButton names={names} selected={index} onSelect={setIndex} compact />
+          </span>
+          <Cover src={chart.topCover} size={64} />
+          <div style={{ display: "flex", flexDirection: "column", gap: 1 }}>
+            <WebLink className="sdk-list-title" href={top.link} style={{ "--lines": 2, fontWeight: 500 } as CSSProperties}>
+              {top.title}
+            </WebLink>
+            <span className="sdk-list-meta">{top.artist}</span>
+          </div>
+          <div className="sdk-fill" style={{ marginTop: 4 }}>
+            <ul className="sdk-list sdk-list-fill" style={{ rowGap: 7 }}>
+              {rest.map((t, i) => (
+                <li key={t.id} style={{ flexDirection: "row", alignItems: "baseline", gap: 6 }}>
+                  <span className="sdk-muted" style={{ width: "1.3em", flex: "none", textAlign: "right", fontSize: 11, fontVariantNumeric: "tabular-nums" }}>
+                    {i + 2}
+                  </span>
+                  <div style={{ minWidth: 0, flex: 1, display: "flex", flexDirection: "column", gap: 1 }}>
+                    <WebLink className="sdk-list-title" href={t.link} style={{ "--lines": 2, fontSize: 12 } as CSSProperties}>
+                      {t.title}
+                    </WebLink>
+                    <span className="sdk-list-meta">{t.artist}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      );
+    }
+
     const columns = size.cells.w >= TWO_COLUMNS_FROM ? 2 : 1;
     const rows = (
       <ul
@@ -118,7 +158,7 @@ export default defineWidget<MusicChartsData>()({
       <div className="sdk-col" style={{ gap: 10 }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: 8, fontSize: 12 }}>
           <span className="sdk-muted">
-            <NextButton names={data.charts.map((c) => c.name)} selected={index} onSelect={setIndex} />
+            <NextButton names={names} selected={index} onSelect={setIndex} />
           </span>
           <span className="sdk-faint" style={{ marginLeft: "auto", fontSize: 11 }}>
             {chart.source}

@@ -13,8 +13,8 @@ export default defineWidget<SystemData>()({
   description: "Your computer: model, chip, memory, uptime, disk and battery.",
   source: "This computer",
   // small → disk and battery % · medium → their meters · large → + name, chip, memory, uptime ·
-  // wide → + model, CPU and GPU cores, battery health
-  sizes: { ...SIZES.compact, wide: { w: 4, h: 2 } },
+  // full → + model, CPU and GPU cores, battery health
+  sizes: { ...SIZES.compact, full: { w: 4, h: 2 } },
   defaultSize: "large",
 
   Component({ data, size }) {
