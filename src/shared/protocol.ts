@@ -81,4 +81,11 @@ export interface WidgetUpdate {
 export const EVENTS = {
   layout: "layout",
   update: "update",
+  layoutError: "layout-error",
 } as const;
+
+/** Why the layout file can't be used (sent instead of the layout until it can); the file is left as it is. */
+export interface LayoutError {
+  message: string;
+  file: string;
+}

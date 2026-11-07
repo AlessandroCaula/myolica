@@ -7,13 +7,28 @@ import { Editor } from "./editor/Editor";
 import { Grid } from "./Grid";
 import { Tooltip } from "./Tooltip";
 import { ADD_EVENT, EDIT_EVENT, SETTINGS_EVENT } from "./menu";
-import { useConfig, useConnected } from "./store";
+import { useConfig, useConnected, useLayoutError } from "./store";
 import { useScreenGrid } from "./screen";
 import { readStored, store } from "../sdk/storage";
 import { showTheme } from "./theme";
 
 export function App() {
   const config = useConfig();
+  const layoutError = useLayoutError();
+  if (layoutError) {
+    // The server is running but can't use the file: say why and where, so it can be fixed (this page then
+    // switches to the dashboard by itself once the file is fixed).
+    return (
+      <div className="boot">
+        <div className="layout-error">
+          <h1>Your layout couldn't be loaded</h1>
+          <p>{layoutError.message}</p>
+          <p className="layout-error-note">File: {layoutError.file}</p>
+          <p className="layout-error-note">Nothing was changed. Fix or replace the file and the dashboard comes back on its own.</p>
+        </div>
+      </div>
+    );
+  }
   return config ? <Dashboard config={config} /> : <div className="boot">Connecting…</div>;
 }
 
