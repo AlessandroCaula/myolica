@@ -57,6 +57,8 @@ export interface DashboardSettings {
 
 /** The saved dashboard: the widgets once, and one board per screen size. */
 export interface DashboardConfig {
+  /** The file's format version (see src/server/upgrade.ts). */
+  version: number;
   /** Target cell size in px; each screen fits as many as it can (cells stretch a little to fill it). */
   cell: { w: number; h: number };
   /** Gap between panels in px. */

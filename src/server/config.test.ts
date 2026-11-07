@@ -5,6 +5,7 @@ import { validateConfig } from "./config";
 
 const types = new Set(["clock", "note"]);
 const valid = {
+  version: 1,
   cell: { w: 115, h: 130 },
   gap: 10,
   widgets: [{ id: "clock", type: "clock" }, { id: "note", type: "note", settings: { text: "hi" } }],

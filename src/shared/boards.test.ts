@@ -3,6 +3,7 @@ import { gridFor, layoutFor, withLayout } from "./boards";
 import type { DashboardConfig } from "./protocol";
 
 const config: DashboardConfig = {
+  version: 1,
   cell: { w: 100, h: 100 },
   gap: 10,
   widgets: [

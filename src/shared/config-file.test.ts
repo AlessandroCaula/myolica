@@ -3,6 +3,7 @@ import { formatConfig } from "./config-file";
 import type { DashboardConfig } from "./protocol";
 
 const config: DashboardConfig = {
+  version: 1,
   cell: { w: 115, h: 130 },
   gap: 10,
   settings: { theme: "sand" },
@@ -27,6 +28,7 @@ describe("formatConfig", () => {
 
   test("writes one widget and one placement per line", () => {
     const lines = formatConfig(config).split("\n");
+    expect(lines[1]).toBe('  "version": 1,');
     expect(lines).toContain('    {"id":"clock","type":"clock"},');
     expect(lines).toContain('      {"id":"note","x":2,"y":0,"w":2,"h":2}');
     expect(lines.at(-1)).toBe(""); // ends with a newline

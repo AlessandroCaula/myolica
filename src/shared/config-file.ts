@@ -3,11 +3,11 @@
 import type { DashboardConfig } from "./protocol";
 
 /** The layout as the file's text, readable by hand: one widget per line, then each board with one placement per line. */
-export function formatConfig({ cell, gap, settings, widgets, boards }: DashboardConfig): string {
+export function formatConfig({ version, cell, gap, settings, widgets, boards }: DashboardConfig): string {
   const list = (items: readonly unknown[], indent: string) => items.map((item) => `${indent}${JSON.stringify(item)}`).join(",\n");
   const boardLines = boards.map(
     ({ widgets: placed, ...size }) =>
       `    {"columns": ${size.columns}, "rows": ${size.rows}, "widgets": [\n${list(placed, "      ")}\n    ]}`,
   );
-  return `{\n  "cell": ${JSON.stringify(cell)},\n  "gap": ${gap},\n${settings ? `  "settings": ${JSON.stringify(settings)},\n` : ""}  "widgets": [\n${list(widgets, "    ")}\n  ],\n  "boards": [\n${boardLines.join(",\n")}\n  ]\n}\n`;
+  return `{\n  "version": ${version},\n  "cell": ${JSON.stringify(cell)},\n  "gap": ${gap},\n${settings ? `  "settings": ${JSON.stringify(settings)},\n` : ""}  "widgets": [\n${list(widgets, "    ")}\n  ],\n  "boards": [\n${boardLines.join(",\n")}\n  ]\n}\n`;
 }

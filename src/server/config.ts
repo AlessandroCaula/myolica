@@ -5,6 +5,7 @@ import { parseDuration, type Duration } from "../sdk/duration";
 import { formatConfig } from "../shared/config-file";
 import { insideGrid, overlaps } from "../shared/layout";
 import type { Board, DashboardConfig, DashboardSettings, Placement, WidgetInstance } from "../shared/protocol";
+import { CONFIG_VERSION, upgradeConfig } from "./upgrade";
 import {
   CUSTOM_COLORS,
   isBuiltInTheme,
@@ -31,12 +32,22 @@ export async function loadConfig(knownTypes: ReadonlySet<string>): Promise<Dashb
     if (process.env.MYOLICA_CONFIG) throw new Error(`config: ${CONFIG_FILE} does not exist`);
     await copyFile(DEFAULT_CONFIG, CONFIG_FILE);
   }
-  return validateConfig(await Bun.file(CONFIG_FILE).json(), knownTypes);
+  const { layout, from } = upgradeConfig(await Bun.file(CONFIG_FILE).json());
+  const config = validateConfig(layout, knownTypes);
+  // An older file is rewritten in the current format, keeping the original next to it in case a step went wrong.
+  if (from < CONFIG_VERSION) {
+    await copyFile(CONFIG_FILE, CONFIG_FILE.replace(/\.json$/, `.v${from}.json`));
+    await Bun.write(CONFIG_FILE, formatConfig(config));
+  }
+  return config;
 }
 
-/** Validates and writes the layout (see formatConfig). Returns what was written; the config watcher then reloads it. */
+/**
+ * Validates and writes the layout (see formatConfig); an older one (an imported export) is brought up to date first.
+ * Returns what was written; the config watcher then reloads it.
+ */
 export async function saveConfig(raw: unknown, knownTypes: ReadonlySet<string>): Promise<DashboardConfig> {
-  const saved = validateConfig(raw, knownTypes);
+  const saved = validateConfig(upgradeConfig(raw).layout, knownTypes);
   await Bun.write(CONFIG_FILE, formatConfig(saved));
   return saved;
 }
@@ -57,7 +68,7 @@ export function watchConfig(onChange: () => void): () => void {
 /**
  * Throws a readable error for anything that would break the dashboard; unknown widget types only warn.
  * Returns a clean copy with only the known fields, so nothing unexpected reaches the scheduler or the file.
- * Widgets that no board shows are dropped.
+ * Widgets that no board shows are dropped. Expects a layout already brought up to date (`upgradeConfig`).
  */
 export function validateConfig(raw: unknown, knownTypes: ReadonlySet<string>): DashboardConfig {
   const { cell, gap, settings, widgets, boards } = (raw ?? {}) as Partial<DashboardConfig>;
@@ -119,6 +130,7 @@ export function validateConfig(raw: unknown, knownTypes: ReadonlySet<string>): D
 
   const shown = new Set(cleanBoards.flatMap((b) => b.widgets.map((p) => p.id)));
   return {
+    version: CONFIG_VERSION,
     cell: { w: cell.w, h: cell.h },
     gap,
     ...(cleanSettings && { settings: cleanSettings }),

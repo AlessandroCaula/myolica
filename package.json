@@ -1,6 +1,7 @@
 {
   "name": "myolica",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "gen": "bun scripts/gen-registry.ts",
