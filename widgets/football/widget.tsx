@@ -285,10 +285,7 @@ export default defineWidget<FootballData>()({
       <div style={{ display: "flex", gap: 24, height: "100%" }}>
         <div style={{ flex: 1, minWidth: 0 }}>{matches}</div>
         <div className="sdk-col" style={{ flex: "0 0 38%", fontSize: 13, gap: 6 }}>
-          {/* Which source answered (ESPN is the fallback) is on hover, not taking a row. */}
-          <span title={`Data: ${data.source}`}>
-            <Heading>Table</Heading>
-          </span>
+          <Heading>Table</Heading>
           <Table table={data.table} />
         </div>
       </div>

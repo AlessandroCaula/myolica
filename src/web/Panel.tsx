@@ -2,6 +2,7 @@ import { Component, memo, useCallback, useMemo, type CSSProperties, type ReactNo
 import { InstanceContext } from "../sdk/context";
 import { resolveSettings } from "../sdk/settings";
 import { layoutFor, zoomFor } from "../sdk/size";
+import { tip } from "../sdk/tooltip";
 import type { PlacedWidget, Rect } from "../shared/layout";
 import type { WidgetInstance } from "../shared/protocol";
 import { saveSettings } from "./api";
@@ -59,7 +60,7 @@ export const Panel = memo(function Panel({ instance }: { instance: PlacedWidget 
           <h2>{instance.title ?? definition.title}</h2>
         </header>
       )}
-      {state?.error && <span className="panel-status" title={state.error} />}
+      {state?.error && <span className="panel-status" {...tip(state.error)} />}
       <div className="panel-body">
         {!layout ? (
           <div className="panel-message">Too small for this widget</div>

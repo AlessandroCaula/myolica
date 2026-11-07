@@ -10,6 +10,7 @@ export * from "./format";
 export * from "./hooks";
 export * from "./metric";
 export * from "./quotes";
+export { tip } from "./tooltip";
 export { messageOf } from "../shared/errors";
 export { defineSettings, parseNamedList, timeZoneCity, type InferSettings, type SettingSpec, type SettingsSchema } from "./settings";
 export { SIZES, type GridSize, type PanelSize, type SizeMap } from "./size";

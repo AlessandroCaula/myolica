@@ -175,6 +175,26 @@ body,
   background: var(--crit);
 }
 
+/* The hover text of `tip()` (src/web/Tooltip.tsx): placed by script, above everything. */
+.tooltip {
+  position: fixed;
+  z-index: 100;
+  max-width: 360px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+  box-shadow: 0 2px 8px color-mix(in srgb, black 40%, transparent);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.35;
+  pointer-events: none;
+}
+
+.tooltip[hidden] {
+  display: none;
+}
+
 /* ---------- Panel ---------- */
 
 .panel {

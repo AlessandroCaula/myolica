@@ -1,4 +1,4 @@
-import { defineSettings, defineWidget, formatPercent, KeyValue, Meter, SIZES, Stat, useElementSize, useNow } from "@myolica/sdk";
+import { defineSettings, defineWidget, formatPercent, KeyValue, Meter, SIZES, Stat, tip, useElementSize, useNow } from "@myolica/sdk";
 import { readPeriods, type Progress, type WeekStart } from "./progress";
 
 const settings = defineSettings({
@@ -96,7 +96,7 @@ export default defineWidget()({
       rows = <div style={{ fontSize: 13 }}><KeyValue items={periods.map((p) => [p.name, percent(p)] as const)} /></div>;
     } else if (size.name === "medium") {
       rows = periods.map((p) => (
-        <div key={p.name} title={p.left} style={{ display: "grid", gridTemplateColumns: "4em 1fr 2.6em", alignItems: "center", gap: 8, fontSize: 12 }}>
+        <div key={p.name} {...tip(p.left)} style={{ display: "grid", gridTemplateColumns: "4em 1fr 2.6em", alignItems: "center", gap: 8, fontSize: 12 }}>
           <span className="sdk-ellipsis">{p.name}</span>
           <Meter value={p.fraction} tone="info" />
           <span style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{percent(p)}</span>
@@ -141,7 +141,7 @@ export default defineWidget()({
 function Block({ progress, fit, showLeft }: { progress: Progress; fit: Fit; showLeft: boolean }) {
   return (
     // As wide as the longest row of squares, so in a wide panel the percentage stays next to them.
-    <div style={{ display: "flex", flexDirection: "column", gap: LINE_GAP, width: fit.columns * (fit.square + GAP) - GAP, maxWidth: "100%" }} title={progress.left}>
+    <div style={{ display: "flex", flexDirection: "column", gap: LINE_GAP, width: fit.columns * (fit.square + GAP) - GAP, maxWidth: "100%" }} {...tip(progress.left)}>
       <div className="sdk-row" style={{ fontSize: 12, lineHeight: `${NAME_LINE}px`, gap: 6 }}>
         <span className="sdk-ellipsis" style={{ fontWeight: 600 }}>{progress.name}</span>
         <span style={{ fontVariantNumeric: "tabular-nums" }}>{formatPercent(progress.fraction)}</span>

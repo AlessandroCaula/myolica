@@ -9,12 +9,12 @@ const RESULTS = 5;
 const FIXTURES = 3;
 
 /** The official API first; ESPN when it fails (no key, a rejected key, or the service is down). */
-async function load(team: string, signal: AbortSignal): Promise<TeamData & { source: string }> {
+async function load(team: string, signal: AbortSignal): Promise<TeamData> {
   try {
-    return { ...(await loadFromFootballData(team, signal)), source: "football-data.org" };
+    return await loadFromFootballData(team, signal);
   } catch (err) {
     if (signal.aborted) throw err;
-    return { ...(await loadFromEspn(team, signal)), source: "ESPN" };
+    return await loadFromEspn(team, signal);
   }
 }
 
@@ -28,9 +28,8 @@ const server = defineServer({
   minInterval: "5m",
 
   async fetch({ settings, signal }: ServerContext<FootballSettings>) {
-    const { games, table, source } = await load(settings.team, signal);
+    const { games, table } = await load(settings.team, signal);
     return {
-      source,
       live: only("live", games)[0],
       /** Oldest first. */
       results: only("finished", games).slice(-RESULTS),

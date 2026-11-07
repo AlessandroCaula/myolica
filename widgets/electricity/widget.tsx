@@ -3,6 +3,7 @@ import {
   defineWidget,
   KeyValue,
   SIZES,
+  tip,
   toneColor,
   useElementSize,
   useNow,
@@ -51,6 +52,8 @@ const HH = new Intl.DateTimeFormat(undefined, { hour: "2-digit", hourCycle: "h23
 const WEEKDAY = new Intl.DateTimeFormat(undefined, { weekday: "short" });
 /** A price with 3 significant digits, in any unit: "12.3" cents, "0.62" DKK, "0.05" cents, "41" HUF. */
 const amount = (price: number) => price.toLocaleString(undefined, { maximumSignificantDigits: 3 });
+/** An hour's hover text: "15:00 · 2.1 DKK/kWh". */
+const hourTip = (h: Hour, unit: string) => tip(`${TIME.format(h.time)} · ${amount(h.price)} ${unit}`);
 
 /** The local day of a time ("2026-10-25"); a day has 23 or 25 hours when the clocks change. */
 const dayOf = (time: number) => new Date(time).toLocaleDateString("sv");
@@ -107,7 +110,7 @@ function Bars(props: { hours: Hour[]; unit: string; low: number; high: number; t
         return (
           <div
             key={h.time}
-            title={`${TIME.format(h.time)} · ${amount(h.price)} ${unit}`}
+            {...hourTip(h, unit)}
             style={{ flex: "1 1 0", minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}
           >
             <div style={{ flex: 1, width: "70%", display: "flex", alignItems: "flex-end" }}>
@@ -149,7 +152,7 @@ function HourRows(props: { hours: Hour[]; unit: string; cheap?: { from: number }
         return (
           <li
             key={h.time}
-            title={`${TIME.format(h.time)} · ${amount(h.price)} ${unit}`}
+            {...hourTip(h, unit)}
             style={{
               flexDirection: "row",
               justifyContent: "space-between",
@@ -194,7 +197,7 @@ export default defineWidget<ElectricityData>()({
     const price = (
       <div className="sdk-col" style={{ flex: "none", height: "auto", gap: 4 }}>
         <span className="sdk-muted sdk-ellipsis" style={{ fontSize: 11 }}>
-          Now · <span title={data.zone.code}>{data.zone.name}</span>
+          Now · <span {...tip(data.zone.code)}>{data.zone.name}</span>
         </span>
         <div style={{ color: toneColor(toneOf(current)), lineHeight: 1, whiteSpace: "nowrap" }}>
           <span
@@ -203,9 +206,9 @@ export default defineWidget<ElectricityData>()({
             {amount(current.price)}
           </span>
           {narrow ? (
-            <div className="sdk-muted" style={{ fontSize: 11, marginTop: 4 }} title={data.note || undefined}>{data.unit}</div>
+            <div className="sdk-muted" style={{ fontSize: 11, marginTop: 4 }} {...tip(data.note)}>{data.unit}</div>
           ) : (
-            <span className="sdk-muted" style={{ fontSize: 12 }} title={data.note || undefined}> {data.unit}</span>
+            <span className="sdk-muted" style={{ fontSize: 12 }} {...tip(data.note)}> {data.unit}</span>
           )}
         </div>
       </div>

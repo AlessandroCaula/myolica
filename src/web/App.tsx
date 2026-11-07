@@ -5,6 +5,7 @@ import { isTyping } from "./dom";
 import { DashboardSettingsDialog } from "./editor/DashboardSettingsDialog";
 import { Editor } from "./editor/Editor";
 import { Grid } from "./Grid";
+import { Tooltip } from "./Tooltip";
 import { ADD_EVENT, EDIT_EVENT, SETTINGS_EVENT } from "./menu";
 import { useConfig, useConnected } from "./store";
 import { useScreenGrid } from "./screen";
@@ -97,6 +98,7 @@ function Dashboard({ config }: { config: DashboardConfig }) {
           </button>
         </div>
       )}
+      <Tooltip />
       {!connected && <div className="offline" title="Lost connection to the dashboard server" />}
     </>
   );

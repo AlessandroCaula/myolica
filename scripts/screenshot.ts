@@ -1,5 +1,5 @@
 // Screenshot the running dashboard and report browser-side cost, via headless Chrome.
-// usage: bun run screenshot [out.png] [--width=1920] [--height=1080] [--url=http://127.0.0.1:7777/] [--click=<css selector>]... [--key=ArrowDown]...
+// usage: bun run screenshot [out.png] [--width=1920] [--height=1080] [--url=http://127.0.0.1:7777/] [--click=<css selector>]... [--key=ArrowDown]... [--hover=<css selector>]
 //
 // Prints: JS heap, DOM node count, and main-thread time (script + style + layout)
 // spent over 10s of idle — the numbers the performance budget in CLAUDE.md refers to.
@@ -16,11 +16,12 @@ const width = Number(flag("width", "1920"));
 const height = Number(flag("height", "1080"));
 const url = flag("url", "http://127.0.0.1:7777/");
 /**
- * Before measuring, the `--click` and `--key` steps in the order given — to test interactive UI. A click clicks every
- * element matching the selector; a key is pressed in the focused element (only the keys in KEY_CODES).
+ * Before measuring, the `--click`, `--key` and `--hover` steps in the order given — to test interactive UI. A click
+ * clicks every element matching the selector; a key is pressed in the focused element (only the keys in KEY_CODES);
+ * a hover moves the mouse to the middle of the first matching element.
  */
 const steps = args.flatMap((a) => {
-  const [, kind, value] = /^--(click|key)=(.*)$/.exec(a) ?? [];
+  const [, kind, value] = /^--(click|key|hover)=(.*)$/.exec(a) ?? [];
   return kind ? [{ kind, value: value! }] : [];
 });
 const KEY_CODES: Record<string, number> = { Enter: 13, Escape: 27, ArrowUp: 38, ArrowDown: 40 };
@@ -58,6 +59,15 @@ try {
         await cdp.send("Input.dispatchKeyEvent", { type, key: step.value, code: step.value, windowsVirtualKeyCode: code });
       }
       console.log(`pressed        ${step.value}`);
+    } else if (step.kind === "hover") {
+      const { result } = await cdp.send("Runtime.evaluate", {
+        expression: `(() => { const r = document.querySelector(${JSON.stringify(step.value)})?.getBoundingClientRect(); return r && [r.left + r.width / 2, r.top + r.height / 2]; })()`,
+        returnByValue: true,
+      });
+      if (!result.value) throw new Error(`--hover: nothing matches ${step.value}`);
+      const [x, y] = result.value as [number, number];
+      await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+      console.log(`hovered        ${step.value}`);
     } else {
       const { result } = await cdp.send("Runtime.evaluate", {
         // Clicked from a timer, like a real click arriving from the event loop: a click run inside this evaluate

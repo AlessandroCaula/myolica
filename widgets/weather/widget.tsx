@@ -4,6 +4,7 @@ import {
   localDay,
   NextButton,
   SIZES,
+  tip,
   useChoice,
   useElementSize,
   type InferSettings,
@@ -85,7 +86,7 @@ function HourColumn(props: { hour: Hour; label: HourLabel; showRain: boolean; ex
   const small = { fontSize: 11, fontVariantNumeric: "tabular-nums" } as const;
   return (
     <div
-      title={`${text} · ${h.chance}% chance of rain · wind ${h.wind} m/s`}
+      {...tip(`${text} · ${h.chance}% chance of rain · wind ${h.wind} m/s`)}
       style={{ flex: "1 1 0", minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}
     >
       <span className={strong ? undefined : "sdk-muted"} style={{ fontSize: 11, fontWeight: strong ? 600 : undefined }}>
@@ -124,7 +125,7 @@ function HourRows({ hours, dayNames }: { hours: Hour[]; dayNames: string[] }) {
         return (
           <li
             key={i}
-            title={`${text} · ${h.chance}% chance of rain`}
+            {...tip(`${text} · ${h.chance}% chance of rain`)}
             style={{ flexDirection: "row", alignItems: "center", gap: 4, fontVariantNumeric: "tabular-nums" }}
           >
             <span className={midnight ? undefined : "sdk-muted"} style={{ width: "2.3em", fontWeight: midnight ? 600 : undefined }}>
@@ -151,7 +152,7 @@ function DayRows({ days }: { days: Day[] }) {
       {days.map((day) => {
         const d = describe(day.code);
         return (
-          <div key={day.date} className="sdk-row" style={{ alignItems: "center", gap: 4 }} title={d.text}>
+          <div key={day.date} className="sdk-row" style={{ alignItems: "center", gap: 4 }} {...tip(d.text)}>
             <span className="sdk-muted" style={{ width: "2.3em" }}>
               {weekday.format(localDay(day.date))}
             </span>
@@ -174,7 +175,7 @@ function DayStrip({ days, big }: { days: Day[]; big: boolean }) {
         {days.map((day) => {
           const d = describe(day.code);
           return (
-            <span key={day.date} title={d.text}>
+            <span key={day.date} {...tip(d.text)}>
               <span className="sdk-muted">{weekday.format(localDay(day.date))}</span> {d.icon} {day.max}°
               <span className="sdk-faint">/{day.min}°</span>
               {day.rain >= WET_DAY_MM && <span style={{ color: "var(--info)" }}> {mm(day.rain)} mm</span>}
@@ -189,7 +190,7 @@ function DayStrip({ days, big }: { days: Day[]; big: boolean }) {
       {days.map((day) => {
         const d = describe(day.code);
         return (
-          <div key={day.date} style={{ textAlign: "center", flex: 1, minWidth: 52 }} title={d.text}>
+          <div key={day.date} style={{ textAlign: "center", flex: 1, minWidth: 52 }} {...tip(d.text)}>
             <div className="sdk-muted">{weekday.format(localDay(day.date))}</div>
             <div style={{ fontSize: 18, margin: "2px 0" }}>{d.icon}</div>
             <div>
@@ -263,7 +264,7 @@ export default defineWidget<WeatherData>()({
 
     const rain = rainSummary(place.hourly);
     const rainLine = (
-      <div className="sdk-ellipsis" title={rain.text} style={{ fontSize: 12, color: rain.wet ? "var(--info)" : "var(--muted)" }}>
+      <div className="sdk-ellipsis" {...tip(rain.text)} style={{ fontSize: 12, color: rain.wet ? "var(--info)" : "var(--muted)" }}>
         {rain.wet ? "🌧 " : ""}
         {rain.text}
       </div>
@@ -293,7 +294,7 @@ export default defineWidget<WeatherData>()({
               <span style={{ fontSize: 26, lineHeight: 1 }}>{now.icon}</span>
               <span style={{ fontSize: 26, fontWeight: 500, lineHeight: 1 }}>{place.temperature}°</span>
             </div>
-            <div className="sdk-muted sdk-ellipsis" style={{ fontSize: 12 }} title={`${now.text} · feels ${place.feelsLike}°`}>
+            <div className="sdk-muted sdk-ellipsis" style={{ fontSize: 12 }} {...tip(`${now.text} · feels ${place.feelsLike}°`)}>
               {now.text}
             </div>
           </div>
