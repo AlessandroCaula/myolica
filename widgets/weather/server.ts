@@ -1,4 +1,5 @@
 import { defineServer, fetchJson, findPlace, parseNamedList, type DataOf, type ServerContext } from "@myolica/sdk/server";
+import { UNIT_SYSTEMS } from "./forecast";
 import type { WeatherSettings } from "./widget";
 
 // Open-Meteo: free, no API key. https://open-meteo.com/en/docs
@@ -94,8 +95,9 @@ const server = defineServer({
       current: "temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,is_day",
       hourly: "temperature_2m,precipitation,precipitation_probability,weather_code,is_day,wind_speed_10m",
       daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum",
-      temperature_unit: settings.units,
-      wind_speed_unit: "ms",
+      // Rain stays in mm (see UNIT_SYSTEMS).
+      temperature_unit: UNIT_SYSTEMS[settings.units].temperatureApi,
+      wind_speed_unit: UNIT_SYSTEMS[settings.units].windApi,
       timezone: "auto",
       forecast_days: "4",
     }).toString();

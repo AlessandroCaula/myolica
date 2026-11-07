@@ -7,7 +7,9 @@ const settings = defineSettings({
     type: "string",
     default: "Inter",
     label: "Team",
-    description: 'A club in a top European league. One team per widget: add another widget for more. Example: "Inter".',
+    description:
+      "A club in the top league of Italy, England, Spain, Germany, France, the Netherlands, Portugal or Brazil, or in " +
+      'MLS. One team per widget: add another widget for more. Example: "Inter".',
   },
 });
 

@@ -1,7 +1,6 @@
 // Serves the prebuilt page from dist/ in production (see scripts/build.ts). Files are read from disk on
 // each request rather than held in memory: there are only a few, and the page is loaded rarely.
 
-import { Glob } from "bun";
 import { join } from "node:path";
 
 const DIST = join(import.meta.dir, "../../dist");
@@ -20,18 +19,30 @@ const PAGE_POLICY = [
   "frame-ancestors 'none'",
 ].join("; ");
 
-/** Routes for every file in dist/: "/" is index.html; the hashed JS/CSS files can be cached forever. */
-export async function staticRoutes(): Promise<Record<string, () => Response>> {
-  if (!(await Bun.file(join(DIST, "index.html")).exists())) {
+const PAGE_HEADERS = { "Cache-Control": "no-cache", "Content-Security-Policy": PAGE_POLICY };
+/** The other files have a hash in their name, so they never change: cached forever. */
+const FILE_HEADERS = { "Cache-Control": "public, max-age=31536000, immutable" };
+/** A route of the page (the server's other routes take more than a request). */
+export type PageRoute = (request: Request) => Response | Promise<Response>;
+/** A file name of dist/ ("chunk-6ahv5ms7.js"): no folders, no "..". */
+const FILE_NAME = /^[\w-]+\.[a-z0-9]+$/;
+
+/**
+ * Routes for the page in `dir` (dist/): "/" is index.html, "/<name>" its other files. Looked up on each request, not
+ * listed at start: a rebuild gives the files new names, and a reload must find them without restarting the server.
+ */
+export async function staticRoutes(dir = DIST): Promise<Record<string, PageRoute>> {
+  if (!(await Bun.file(join(dir, "index.html")).exists())) {
     throw new Error("No prebuilt page in dist/: run `bun run build` (or `bun run start`, which builds first)");
   }
-  const routes: Record<string, () => Response> = {};
-  for await (const name of new Glob("*").scan(DIST)) {
-    const page = name === "index.html";
-    const headers: Record<string, string> = page
-      ? { "Cache-Control": "no-cache", "Content-Security-Policy": PAGE_POLICY }
-      : { "Cache-Control": "public, max-age=31536000, immutable" };
-    routes[page ? "/" : `/${name}`] = () => new Response(Bun.file(join(DIST, name)), { headers });
-  }
-  return routes;
+  return {
+    "/": () => new Response(Bun.file(join(dir, "index.html")), { headers: PAGE_HEADERS }),
+    "/:name": async (request) => {
+      const name = new URL(request.url).pathname.slice(1);
+      const notFound = new Response("Not found", { status: 404 });
+      if (!FILE_NAME.test(name) || name === "index.html") return notFound;
+      const file = Bun.file(join(dir, name));
+      return (await file.exists()) ? new Response(file, { headers: FILE_HEADERS }) : notFound;
+    },
+  };
 }

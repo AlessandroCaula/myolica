@@ -7,7 +7,7 @@ import { local, refuseWrite } from "./guard";
 import { imageResponse } from "./images";
 import { widgets } from "./registry";
 import { Scheduler } from "./scheduler";
-import { staticRoutes } from "./static";
+import { staticRoutes, type PageRoute } from "./static";
 import { shownWidgets, viewOf, type View } from "./views";
 
 const PORT = Number(process.env.PORT ?? 7777);
@@ -18,7 +18,7 @@ let config: DashboardConfig = await loadConfig(knownTypes);
 
 // Development: Bun bundles the page on request, with live reload. Production: the page was prebuilt into
 // dist/ and is served as plain files — bundling in-process would keep ~28 MB of the server's memory.
-const pageRoutes: Record<string, Bun.HTMLBundle | (() => Response)> = isProduction
+const pageRoutes: Record<string, Bun.HTMLBundle | PageRoute> = isProduction
   ? await staticRoutes()
   : { "/": (await import("../web/index.html")).default };
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { describe as weatherCode, hourLabels, mm, rainSummary, type Hour } from "./forecast";
+import { describe as weatherCode, hourLabels, rainAmount, rainSummary, type Hour } from "./forecast";
 
 /** Hours from 12:00 on, with the given rain in mm. */
 const hours = (rain: number[]): Hour[] =>
@@ -7,25 +7,32 @@ const hours = (rain: number[]): Hour[] =>
 
 describe("rainSummary", () => {
   test("no rain", () => {
-    expect(rainSummary(hours([0, 0, 0.05]))).toEqual({ text: "No rain next 3 h", wet: false });
+    expect(rainSummary(hours([0, 0, 0.05]), "metric")).toEqual({ text: "No rain next 3 h", wet: false });
   });
 
   test("rain later, with how much", () => {
-    expect(rainSummary(hours([0, 0, 1.2, 0.8]))).toEqual({ text: "Rain from 14:00 · 2.0 mm", wet: true });
+    expect(rainSummary(hours([0, 0, 1.2, 0.8]), "metric")).toEqual({ text: "Rain from 14:00 · 2.0 mm", wet: true });
   });
 
   test("rain now, and when it comes back", () => {
-    expect(rainSummary(hours([0.5, 0.5, 0, 0, 0, 2]))).toEqual({ text: "Rain now · 1.0 mm · again from 17:00", wet: true });
+    expect(rainSummary(hours([0.5, 0.5, 0, 0, 0, 2]), "metric")).toEqual({ text: "Rain now · 1.0 mm · again from 17:00", wet: true });
   });
 
   test("a single dry hour inside a shower doesn't split it", () => {
-    expect(rainSummary(hours([1, 0, 1]))).toEqual({ text: "Rain now · 2.0 mm", wet: true });
+    expect(rainSummary(hours([1, 0, 1]), "metric")).toEqual({ text: "Rain now · 2.0 mm", wet: true });
+  });
+
+  test("in inches with imperial units", () => {
+    expect(rainSummary(hours([0, 0, 1.2, 0.8]), "imperial")).toEqual({ text: "Rain from 14:00 · 0.08 in", wet: true });
   });
 });
 
-test("mm: one decimal below 10, whole numbers above", () => {
-  expect(mm(2.44)).toBe("2.4");
-  expect(mm(14.6)).toBe("15");
+test("rain amounts: mm with one decimal below 10, inches with two below 1, never 0.00 for a wet hour", () => {
+  expect(rainAmount(2.44, "metric")).toBe("2.4");
+  expect(rainAmount(14.6, "metric")).toBe("15");
+  expect(rainAmount(2.3, "imperial")).toBe("0.09");
+  expect(rainAmount(31, "imperial")).toBe("1.2");
+  expect(rainAmount(0.1, "imperial")).toBe("0.01");
 });
 
 describe("weather codes", () => {

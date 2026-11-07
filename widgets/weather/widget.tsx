@@ -12,19 +12,30 @@ import {
 import {
   describe,
   hourLabels,
-  mm,
+  rainAmount,
   rainSummary,
+  rainText,
+  UNIT_SYSTEMS,
+  UNITS,
   WET_DAY_MM,
   WET_MM,
   weekday,
   type Day,
   type Hour,
   type HourLabel,
+  type Units,
 } from "./forecast";
 import type { WeatherData } from "./server";
 
 const settings = defineSettings({
-  units: { type: "select", default: "celsius", options: ["celsius", "fahrenheit"], label: "Units" },
+  units: {
+    type: "select",
+    default: "metric",
+    options: UNITS,
+    optionLabel: (value) => UNIT_SYSTEMS[value as Units].label,
+    label: "Units",
+    description: `Temperature, wind and rain in metric or imperial units. Example: "${UNIT_SYSTEMS.imperial.label}".`,
+  },
   locations: {
     type: "list",
     item: "place",
@@ -62,31 +73,32 @@ const sizes = {
 const SPREAD = { justifyContent: "space-evenly", paddingBottom: 6 } as const;
 
 /** One row of hours, as many as fit the width. `extended` adds each hour's chance of rain and wind. */
-function HourlyStrip({ hours, dayNames, extended }: { hours: Hour[]; dayNames: string[]; extended: boolean }) {
+function HourlyStrip({ hours, dayNames, extended, units }: { hours: Hour[]; dayNames: string[]; extended: boolean; units: Units }) {
   const [ref, box] = useElementSize<HTMLDivElement>();
   const shown = box ? hours.slice(0, Math.max(3, Math.floor(box.width / HOUR_COLUMN_PX))) : [];
-  // The mm line only takes space when some shown hour has rain.
+  // The rain line only takes space when some shown hour has rain.
   const anyRain = shown.some((h) => h.rain >= WET_MM);
   const labels = hourLabels(shown, dayNames);
 
   return (
     <div ref={ref} style={{ display: "flex", flex: "none" }}>
       {shown.map((h, i) => (
-        <HourColumn key={i} hour={h} label={labels[i]!} showRain={anyRain} extended={extended} />
+        <HourColumn key={i} hour={h} label={labels[i]!} showRain={anyRain} extended={extended} units={units} />
       ))}
     </div>
   );
 }
 
-/** One hour: time, icon, temperature, the rain in mm when it rains (+ chance and wind when extended). */
-function HourColumn(props: { hour: Hour; label: HourLabel; showRain: boolean; extended: boolean }) {
-  const { hour: h, label, showRain, extended } = props;
+/** One hour: time, icon, temperature, the rain when it rains (+ chance and wind when extended). */
+function HourColumn(props: { hour: Hour; label: HourLabel; showRain: boolean; extended: boolean; units: Units }) {
+  const { hour: h, label, showRain, extended, units } = props;
+  const wind = `${h.wind} ${UNIT_SYSTEMS[units].wind}`;
   const strong = label.midnight;
   const { text, icon } = describe(h.code, h.isDay);
   const small = { fontSize: 11, fontVariantNumeric: "tabular-nums" } as const;
   return (
     <div
-      {...tip(`${text} · ${h.chance}% chance of rain · wind ${h.wind} m/s`)}
+      {...tip(`${text} · ${h.chance}% chance of rain · wind ${wind}`)}
       style={{ flex: "1 1 0", minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}
     >
       <span className={strong ? undefined : "sdk-muted"} style={{ fontSize: 11, fontWeight: strong ? 600 : undefined }}>
@@ -95,7 +107,7 @@ function HourColumn(props: { hour: Hour; label: HourLabel; showRain: boolean; ex
       <span style={{ fontSize: 16, lineHeight: 1.2 }}>{icon}</span>
       <span style={{ fontSize: 13, fontVariantNumeric: "tabular-nums" }}>{h.temperature}°</span>
       {showRain && (
-        <span style={{ ...small, color: "var(--info)", minHeight: "1.3em" }}>{h.rain >= WET_MM ? mm(h.rain) : ""}</span>
+        <span style={{ ...small, color: "var(--info)", minHeight: "1.3em" }}>{h.rain >= WET_MM ? rainAmount(h.rain, units) : ""}</span>
       )}
       {extended && (
         <>
@@ -103,7 +115,7 @@ function HourColumn(props: { hour: Hour; label: HourLabel; showRain: boolean; ex
             {h.chance}%
           </span>
           <span className="sdk-faint" style={small}>
-            {h.wind} m/s
+            {wind}
           </span>
         </>
       )}
@@ -112,8 +124,8 @@ function HourColumn(props: { hour: Hour; label: HourLabel; showRain: boolean; ex
 }
 
 /** One row per hour, as many as fit the height: only whole rows show (`sdk-list-fill`). */
-function HourRows({ hours, dayNames }: { hours: Hour[]; dayNames: string[] }) {
-  // The mm column only takes space when some hour has rain.
+function HourRows({ hours, dayNames, units }: { hours: Hour[]; dayNames: string[]; units: Units }) {
+  // The rain column only takes space when some hour has rain.
   const anyRain = hours.some((h) => h.rain >= WET_MM);
   const labels = hourLabels(hours, dayNames);
   // The list takes what's left of the column's height (not all of it, as `sdk-list-fill` would).
@@ -135,7 +147,7 @@ function HourRows({ hours, dayNames }: { hours: Hour[]; dayNames: string[] }) {
             <span style={{ flex: 1, textAlign: "right" }}>{h.temperature}°</span>
             {anyRain && (
               <span style={{ width: "2.2em", textAlign: "right", fontSize: 11, color: "var(--info)" }}>
-                {h.rain >= WET_MM ? mm(h.rain) : ""}
+                {h.rain >= WET_MM ? rainAmount(h.rain, units) : ""}
               </span>
             )}
           </li>
@@ -168,7 +180,7 @@ function DayRows({ days }: { days: Day[] }) {
 }
 
 /** The next days: one compact line, or (`big`) a column per day. */
-function DayStrip({ days, big }: { days: Day[]; big: boolean }) {
+function DayStrip({ days, big, units }: { days: Day[]; big: boolean; units: Units }) {
   if (!big) {
     return (
       <div className="sdk-row" style={{ flex: "none", fontSize: 12, justifyContent: "space-between", whiteSpace: "nowrap" }}>
@@ -178,7 +190,7 @@ function DayStrip({ days, big }: { days: Day[]; big: boolean }) {
             <span key={day.date} {...tip(d.text)}>
               <span className="sdk-muted">{weekday.format(localDay(day.date))}</span> {d.icon} {day.max}°
               <span className="sdk-faint">/{day.min}°</span>
-              {day.rain >= WET_DAY_MM && <span style={{ color: "var(--info)" }}> {mm(day.rain)} mm</span>}
+              {day.rain >= WET_DAY_MM && <span style={{ color: "var(--info)" }}> {rainText(day.rain, units)}</span>}
             </span>
           );
         })}
@@ -196,7 +208,7 @@ function DayStrip({ days, big }: { days: Day[]; big: boolean }) {
             <div>
               {day.max}° <span className="sdk-faint">{day.min}°</span>
             </div>
-            <div style={{ color: "var(--info)", minHeight: "1.4em" }}>{day.rain >= WET_DAY_MM ? `${mm(day.rain)} mm` : ""}</div>
+            <div style={{ color: "var(--info)", minHeight: "1.4em" }}>{day.rain >= WET_DAY_MM ? rainText(day.rain, units) : ""}</div>
           </div>
         );
       })}
@@ -212,7 +224,8 @@ export default defineWidget<WeatherData>()({
   defaultSize: "forecast",
   settings,
 
-  Component({ data, size }) {
+  Component({ data, size, settings }) {
+    const { units } = settings;
     const [index, setIndex] = useChoice("location", data.locations.length);
     const place = data.locations[index]!;
     const now = describe(place.code, place.isDay);
@@ -262,7 +275,7 @@ export default defineWidget<WeatherData>()({
       </div>
     );
 
-    const rain = rainSummary(place.hourly);
+    const rain = rainSummary(place.hourly, units);
     const rainLine = (
       <div className="sdk-ellipsis" {...tip(rain.text)} style={{ fontSize: 12, color: rain.wet ? "var(--info)" : "var(--muted)" }}>
         {rain.wet ? "🌧 " : ""}
@@ -281,9 +294,9 @@ export default defineWidget<WeatherData>()({
 
     const [today, ...nextDays] = place.daily;
     const dayNames = nextDays.map((day) => weekday.format(localDay(day.date)));
-    const hours = <HourlyStrip hours={place.hourly} dayNames={dayNames} extended={size.name === "full"} />;
+    const hours = <HourlyStrip hours={place.hourly} dayNames={dayNames} extended={size.name === "full"} units={units} />;
     const highLow = today && `High ${today.max}° · Low ${today.min}°`;
-    const wind = `Wind ${place.wind} m/s ${place.windFrom}`;
+    const wind = `Wind ${place.wind} ${UNIT_SYSTEMS[units].wind} ${place.windFrom}`;
 
     if (size.name === "tall") {
       return (
@@ -298,7 +311,7 @@ export default defineWidget<WeatherData>()({
               {now.text}
             </div>
           </div>
-          <HourRows hours={place.hourly} dayNames={dayNames} />
+          <HourRows hours={place.hourly} dayNames={dayNames} units={units} />
           <DayRows days={nextDays.slice(0, 3)} />
         </div>
       );
@@ -343,7 +356,7 @@ export default defineWidget<WeatherData>()({
           </div>
         </div>
         {hours}
-        <DayStrip days={nextDays} big={size.name === "full"} />
+        <DayStrip days={nextDays} big={size.name === "full"} units={units} />
       </div>
     );
   },

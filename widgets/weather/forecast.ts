@@ -52,8 +52,30 @@ export const WET_DAY_MM = 0.5;
 export const weekday = new Intl.DateTimeFormat(undefined, { weekday: "short" });
 /** 7 → "07" */
 export const hh = (hour: number) => String(hour).padStart(2, "0");
-/** Rain amount: one decimal below 10 mm ("2.4"), whole numbers above ("14"). */
-export const mm = (amount: number) => (amount >= 10 ? Math.round(amount).toString() : amount.toFixed(1));
+/**
+ * The unit systems of the Units setting: what each is called, what Open-Meteo is asked for, and the units shown.
+ * Temperature and wind come from Open-Meteo in the chosen system; rain always comes in mm (the wet/dry limits above
+ * are in mm) and is converted only when shown.
+ */
+export const UNIT_SYSTEMS = {
+  metric: { label: "Metric (°C, m/s, mm)", temperatureApi: "celsius", windApi: "ms", wind: "m/s", rain: "mm" },
+  imperial: { label: "Imperial (°F, mph, inches)", temperatureApi: "fahrenheit", windApi: "mph", wind: "mph", rain: "in" },
+} as const;
+export type Units = keyof typeof UNIT_SYSTEMS;
+export const UNITS = Object.keys(UNIT_SYSTEMS) as Units[];
+
+/**
+ * A rain amount without its unit: mm with one decimal below 10 ("2.4", "14"), or inches with two decimals below 1
+ * ("0.09", "1.2"; never "0.00" for a wet hour).
+ */
+export function rainAmount(mm: number, units: Units): string {
+  if (units === "metric") return mm >= 10 ? Math.round(mm).toString() : mm.toFixed(1);
+  const inches = mm / 25.4;
+  return inches >= 1 ? inches.toFixed(1) : Math.max(inches, 0.01).toFixed(2);
+}
+
+/** With its unit: "2.4 mm", "0.09 in". */
+export const rainText = (mm: number, units: Units) => `${rainAmount(mm, units)} ${UNIT_SYSTEMS[units].rain}`;
 
 export type HourLabel = { text: string; midnight: boolean };
 
@@ -84,11 +106,11 @@ function rainSpells(hours: Hour[]): { start: number; end: number; total: number 
 }
 
 /** "Rain now · 1.2 mm · again from 14:00", "Rain from 23:00 · 6.2 mm" or "No rain next 24 h". */
-export function rainSummary(hours: Hour[]): { text: string; wet: boolean } {
+export function rainSummary(hours: Hour[], units: Units): { text: string; wet: boolean } {
   const [first, second] = rainSpells(hours);
   if (!first) return { text: `No rain next ${hours.length} h`, wet: false };
   const from = (i: number) => `${hh(hours[i]!.hour)}:00`;
-  if (first.start > 0) return { text: `Rain from ${from(first.start)} · ${mm(first.total)} mm`, wet: true };
+  if (first.start > 0) return { text: `Rain from ${from(first.start)} · ${rainText(first.total, units)}`, wet: true };
   const again = second ? ` · again from ${from(second.start)}` : "";
-  return { text: `Rain now · ${mm(first.total)} mm${again}`, wet: true };
+  return { text: `Rain now · ${rainText(first.total, units)}${again}`, wet: true };
 }
