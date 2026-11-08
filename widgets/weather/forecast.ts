@@ -105,12 +105,12 @@ function rainSpells(hours: Hour[]): { start: number; end: number; total: number 
   return spells;
 }
 
-/** "Rain now · 1.2 mm · again from 14:00", "Rain from 23:00 · 6.2 mm" or "No rain next 24 h". */
+/** "Rain now · 1.2 mm · again 14:00", "Rain 23:00 · 6.2 mm" or "No rain next 24 h": short, to fit beside the temperature. */
 export function rainSummary(hours: Hour[], units: Units): { text: string; wet: boolean } {
   const [first, second] = rainSpells(hours);
   if (!first) return { text: `No rain next ${hours.length} h`, wet: false };
   const from = (i: number) => `${hh(hours[i]!.hour)}:00`;
-  if (first.start > 0) return { text: `Rain from ${from(first.start)} · ${rainText(first.total, units)}`, wet: true };
-  const again = second ? ` · again from ${from(second.start)}` : "";
+  if (first.start > 0) return { text: `Rain ${from(first.start)} · ${rainText(first.total, units)}`, wet: true };
+  const again = second ? ` · again ${from(second.start)}` : "";
   return { text: `Rain now · ${rainText(first.total, units)}${again}`, wet: true };
 }

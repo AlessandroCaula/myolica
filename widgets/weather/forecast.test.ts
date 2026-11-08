@@ -11,11 +11,11 @@ describe("rainSummary", () => {
   });
 
   test("rain later, with how much", () => {
-    expect(rainSummary(hours([0, 0, 1.2, 0.8]), "metric")).toEqual({ text: "Rain from 14:00 · 2.0 mm", wet: true });
+    expect(rainSummary(hours([0, 0, 1.2, 0.8]), "metric")).toEqual({ text: "Rain 14:00 · 2.0 mm", wet: true });
   });
 
   test("rain now, and when it comes back", () => {
-    expect(rainSummary(hours([0.5, 0.5, 0, 0, 0, 2]), "metric")).toEqual({ text: "Rain now · 1.0 mm · again from 17:00", wet: true });
+    expect(rainSummary(hours([0.5, 0.5, 0, 0, 0, 2]), "metric")).toEqual({ text: "Rain now · 1.0 mm · again 17:00", wet: true });
   });
 
   test("a single dry hour inside a shower doesn't split it", () => {
@@ -23,7 +23,7 @@ describe("rainSummary", () => {
   });
 
   test("in inches with imperial units", () => {
-    expect(rainSummary(hours([0, 0, 1.2, 0.8]), "imperial")).toEqual({ text: "Rain from 14:00 · 0.08 in", wet: true });
+    expect(rainSummary(hours([0, 0, 1.2, 0.8]), "imperial")).toEqual({ text: "Rain 14:00 · 0.08 in", wet: true });
   });
 });
 
