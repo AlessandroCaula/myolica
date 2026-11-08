@@ -1,5 +1,5 @@
 // football-data.org: the official source (free plan: top European leagues + Champions League).
-// Needs FOOTBALL_DATA_KEY in .env: https://www.football-data.org/client/register
+// Needs a key (FOOTBALL_DATA_KEY: Settings → API keys, or .env): https://www.football-data.org/client/register
 
 import { fetchJson, rememberSearches } from "@myolica/sdk/server";
 import { findByName, shortCompetition, teamGoals, type Game, type TeamData } from "./games";
@@ -30,16 +30,14 @@ interface Table {
   table: { position: number; team: Team; playedGames: number; points: number }[];
 }
 
-function get<T>(path: string, signal: AbortSignal): Promise<T> {
-  const key = process.env.FOOTBALL_DATA_KEY;
-  if (!key) throw new Error("No FOOTBALL_DATA_KEY in .env");
+function get<T>(path: string, signal: AbortSignal, key: string): Promise<T> {
   return fetchJson<T>(`${API}${path}`, signal, { "X-Auth-Token": key });
 }
 
 /** One request per league until the team is found. */
-const findTeam = rememberSearches(async (query, signal) => {
+const findTeam = rememberSearches(async (query: string, signal: AbortSignal, key: string) => {
   for (const league of LEAGUES) {
-    const { teams } = await get<{ teams: Team[] }>(`/competitions/${league}/teams`, signal);
+    const { teams } = await get<{ teams: Team[] }>(`/competitions/${league}/teams`, signal, key);
     const team = findByName(teams, query, (t) => [t.shortName, t.name, t.tla]);
     if (team) return { team, league };
   }
@@ -54,12 +52,12 @@ const STATE: Partial<Record<Match["status"], Game["state"]>> = {
   FINISHED: "finished",
 };
 
-export async function loadFromFootballData(query: string, signal: AbortSignal): Promise<TeamData> {
-  const { team, league } = await findTeam(query, signal);
+export async function loadFromFootballData(query: string, signal: AbortSignal, key: string): Promise<TeamData> {
+  const { team, league } = await findTeam(query, signal, key);
   const day = (offset: number) => new Date(Date.now() + offset * DAY_MS).toISOString().slice(0, 10);
   const [{ matches }, { standings }] = await Promise.all([
-    get<{ matches: Match[] }>(`/teams/${team.id}/matches?dateFrom=${day(-60)}&dateTo=${day(60)}`, signal),
-    get<{ standings: Table[] }>(`/competitions/${league}/standings`, signal),
+    get<{ matches: Match[] }>(`/teams/${team.id}/matches?dateFrom=${day(-60)}&dateTo=${day(60)}`, signal, key),
+    get<{ standings: Table[] }>(`/competitions/${league}/standings`, signal, key),
   ]);
 
   const games = matches.flatMap((m): Game[] => {

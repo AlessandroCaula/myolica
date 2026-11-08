@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { SettingSpec, SettingsSchema } from "../../sdk";
+import type { KeySpec, SettingSpec, SettingsSchema } from "../../sdk";
 import { parseDuration, type Duration } from "../../sdk/duration";
 import { resolveSettings, settingsOverrides } from "../../sdk/settings";
 import { messageOf } from "../../shared/errors";
@@ -8,6 +8,7 @@ import { refreshWidget } from "../api";
 import { showsCard } from "../Panel";
 import { widgets } from "../registry";
 import { Dialog } from "./Dialog";
+import { NOT_SET, useKeyStatus } from "./KeySettings";
 import { ListField } from "./ListField";
 import { Select } from "./Select";
 import { TimeZoneField } from "./TimeZoneField";
@@ -19,6 +20,8 @@ import { TimeZoneField } from "./TimeZoneField";
 export function SettingsDialog(props: {
   instance: WidgetInstance;
   onChange: (patch: Partial<WidgetInstance>) => void;
+  /** Opens Settings, where API keys are entered. */
+  onOpenKeys: () => void;
   onClose: () => void;
 }) {
   const { instance, onChange } = props;
@@ -64,6 +67,7 @@ export function SettingsDialog(props: {
         {entry?.server && fields.length > 0 && (
           <p className="edit-help">Settings that change the data (e.g. a new location) apply after you save.</p>
         )}
+        {definition?.keys && <KeyNote keys={definition.keys} onOpen={props.onOpenKeys} />}
         {definition?.source && <p className="edit-source">Data: {definition.source}</p>}
         <footer>
           {entry?.server && <RefreshButton id={instance.id} />}
@@ -73,6 +77,43 @@ export function SettingsDialog(props: {
         </footer>
       </form>
     </Dialog>
+  );
+}
+
+/** The API keys the widget can use, and whether each is set: they're entered in Settings, shared by every widget. */
+function KeyNote(props: { keys: Record<string, KeySpec>; onOpen: () => void }) {
+  const { status } = useKeyStatus();
+  if (!status) return null;
+  const open = (text: string) => (
+    <button type="button" className="edit-link" onClick={props.onOpen}>
+      {text}
+    </button>
+  );
+  return (
+    <>
+      {Object.entries(props.keys).map(([name, spec]) => {
+        const key = status[name] ?? NOT_SET;
+        if (key.set === "missing") {
+          return (
+            <p key={name} className="edit-help">
+              Works better with a free {spec.service} key. {open("Add it in Settings → API keys")}
+            </p>
+          );
+        }
+        if (key.refused) {
+          return (
+            <p key={name} className="edit-error">
+              {spec.service} refused your key: the widget works without it. {open("Check it in Settings → API keys")}
+            </p>
+          );
+        }
+        return (
+          <p key={name} className="edit-help">
+            Using your {spec.service} key ✓
+          </p>
+        );
+      })}
+    </>
   );
 }
 

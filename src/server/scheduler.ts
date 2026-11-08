@@ -24,10 +24,17 @@ const RETRY_MS = 60_000;
 const REFRESH_GAP_MS = 60_000;
 
 type Publish = (update: WidgetUpdate) => void;
+/** The API keys (see secrets.ts): read one, and record whether its service accepted it. */
+export interface KeyAccess {
+  get(name: string): string | undefined;
+  report(name: string, accepted: boolean): void;
+}
+const NO_KEYS: KeyAccess = { get: () => undefined, report: () => {} };
 
 class Job {
   readonly key: string;
   private readonly interval: number;
+  private readonly minInterval: number;
   /** Delay before the first retry; it doubles with each failure in a row. */
   private readonly retry: number;
   private readonly timeout: number;
@@ -39,6 +46,10 @@ class Job {
   private running = false;
   /** When "Refresh now" last ran it (0: never). */
   private refreshedAt = 0;
+  /** When the last run started (0: never). */
+  private startedAt = 0;
+  /** An API key it uses changed since its last run started: its data must be fetched again. */
+  private stale = false;
   private failures = 0;
   private lastJson: string | undefined;
   last: WidgetUpdate | undefined;
@@ -47,12 +58,13 @@ class Job {
     private readonly instance: WidgetInstance,
     private readonly entry: Required<ServerRegistryEntry>,
     private readonly publish: Publish,
+    private readonly keys: KeyAccess,
   ) {
     const { server, definition } = entry;
     this.key = jobKey(instance);
-    const minInterval = Math.max(MIN_INTERVAL_MS, server.minInterval ? parseDuration(server.minInterval) : 0);
-    this.interval = Math.max(minInterval, parseDuration(instance.interval ?? server.interval));
-    this.retry = Math.min(this.interval, Math.max(RETRY_MS, minInterval));
+    this.minInterval = Math.max(MIN_INTERVAL_MS, server.minInterval ? parseDuration(server.minInterval) : 0);
+    this.interval = Math.max(this.minInterval, parseDuration(instance.interval ?? server.interval));
+    this.retry = Math.min(this.interval, Math.max(RETRY_MS, this.minInterval));
     this.timeout = server.timeout ? parseDuration(server.timeout) : DEFAULT_TIMEOUT_MS;
     this.settings = resolveSettings(definition.settings, instance.settings);
     this.state = server.initialState?.();
@@ -61,9 +73,9 @@ class Job {
   start() {
     if (this.active) return;
     this.active = true;
-    // Resume where we left off: only run immediately if the last result is stale.
+    // Resume where we left off: only run immediately if the last result is out of date.
     const age = this.last ? Date.now() - this.last.updatedAt : Infinity;
-    this.schedule(Math.max(0, this.interval - age));
+    this.schedule(this.stale ? this.soonest() : Math.max(0, this.interval - age));
   }
 
   stop() {
@@ -83,6 +95,25 @@ class Job {
     return undefined;
   }
 
+  /** Whether its widget declares this API key. */
+  uses(key: string): boolean {
+    return Boolean(this.entry.definition.keys?.[key]);
+  }
+
+  /**
+   * A key it uses changed: fetch again as soon as its minInterval allows (the service's rate limit). Mid-run, right
+   * after this run (it read the old key); not shown, as soon as it's shown again.
+   */
+  rerun() {
+    this.stale = true;
+    if (this.active && !this.running) this.schedule(this.soonest());
+  }
+
+  /** The delay before the next run that its minInterval allows. */
+  private soonest(): number {
+    return Math.max(0, this.startedAt + this.minInterval - Date.now());
+  }
+
   private schedule(delay: number) {
     clearTimeout(this.timer);
     this.timer = setTimeout(() => void this.run(), delay);
@@ -90,6 +121,8 @@ class Job {
 
   private async run() {
     this.running = true;
+    this.stale = false;
+    this.startedAt = Date.now();
     const stopped = new AbortController();
     this.abort = stopped;
     const signal = AbortSignal.any([stopped.signal, AbortSignal.timeout(this.timeout)]);
@@ -99,6 +132,11 @@ class Job {
         state: this.state,
         signal,
         instanceId: this.instance.id,
+        // Only the keys the widget declares.
+        secret: (name) => (this.uses(name) ? this.keys.get(name) : undefined),
+        reportKey: (name, accepted) => {
+          if (this.uses(name)) this.keys.report(name, accepted);
+        },
       });
       // Stopped meanwhile: even if it was started again since (a page reload), this run's result is stale.
       if (stopped.signal.aborted) return;
@@ -121,6 +159,7 @@ class Job {
       this.running = false;
     }
     if (!this.active) return;
+    if (this.stale) return this.schedule(this.soonest());
     // Slow widgets retry sooner than their interval, fast ones back off up to MAX_BACKOFF_MS.
     const retry = Math.min(Math.max(this.interval, MAX_BACKOFF_MS), this.retry * 2 ** (this.failures - 1));
     this.schedule(this.failures ? retry : this.interval);
@@ -146,6 +185,7 @@ export class Scheduler {
   constructor(
     private readonly registry: Readonly<Record<string, ServerRegistryEntry>>,
     private readonly publish: Publish,
+    private readonly keys: KeyAccess = NO_KEYS,
   ) {}
 
   /** Reconcile jobs with the layout, keeping state of instances that did not change. */
@@ -159,7 +199,7 @@ export class Scheduler {
         next.set(instance.id, existing);
       } else {
         existing?.stop();
-        const job = new Job(instance, entry as Required<ServerRegistryEntry>, this.publish);
+        const job = new Job(instance, entry as Required<ServerRegistryEntry>, this.publish, this.keys);
         if (this.visible.has(instance.id)) job.start();
         next.set(instance.id, job);
       }
@@ -178,6 +218,11 @@ export class Scheduler {
   refresh(id: string): string | undefined {
     const job = this.jobs.get(id);
     return job ? job.refresh() : "Save the layout first";
+  }
+
+  /** Fetches again, as soon as allowed, the data of every widget that uses this API key (it was entered or removed). */
+  rerunUsing(key: string) {
+    for (const job of this.jobs.values()) if (job.uses(key)) job.rerun();
   }
 
   snapshot(): WidgetUpdate[] {
