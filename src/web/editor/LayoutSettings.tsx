@@ -37,7 +37,7 @@ export function LayoutSettings(props: { config: DashboardConfig; onImport: (file
 
   return (
     <>
-      <p>Your widgets, boards and settings in one file: a backup, or a way to move them to another computer.</p>
+      <p>A file with your whole dashboard: to back it up or move it elsewhere.</p>
       <div className="edit-actions">
         <button type="button" onClick={() => exportLayout(props.config)}>
           Export

@@ -5,7 +5,7 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
  * however it closes: Esc, ✕, a click outside it, or a `<form method="dialog">` submit. Nothing is lost by closing:
  * the settings form applies each change as it's made.
  */
-export function Dialog(props: { title: string; onClose: () => void; children: ReactNode }) {
+export function Dialog(props: { title: string; onClose: () => void; children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => ref.current?.showModal(), []);
   const close = () => ref.current?.close();
@@ -14,7 +14,7 @@ export function Dialog(props: { title: string; onClose: () => void; children: Re
   return (
     <dialog
       ref={ref}
-      className="edit-dialog"
+      className={props.className ? `edit-dialog ${props.className}` : "edit-dialog"}
       onClose={props.onClose}
       // The browser's own Esc handling doesn't always close it (a search field in WebKit takes the key first).
       onKeyDown={(event) => {

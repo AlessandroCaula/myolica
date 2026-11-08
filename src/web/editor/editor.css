@@ -213,6 +213,68 @@ button.edit-primary {
   font-weight: 600;
 }
 
+/* Settings: tabs on the left, the chosen one on the right. A fixed size, so switching tabs doesn't make it jump. */
+.edit-dialog-tabbed {
+  width: min(720px, 92vw);
+  height: min(560px, 85vh);
+}
+
+/* Only while open: a closed dialog must stay hidden. */
+.edit-dialog-tabbed[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+/* (Two classes: it must win over .edit-form's column, defined further down.) */
+.edit-form.edit-tabbed {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  grid-template-rows: 1fr auto;
+  column-gap: 20px;
+}
+
+.edit-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.edit-tabs button {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.edit-tabs button:hover {
+  color: var(--text);
+}
+
+.edit-tabs button[aria-selected="true"] {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* The chosen tab's settings, which scroll on their own: the tabs and Done stay put. */
+.edit-tab-panel {
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.edit-tabbed footer {
+  grid-column: 1 / -1;
+}
+
 /* A searchable dialog keeps its height, so it doesn't jump around as results come and go. */
 .edit-dialog:has(.edit-search) {
   height: 80vh;
@@ -522,29 +584,26 @@ button.edit-primary {
   color: var(--warn);
 }
 
-/* A part of Settings (Appearance, Layout): a small heading, a line between parts. */
-.edit-section {
+/* One API key in Settings, as a card: the service and what it gives on the left, its field or state on the right. */
+.edit-key {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+
+.edit-key-about {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 3px;
 }
 
-.edit-section + .edit-section {
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
-}
-
-.edit-section h3 {
-  margin: 0;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-/* One API key in Settings: service, what it gives, then its state or a field to paste it. */
-.edit-key {
+.edit-key-control {
+  flex: 0 0 250px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -552,6 +611,7 @@ button.edit-primary {
 
 .edit-key .edit-actions {
   align-items: center;
+  justify-content: flex-end;
 }
 
 .edit-key input[type="password"] {

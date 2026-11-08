@@ -179,18 +179,28 @@ function DayRows({ days }: { days: Day[] }) {
   );
 }
 
-/** The next days: one compact line, or (`big`) a column per day. */
+/** The next days: one compact line (the rain under each day's icon), or (`big`) a column per day. */
 function DayStrip({ days, big, units }: { days: Day[]; big: boolean; units: Units }) {
   if (!big) {
+    // The rain line only takes space when some day has rain.
+    const anyRain = days.some((day) => day.rain >= WET_DAY_MM);
     return (
       <div className="sdk-row" style={{ flex: "none", fontSize: 12, justifyContent: "space-between", whiteSpace: "nowrap" }}>
         {days.map((day) => {
           const d = describe(day.code);
           return (
-            <span key={day.date} {...tip(d.text)}>
-              <span className="sdk-muted">{weekday.format(localDay(day.date))}</span> {d.icon} {day.max}°
-              <span className="sdk-faint">/{day.min}°</span>
-              {day.rain >= WET_DAY_MM && <span style={{ color: "var(--info)" }}> {rainText(day.rain, units)}</span>}
+            <span key={day.date} style={{ display: "inline-grid", gridTemplateColumns: "auto auto auto", columnGap: 4 }} {...tip(d.text)}>
+              <span className="sdk-muted">{weekday.format(localDay(day.date))}</span>
+              <span>{d.icon}</span>
+              <span>
+                {day.max}°<span className="sdk-faint">/{day.min}°</span>
+              </span>
+              {anyRain && (
+                // In the icon's column, centred under it; no width of its own, so it doesn't push the temperatures.
+                <span style={{ gridColumn: 2, width: 0, justifySelf: "center", display: "flex", justifyContent: "center", fontSize: 11, color: "var(--info)" }}>
+                  {day.rain >= WET_DAY_MM ? rainText(day.rain, units) : ""}
+                </span>
+              )}
             </span>
           );
         })}

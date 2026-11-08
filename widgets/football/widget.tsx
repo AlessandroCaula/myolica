@@ -169,7 +169,7 @@ export default defineWidget<FootballData>()({
   keys: {
     FOOTBALL_DATA_KEY: {
       service: "football-data.org",
-      purpose: "The official source for results, fixtures and league tables. Without a key the widget uses ESPN.",
+      purpose: "Official results, fixtures and tables. Without it the widget uses ESPN.",
       signup: "https://www.football-data.org/client/register",
     },
   },
