@@ -23,13 +23,13 @@ const DEFAULT_CONFIG = join(CONFIG_DIR, "default.json");
  * The layout in use. Normally the personal, git-ignored config/dashboard.json (created from the
  * default on first start). `MYOLICA_CONFIG=path/to/layout.json` uses another file, e.g. for testing.
  */
-const CONFIG_FILE = process.env.MYOLICA_CONFIG
+export const CONFIG_FILE = process.env.MYOLICA_CONFIG
   ? resolve(process.env.MYOLICA_CONFIG)
   : join(CONFIG_DIR, "dashboard.json");
 
 export async function loadConfig(knownTypes: ReadonlySet<string>): Promise<DashboardConfig> {
   if (!existsSync(CONFIG_FILE)) {
-    if (process.env.MYOLICA_CONFIG) throw new Error(`config: ${CONFIG_FILE} does not exist`);
+    if (process.env.MYOLICA_CONFIG) throw new Error(`${CONFIG_FILE} does not exist`);
     await copyFile(DEFAULT_CONFIG, CONFIG_FILE);
   }
   const { layout, from } = upgradeConfig(await Bun.file(CONFIG_FILE).json());
@@ -73,18 +73,18 @@ export function watchConfig(onChange: () => void): () => void {
 export function validateConfig(raw: unknown, knownTypes: ReadonlySet<string>): DashboardConfig {
   const { cell, gap, settings, widgets, boards } = (raw ?? {}) as Partial<DashboardConfig>;
   if (raw && typeof raw === "object" && "grid" in raw && !boards) {
-    throw new Error("config: old format (one `grid`, positions on each widget). Move positions into `boards` like config/default.json");
+    throw new Error("old format (one `grid`, positions on each widget). Move positions into `boards` like config/default.json");
   }
-  if (!cell || !isPositiveInt(cell.w) || !isPositiveInt(cell.h)) throw new Error("config: `cell` needs positive integer `w`/`h` (px)");
-  if (!isNonNegativeInt(gap)) throw new Error("config: `gap` must be an integer >= 0");
+  if (!cell || !isPositiveInt(cell.w) || !isPositiveInt(cell.h)) throw new Error("`cell` needs positive integer `w`/`h` (px)");
+  if (!isNonNegativeInt(gap)) throw new Error("`gap` must be an integer >= 0");
   const cleanSettings = validateSettings(settings);
-  if (!Array.isArray(widgets)) throw new Error("config: `widgets` must be an array");
-  if (!Array.isArray(boards) || boards.length === 0) throw new Error("config: `boards` must be a non-empty array");
+  if (!Array.isArray(widgets)) throw new Error("`widgets` must be an array");
+  if (!Array.isArray(boards) || boards.length === 0) throw new Error("`boards` must be a non-empty array");
 
   const instances = new Map<string, WidgetInstance>();
   for (const w of widgets as WidgetInstance[]) {
-    const where = `config: widget "${w?.id}"`;
-    if (typeof w?.id !== "string" || !w.id) throw new Error("config: every widget needs a string `id`");
+    const where = `widget "${w?.id}"`;
+    if (typeof w?.id !== "string" || !w.id) throw new Error("every widget needs a string `id`");
     if (typeof w.type !== "string") throw new Error(`${where}: \`type\` must be a string`);
     if (instances.has(w.id)) throw new Error(`${where}: duplicate id`);
     if (w.title !== undefined && typeof w.title !== "string") throw new Error(`${where}: \`title\` must be a string`);
@@ -108,8 +108,8 @@ export function validateConfig(raw: unknown, knownTypes: ReadonlySet<string>): D
 
   const cleanBoards: Board[] = [];
   for (const b of boards as Board[]) {
-    const where = `config: board ${b?.columns}×${b?.rows}`;
-    if (!isPositiveInt(b?.columns) || !isPositiveInt(b.rows)) throw new Error("config: every board needs positive integer `columns`/`rows`");
+    const where = `board ${b?.columns}×${b?.rows}`;
+    if (!isPositiveInt(b?.columns) || !isPositiveInt(b.rows)) throw new Error("every board needs positive integer `columns`/`rows`");
     if (cleanBoards.some((other) => other.columns === b.columns && other.rows === b.rows)) throw new Error(`${where}: duplicate board size`);
     if (!Array.isArray(b.widgets)) throw new Error(`${where}: \`widgets\` must be an array`);
     const placed: Placement[] = [];
@@ -142,11 +142,11 @@ export function validateConfig(raw: unknown, knownTypes: ReadonlySet<string>): D
 /** The dashboard's own settings, without unknown fields; undefined when none is set. */
 function validateSettings(settings: unknown): DashboardSettings | undefined {
   if (settings === undefined) return undefined;
-  if (typeof settings !== "object" || settings === null || Array.isArray(settings)) throw new Error("config: `settings` must be an object");
+  if (typeof settings !== "object" || settings === null || Array.isArray(settings)) throw new Error("`settings` must be an object");
   const { theme, themes } = settings as DashboardSettings;
   const custom = themes === undefined ? [] : validateThemes(themes);
   if (theme !== undefined && !isBuiltInTheme(theme) && !custom.some((own) => own.id === theme)) {
-    throw new Error(`config: \`settings.theme\` must be one of ${THEMES.join(", ")} or the id of one of \`settings.themes\``);
+    throw new Error(`\`settings.theme\` must be one of ${THEMES.join(", ")} or the id of one of \`settings.themes\``);
   }
   const clean: DashboardSettings = {
     ...(theme !== undefined && { theme }),
@@ -157,16 +157,16 @@ function validateSettings(settings: unknown): DashboardSettings | undefined {
 
 /** The user's own themes, each with a unique id, a name and exactly the colours a theme sets. */
 function validateThemes(themes: unknown): CustomTheme[] {
-  if (!Array.isArray(themes)) throw new Error("config: `settings.themes` must be an array");
+  if (!Array.isArray(themes)) throw new Error("`settings.themes` must be an array");
   const ids = new Set<string>();
   return themes.map((own: Partial<CustomTheme> | null) => {
-    if (!isCustomThemeId(own?.id) || ids.has(own.id)) throw new Error('config: every theme needs a unique `id` like "custom-1"');
+    if (!isCustomThemeId(own?.id) || ids.has(own.id)) throw new Error('every theme needs a unique `id` like "custom-1"');
     ids.add(own.id);
     const name = typeof own.name === "string" ? own.name.trim() : "";
-    if (!name || name.length > MAX_THEME_NAME) throw new Error(`config: theme "${own.id}" needs a \`name\` of 1–${MAX_THEME_NAME} characters`);
+    if (!name || name.length > MAX_THEME_NAME) throw new Error(`theme "${own.id}" needs a \`name\` of 1–${MAX_THEME_NAME} characters`);
     const given = own.colors;
     if (!isCustomColors(given)) {
-      throw new Error(`config: theme "${own.id}": \`colors\` needs ${CUSTOM_COLORS.join(", ")}, each like "#1e1a2b"`);
+      throw new Error(`theme "${own.id}": \`colors\` needs ${CUSTOM_COLORS.join(", ")}, each like "#1e1a2b"`);
     }
     // Only the colours a theme sets, nothing else that was in the file.
     const colors = Object.fromEntries(CUSTOM_COLORS.map((key) => [key, given[key]])) as CustomColors;

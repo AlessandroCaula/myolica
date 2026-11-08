@@ -25,3 +25,67 @@ test("a timeout says the data source didn't answer, not the runtime's message", 
   });
   expect(update.error).toBe("The data source didn't answer within 1 s");
 });
+
+/** A widget that sends back which API keys it can read; `delay` makes a run take that long. */
+const keyed = (delay = 0) =>
+  ({
+    definition: { settings: {}, keys: { MINE: { service: "x", purpose: "x", signup: "https://x" } } },
+    server: {
+      interval: "1h",
+      fetch: async ({ secret }: { secret: (name: string) => string | undefined }) => {
+        const seen = { mine: secret("MINE"), other: secret("OTHER") };
+        await Bun.sleep(delay);
+        return seen;
+      },
+    },
+  }) as unknown as ServerRegistryEntry;
+
+/** Resolves once `done()` is true (checked every 10 ms), or fails after `ms`. */
+async function until(done: () => boolean, ms = 3_000) {
+  for (const start = Date.now(); !done(); await Bun.sleep(10)) {
+    if (Date.now() - start > ms) throw new Error("Timed out");
+  }
+}
+
+/** A scheduler running one keyed widget, with its updates collected. */
+function keyedScheduler(keys: Record<string, string>, delay = 0) {
+  const updates: WidgetUpdate[] = [];
+  const access = { get: (name: string) => keys[name], report: () => {} };
+  const scheduler = new Scheduler({ keyed: keyed(delay) }, (update) => updates.push(update), access);
+  scheduler.sync({ widgets: [{ id: "a", type: "keyed" }] } as never);
+  return { scheduler, updates };
+}
+
+test("a widget reads only the API keys it declares", async () => {
+  const { scheduler, updates } = keyedScheduler({ MINE: "k1", OTHER: "k2" });
+  scheduler.show(new Set(["a"]));
+  await until(() => updates.length === 1);
+  scheduler.show(new Set());
+  expect(updates[0]!.data).toEqual({ mine: "k1", other: undefined });
+});
+
+test("a key changed during a run is used right after it, not at the next interval", async () => {
+  const keys: Record<string, string> = { MINE: "old" };
+  const { scheduler, updates } = keyedScheduler(keys, 30);
+  scheduler.show(new Set(["a"]));
+  await Bun.sleep(10); // the run has read "old"
+  keys.MINE = "new";
+  scheduler.rerunUsing("MINE");
+  await until(() => updates.length === 2); // after the 1 s minInterval
+  scheduler.show(new Set());
+  expect(updates.map((u) => (u.data as { mine: string }).mine)).toEqual(["old", "new"]);
+});
+
+test("a widget not on screen when its key changed fetches again as soon as it's shown", async () => {
+  const keys: Record<string, string> = { MINE: "old" };
+  const { scheduler, updates } = keyedScheduler(keys);
+  scheduler.show(new Set(["a"]));
+  await until(() => updates.length === 1);
+  scheduler.show(new Set()); // its data is fresh: shown again, it wouldn't fetch for an hour
+  keys.MINE = "new";
+  scheduler.rerunUsing("MINE");
+  scheduler.show(new Set(["a"]));
+  await until(() => updates.length === 2); // as soon as the 1 s minInterval allows
+  scheduler.show(new Set());
+  expect(updates.map((u) => (u.data as { mine: string }).mine)).toEqual(["old", "new"]);
+});

@@ -166,6 +166,13 @@ export default defineWidget<FootballData>()({
   title: "Football",
   description: "Your team's results, next matches and league table.",
   source: "football-data.org, or ESPN",
+  keys: {
+    FOOTBALL_DATA_KEY: {
+      service: "football-data.org",
+      purpose: "The official source for results, fixtures and league tables. Without a key the widget uses ESPN.",
+      signup: "https://www.football-data.org/client/register",
+    },
+  },
   sizes,
   defaultSize: "large",
   settings,

@@ -18,6 +18,16 @@ export interface ServerContext<S = {}, St = undefined> {
   /** Aborted on timeout or when the instance is removed. Pass it to fetch/run. */
   signal: AbortSignal;
   instanceId: string;
+  /**
+   * An API key the widget declares in `keys` (e.g. "FOOTBALL_DATA_KEY"): from `.env`, or as entered in Settings →
+   * API keys. Undefined when it isn't set (or not declared). Never send it, or anything containing it, to the page.
+   */
+  secret: (name: string) => string | undefined;
+  /**
+   * Tells Settings whether the service accepted the key: call with false when it refuses it (e.g. HTTP 401/403), with
+   * true when a request with it worked. A refused key shows as such until it works or is changed.
+   */
+  reportKey: (name: string, accepted: boolean) => void;
 }
 
 export interface ServerDefinition<D, S = {}, St = undefined> {
@@ -71,15 +81,18 @@ export async function loadEach<T, R>(
 
 /**
  * Remembers each finished search, shared by all instances (two widgets with the same team search once, even at
- * the same time). A failed search is forgotten, so it's retried on the next update.
+ * the same time). A failed search is forgotten, so it's retried on the next update. Extra arguments (e.g. an API
+ * key) are passed on to the search but aren't part of what's remembered: only pass ones that can't change the result.
  */
-export function rememberSearches<T>(search: (query: string, signal: AbortSignal) => Promise<T>) {
+export function rememberSearches<T, A extends unknown[] = []>(
+  search: (query: string, signal: AbortSignal, ...extra: A) => Promise<T>,
+) {
   const searches = new Map<string, Promise<T>>();
-  return (query: string, signal: AbortSignal): Promise<T> => {
+  return (query: string, signal: AbortSignal, ...extra: A): Promise<T> => {
     const key = query.trim().toLowerCase();
     let pending = searches.get(key);
     if (!pending) {
-      pending = search(key, signal);
+      pending = search(key, signal, ...extra);
       searches.set(key, pending);
       pending.catch(() => searches.delete(key));
     }

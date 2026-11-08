@@ -5,3 +5,7 @@ dist/
 .DS_Store
 config/dashboard.json
 app/macos/*.app
+
+# API keys entered in Settings, next to whichever layout file is in use (see src/server/secrets.ts)
+secrets.json
+secrets.json.tmp

@@ -154,6 +154,29 @@ body,
   color: var(--muted);
 }
 
+.layout-error {
+  max-width: 560px;
+  padding: 0 24px;
+  line-height: 1.5;
+}
+
+.layout-error h1 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.layout-error p {
+  margin: 0 0 8px;
+}
+
+.layout-error-note {
+  font-size: 12px;
+  color: var(--faint);
+  overflow-wrap: anywhere;
+}
+
 /* ---------- Grid ---------- */
 
 .grid {

@@ -1,20 +1,34 @@
 import { isValidSetting, resolveSettings, settingsOverrides } from "../sdk/settings";
 import { messageOf } from "../shared/errors";
-import { EVENTS, type DashboardConfig } from "../shared/protocol";
-import { loadConfig, saveConfig, watchConfig } from "./config";
+import { declaredKeys, isKeyValue } from "../shared/keys";
+import { EVENTS, type DashboardConfig, type KeyStatus, type LayoutError } from "../shared/protocol";
+import { CONFIG_FILE, loadConfig, saveConfig, watchConfig } from "./config";
 import { EventHub } from "./events";
 import { local, refuseWrite } from "./guard";
 import { imageResponse } from "./images";
 import { widgets } from "./registry";
 import { Scheduler } from "./scheduler";
+import { Secrets } from "./secrets";
 import { staticRoutes, type PageRoute } from "./static";
+import { CONFIG_VERSION } from "./upgrade";
 import { shownWidgets, viewOf, type View } from "./views";
 
 const PORT = Number(process.env.PORT ?? 7777);
 const isProduction = process.env.NODE_ENV === "production";
 const knownTypes = new Set(Object.keys(widgets));
+/** The API keys widgets declare: the only names that can be read or saved. */
+const keyNames = new Set(declaredKeys(widgets).map((key) => key.name));
+const secrets = Secrets.besideLayout(CONFIG_FILE);
+await secrets.load();
 
-let config: DashboardConfig = await loadConfig(knownTypes);
+/** Stands in until a layout loads: no widgets, nothing saved. Its cell and gap are never used. */
+const NO_LAYOUT: DashboardConfig = { version: CONFIG_VERSION, cell: { w: 1, h: 1 }, gap: 0, widgets: [], boards: [] };
+let config = NO_LAYOUT;
+/**
+ * Why the layout file can't be used, while there's no good layout to show instead: the server still runs (with no
+ * widgets) and dashboards show this instead of the grid, until the file is fixed or replaced. The file isn't touched.
+ */
+let layoutError: LayoutError | undefined;
 
 // Development: Bun bundles the page on request, with live reload. Production: the page was prebuilt into
 // dist/ and is served as plain files — bundling in-process would keep ~28 MB of the server's memory.
@@ -29,20 +43,31 @@ hot.stopMyolica?.();
 
 // Run exactly the widgets the open dashboards show (none while no dashboard is open).
 const hub = new EventHub<View>((views) => scheduler.show(shownWidgets(config, views)));
-const scheduler = new Scheduler(widgets, (update) => hub.broadcast(EVENTS.update, update));
-scheduler.sync(config);
+const scheduler = new Scheduler(widgets, (update) => hub.broadcast(EVENTS.update, update), secrets);
 
-const stopWatching = watchConfig(async () => {
+/**
+ * Loads the layout file, at start and on every change: dashboards get the layout, or, while there's no good layout
+ * to keep showing, why the file can't be used. A file that breaks while a good layout is shown changes nothing.
+ */
+async function reload() {
   try {
     config = await loadConfig(knownTypes);
+    layoutError = undefined;
     scheduler.sync(config);
     scheduler.show(shownWidgets(config, hub.views()));
     hub.broadcast(EVENTS.layout, config);
-    console.log("config reloaded");
+    console.log("config loaded");
   } catch (err) {
-    console.error(`config not reloaded: ${messageOf(err)}`);
+    const reason = messageOf(err);
+    console.error(`config not loaded: ${reason}`);
+    if (config !== NO_LAYOUT) return;
+    layoutError = { message: reason.charAt(0).toUpperCase() + reason.slice(1), file: CONFIG_FILE };
+    hub.broadcast(EVENTS.layoutError, layoutError);
   }
-});
+}
+
+await reload();
+const stopWatching = watchConfig(reload);
 
 hot.stopMyolica = () => {
   stopWatching();
@@ -54,8 +79,10 @@ hot.stopMyolica = () => {
  * Runs a save; validation errors go back to the page as `{ error }`. What was written is the layout from now on,
  * at once: the watcher reloads it only a moment later, and a save arriving meanwhile must build on this one, not
  * on the layout before it (it would undo this save). Dashboards still hear of it only through the watcher.
+ * Nothing is saved while the layout file can't be read: it would replace the user's file with an empty layout.
  */
 async function save(write: () => Promise<DashboardConfig>): Promise<Response> {
+  if (layoutError) return Response.json({ error: "The layout file can't be read: fix or replace it first" }, { status: 409 });
   try {
     config = await write();
     return new Response(null, { status: 204 });
@@ -76,6 +103,7 @@ const server = Bun.serve({
       srv.timeout(request, 0); // long-lived stream
       const view = viewOf(new URL(request.url));
       return hub.connect(request, view, (send) => {
+        if (layoutError) return send(EVENTS.layoutError, layoutError);
         send(EVENTS.layout, config);
         // The latest data of the widgets this dashboard shows, so it doesn't start empty.
         const shown = shownWidgets(config, [view]);
@@ -106,6 +134,34 @@ const server = Bun.serve({
           const updated = config.widgets.map((w) => (w === instance ? { ...w, settings } : w));
           return saveConfig({ ...config, widgets: updated }, knownTypes);
         })),
+    },
+    // Whether each API key is set (never the keys themselves), for Settings → API keys.
+    "/api/keys": {
+      GET: local(() => {
+        const status: Record<string, KeyStatus> = Object.fromEntries([...keyNames].map((name) => [name, secrets.status(name)]));
+        return Response.json(status);
+      }),
+    },
+    // Saves an API key (`{ "value": "…" }`), or removes it (`{ "value": null }`); the widgets using it update at once.
+    "/api/keys/:name": {
+      PUT: local(async (request: Bun.BunRequest<"/api/keys/:name">) => {
+        const refused = refuseWrite(request);
+        if (refused) return refused;
+        const { name } = request.params;
+        if (!keyNames.has(name)) return Response.json({ error: `No widget uses a key called "${name}"` }, { status: 404 });
+        const body = (await request.json().catch(() => null)) as { value?: unknown } | null;
+        const key = typeof body?.value === "string" ? body.value.trim() : body?.value;
+        if (key !== null && !isKeyValue(key)) {
+          return Response.json({ error: "That doesn't look like a key: paste it without spaces or line breaks" }, { status: 400 });
+        }
+        try {
+          await secrets.set(name, key);
+        } catch (err) {
+          return Response.json({ error: `Couldn't save the key: ${messageOf(err)}` }, { status: 500 });
+        }
+        scheduler.rerunUsing(name);
+        return new Response(null, { status: 204 });
+      }),
     },
     // "Refresh now" from a widget's settings: runs it at once; the new data arrives like any update.
     "/api/widgets/:id/refresh": {

@@ -81,4 +81,20 @@ export interface WidgetUpdate {
 export const EVENTS = {
   layout: "layout",
   update: "update",
+  layoutError: "layout-error",
 } as const;
+
+/**
+ * An API key's status (`GET /api/keys`, by name), never the key itself: keys don't leave the server. `set`: "env" in
+ * `.env` (edited there), "saved" in Myolica's own key file, or "missing"; `refused`: its service turned it down.
+ */
+export interface KeyStatus {
+  set: "env" | "saved" | "missing";
+  refused: boolean;
+}
+
+/** Why the layout file can't be used (sent instead of the layout until it can); the file is left as it is. */
+export interface LayoutError {
+  message: string;
+  file: string;
+}

@@ -3,7 +3,7 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 import { forgetStoredState } from "../sdk/context";
-import { EVENTS, type DashboardConfig, type WidgetUpdate } from "../shared/protocol";
+import { EVENTS, type DashboardConfig, type LayoutError, type WidgetUpdate } from "../shared/protocol";
 
 interface WidgetState {
   data?: unknown;
@@ -16,6 +16,7 @@ type Listener = () => void;
 const widgetStates = new Map<string, WidgetState>();
 const widgetListeners = new Map<string, Set<Listener>>();
 let config: DashboardConfig | undefined;
+let layoutError: LayoutError | undefined;
 let connected = false;
 const globalListeners = new Set<Listener>();
 
@@ -58,7 +59,12 @@ export function connect(view: string) {
   });
   source.addEventListener(EVENTS.layout, (event) => {
     config = JSON.parse(event.data) as DashboardConfig;
+    layoutError = undefined;
     forgetRemoved(config);
+    notifyGlobal();
+  });
+  source.addEventListener(EVENTS.layoutError, (event) => {
+    layoutError = JSON.parse(event.data) as LayoutError;
     notifyGlobal();
   });
   source.addEventListener(EVENTS.update, (event) => applyUpdate(JSON.parse(event.data)));
@@ -77,6 +83,11 @@ function subscribeGlobal(listener: Listener) {
 
 export function useConfig(): DashboardConfig | undefined {
   return useSyncExternalStore(subscribeGlobal, () => config);
+}
+
+/** Why the server can't use the layout file, while it can't. */
+export function useLayoutError(): LayoutError | undefined {
+  return useSyncExternalStore(subscribeGlobal, () => layoutError);
 }
 
 export function useConnected(): boolean {

@@ -2,18 +2,33 @@ import { useEffect, useMemo, useState } from "react";
 import { layoutFor } from "../shared/boards";
 import type { DashboardConfig } from "../shared/protocol";
 import { isTyping } from "./dom";
-import { DashboardSettingsDialog } from "./editor/DashboardSettingsDialog";
+import { DashboardSettingsDialog, type SettingsSection } from "./editor/DashboardSettingsDialog";
 import { Editor } from "./editor/Editor";
 import { Grid } from "./Grid";
 import { Tooltip } from "./Tooltip";
 import { ADD_EVENT, EDIT_EVENT, SETTINGS_EVENT } from "./menu";
-import { useConfig, useConnected } from "./store";
+import { useConfig, useConnected, useLayoutError } from "./store";
 import { useScreenGrid } from "./screen";
 import { readStored, store } from "../sdk/storage";
 import { showTheme } from "./theme";
 
 export function App() {
   const config = useConfig();
+  const layoutError = useLayoutError();
+  if (layoutError) {
+    // The server is running but can't use the file: say why and where, so it can be fixed (this page then
+    // switches to the dashboard by itself once the file is fixed).
+    return (
+      <div className="boot">
+        <div className="layout-error">
+          <h1>Your layout couldn't be loaded</h1>
+          <p>{layoutError.message}</p>
+          <p className="layout-error-note">File: {layoutError.file}</p>
+          <p className="layout-error-note">Nothing was changed. Fix or replace the file and the dashboard comes back on its own.</p>
+        </div>
+      </div>
+    );
+  }
   return config ? <Dashboard config={config} /> : <div className="boot">Connecting…</div>;
 }
 
@@ -29,7 +44,8 @@ function Dashboard({ config }: { config: DashboardConfig }) {
   const connected = useConnected();
   /** Edit mode, and whether it opened with the Add widget list. */
   const [editing, setEditing] = useState<"layout" | "add">();
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  /** Settings, when open, and the section it opened at (the API keys, from a widget's settings). */
+  const [settingsOpen, setSettingsOpen] = useState<{ section?: SettingsSection }>();
   const [edited, setEdited] = useState(hasEdited);
   const grid = useScreenGrid(config);
   const layout = useMemo(() => layoutFor(config, grid), [config, grid]);
@@ -68,7 +84,7 @@ function Dashboard({ config }: { config: DashboardConfig }) {
 
   // Settings opens over the dashboard or over edit mode (from its toolbar).
   useEffect(() => {
-    const open = () => setSettingsOpen(true);
+    const open = () => setSettingsOpen({});
     window.addEventListener(SETTINGS_EVENT, open);
     return () => window.removeEventListener(SETTINGS_EVENT, open);
   }, []);
@@ -80,14 +96,19 @@ function Dashboard({ config }: { config: DashboardConfig }) {
           config={config}
           layout={layout}
           adding={editing === "add"}
-          onSettings={() => setSettingsOpen(true)}
+          onSettings={(section) => setSettingsOpen({ section })}
           onClose={() => setEditing(undefined)}
         />
       ) : (
         <Grid layout={layout} />
       )}
       {settingsOpen && (
-        <DashboardSettingsDialog config={config} onImported={() => setEditing(undefined)} onClose={() => setSettingsOpen(false)} />
+        <DashboardSettingsDialog
+          config={config}
+          section={settingsOpen.section}
+          onImported={() => setEditing(undefined)}
+          onClose={() => setSettingsOpen(undefined)}
+        />
       )}
       {!editing && (
         // Invisible until the mouse reaches the top-right corner, so it never clutters the dashboard. Until

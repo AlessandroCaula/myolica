@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { messageOf } from "../../shared/errors";
 import type { DashboardConfig, DashboardSettings } from "../../shared/protocol";
 import { importLayout, saveLayout } from "../api";
 import { showConfig } from "../store";
 import { showTheme } from "../theme";
 import { Dialog } from "./Dialog";
+import { KEYS, KeySettings } from "./KeySettings";
 import { LayoutSettings, readLayout } from "./LayoutSettings";
 import { ThemeSettings } from "./ThemeSettings";
 
@@ -13,9 +14,22 @@ import { ThemeSettings } from "./ThemeSettings";
  * like the system's own settings: the dialog also opens outside edit mode, where there's no Save button.
  * Only the saved settings change: a layout being edited behind it keeps its unsaved changes (an import ends that edit).
  */
-export function DashboardSettingsDialog(props: { config: DashboardConfig; onImported: () => void; onClose: () => void }) {
+/** A section Settings can open at (its element id). */
+export type SettingsSection = "api-keys";
+
+export function DashboardSettingsDialog(props: {
+  config: DashboardConfig;
+  /** The section to scroll to when it opens. */
+  section?: SettingsSection;
+  onImported: () => void;
+  onClose: () => void;
+}) {
   const settings = props.config.settings ?? {};
   const [status, setStatus] = useState<{ text: string; failed?: boolean }>();
+  // Its heading is there from the start (its rows fill in below it), so it stays in view.
+  useEffect(() => {
+    if (props.section) document.getElementById(props.section)?.scrollIntoView({ block: "start" });
+  }, [props.section]);
 
   /** Runs a save, showing its error, or `done` when it worked. */
   const report = async (task: () => Promise<void>, done?: string) => {
@@ -55,6 +69,12 @@ export function DashboardSettingsDialog(props: { config: DashboardConfig; onImpo
           <h3>Appearance</h3>
           <ThemeSettings settings={settings} onChange={save} />
         </section>
+        {KEYS.length > 0 && (
+          <section className="edit-section" id={"api-keys" satisfies SettingsSection}>
+            <h3>API keys</h3>
+            <KeySettings />
+          </section>
+        )}
         <section className="edit-section">
           <h3>Layout</h3>
           <LayoutSettings config={props.config} onImport={importFile} />

@@ -1,5 +1,5 @@
 // The Layout section of Settings: save a copy of the layout file (a backup, or to move it to another computer),
-// or replace the dashboard with one. Keys stay in `.env`, so a copy is safe to share.
+// or replace the dashboard with one. API keys aren't in the layout (see src/server/secrets.ts), so a copy is safe to share.
 
 import { useRef } from "react";
 import { formatConfig } from "../../shared/config-file";

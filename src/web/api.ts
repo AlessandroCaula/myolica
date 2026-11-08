@@ -1,15 +1,20 @@
-// The page's writes to the server. All are JSON requests from the page's own origin, which is what the
+// The page's requests to the server. Writes are JSON requests from the page's own origin, which is what the
 // server requires of every write (see src/server/index.ts).
 
-import type { DashboardConfig } from "../shared/protocol";
+import type { DashboardConfig, KeyStatus } from "../shared/protocol";
 
-async function send(url: string, method: "PUT" | "PATCH" | "POST", body: unknown): Promise<void> {
-  const response = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+/** A request to this server: its response when it worked, otherwise an error with the server's reason. */
+async function request(url: string, init?: RequestInit): Promise<Response> {
+  const response = await fetch(url, init)
     // The browser's own message ("Failed to fetch") doesn't say what failed.
     .catch(() => Promise.reject(new Error("Can't reach the Myolica server")));
-  if (response.ok) return;
+  if (response.ok) return response;
   const error = (await response.json().catch(() => undefined)) as { error?: string } | undefined;
   throw new Error(error?.error ?? `The server answered ${response.status}`);
+}
+
+async function send(url: string, method: "PUT" | "PATCH" | "POST", body: unknown): Promise<void> {
+  await request(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 }
 
 /** Saves the whole layout (edit mode). Throws with the server's validation message when it's rejected. */
@@ -21,6 +26,14 @@ export const importLayout = (layout: unknown) => send("/api/config", "PUT", layo
 /** Changes some of one widget's settings (a widget saving from inside its panel, e.g. a note's text). */
 export const saveSettings = (id: string, patch: Record<string, unknown>) =>
   send(`/api/widgets/${encodeURIComponent(id)}/settings`, "PATCH", patch);
+
+/** Each API key's status, by name. The keys themselves never come back from the server. */
+export async function loadKeyStatus(): Promise<Record<string, KeyStatus>> {
+  return (await (await request("/api/keys")).json()) as Record<string, KeyStatus>;
+}
+
+/** Saves an API key, or removes it (`null`). */
+export const saveKey = (name: string, value: string | null) => send(`/api/keys/${encodeURIComponent(name)}`, "PUT", { value });
 
 /** Runs one widget's server part now ("Refresh now"); its new data then arrives like any update. */
 export const refreshWidget = (id: string) => send(`/api/widgets/${encodeURIComponent(id)}/refresh`, "POST", {});

@@ -28,6 +28,19 @@ export interface WidgetProps<D = undefined, S extends SettingsSchema = {}, Z ext
   updateSettings: (patch: Partial<InferSettings<S>>) => Promise<void>;
 }
 
+/**
+ * An API key a widget can use, declared by its name (the same name works in `.env`, e.g. `FOOTBALL_DATA_KEY`).
+ * One key per service, shared by every widget that declares it: the user enters it once, in Settings → API keys.
+ */
+export interface KeySpec {
+  /** The service it's for: "football-data.org". */
+  service: string;
+  /** What it gives, for Settings: "Better football data: results, fixtures and league tables". */
+  purpose: string;
+  /** Where to get one (http(s)): "https://www.football-data.org/client/register". */
+  signup: string;
+}
+
 export interface WidgetDefinition<D = undefined, S extends SettingsSchema = {}, Z extends SizeMap = SizeMap> {
   title: string;
   /** One short line for the Add widget list: what it shows, e.g. "Prices and today's change of stocks and funds". */
@@ -46,6 +59,8 @@ export interface WidgetDefinition<D = undefined, S extends SettingsSchema = {}, 
   /** Shown as a card (title bar + background) unless the instance overrides it. Defaults to true. */
   card?: boolean;
   settings?: S;
+  /** API keys its server part can read with `ctx.secret(name)`, by name. */
+  keys?: Record<string, KeySpec>;
   Component: ComponentType<WidgetProps<D, S, Z>>;
 }
 

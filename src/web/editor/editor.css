@@ -43,7 +43,8 @@
   cursor: pointer;
 }
 
-.edit-toolbar button:disabled {
+.edit-toolbar button:disabled,
+.edit-actions button:disabled {
   opacity: 0.4;
   cursor: default;
 }
@@ -178,6 +179,11 @@ button.edit-primary {
 .edit-error {
   max-width: 320px;
   color: var(--crit);
+}
+
+/* Inside a dialog's form, a problem can use the whole width like the help around it. */
+.edit-form .edit-error {
+  max-width: none;
 }
 
 .edit-dialog {
@@ -396,6 +402,7 @@ button.edit-primary {
 
 .edit-form input[type="text"],
 .edit-form input[type="number"],
+.edit-form input[type="password"],
 .edit-search input,
 .edit-select-pop input {
   padding: 6px 8px;
@@ -451,16 +458,23 @@ button.edit-primary {
   visibility: hidden;
 }
 
-.edit-list-add {
-  align-self: flex-start;
+/* Buttons that read as links: "+ Add …" under a list, and one inside a line of help text. */
+.edit-list-add,
+.edit-link {
   padding: 2px 0;
   border: 0;
   background: none;
   color: var(--info);
   font: inherit;
+  cursor: pointer;
 }
 
-.edit-list-add:hover {
+.edit-list-add {
+  align-self: flex-start;
+}
+
+.edit-list-add:hover,
+.edit-link {
   text-decoration: underline;
 }
 
@@ -527,6 +541,26 @@ button.edit-primary {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--muted);
+}
+
+/* One API key in Settings: service, what it gives, then its state or a field to paste it. */
+.edit-key {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.edit-key .edit-actions {
+  align-items: center;
+}
+
+.edit-key input[type="password"] {
+  flex: 1;
+  min-width: 0;
+}
+
+.edit-key-state {
+  color: var(--ok);
 }
 
 /* Buttons for a section of the form (e.g. + New theme), under its fields. */

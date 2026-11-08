@@ -18,6 +18,7 @@ import { addWidget, moveWidgets, placementFor, removeWidget, updateWidget } from
 import { EditOverlay } from "./EditOverlay";
 import { cellAt, clamp } from "./geometry";
 import { Gallery } from "./Gallery";
+import type { SettingsSection } from "./DashboardSettingsDialog";
 import { SettingsDialog } from "./SettingsDialog";
 
 type OpenDialog = { kind: "gallery" } | { kind: "settings"; id: string };
@@ -30,8 +31,8 @@ export function Editor(props: {
   layout: Layout & { saved: boolean };
   /** Starts with the Add widget list open. */
   adding: boolean;
-  /** Opens the dashboard's Settings dialog (it's App's: it also opens outside edit mode). */
-  onSettings: () => void;
+  /** Opens the dashboard's Settings dialog (it's App's: it also opens outside edit mode), maybe at a section. */
+  onSettings: (section?: SettingsSection) => void;
   onClose: () => void;
 }) {
   // The board as it was when editing started: a window resized meanwhile doesn't change what's being edited.
@@ -168,7 +169,7 @@ export function Editor(props: {
               ? `Drag to move · corner to resize · ${columns}×${rows} screen`
               : `New ${columns}×${rows} screen: saving gives it its own layout`}
         </span>
-        <button type="button" onClick={props.onSettings}>
+        <button type="button" onClick={() => props.onSettings()}>
           Settings
         </button>
         <button type="button" onClick={() => setDialog({ kind: "gallery" })}>
@@ -188,6 +189,11 @@ export function Editor(props: {
         <SettingsDialog
           instance={editing}
           onChange={(patch) => setDraft((current) => updateWidget(current, editing.id, patch))}
+          onOpenKeys={() => {
+            // Its changes are already in the layout being edited: nothing is lost by closing it.
+            setDialog(undefined);
+            props.onSettings("api-keys");
+          }}
           onClose={() => setDialog(undefined)}
         />
       )}

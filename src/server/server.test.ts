@@ -1,10 +1,8 @@
 // The real server, on a layout file of its own: saving over HTTP, and the checks on every request.
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import type { DashboardConfig } from "../shared/protocol";
+import { startServer, type TestServer } from "./test-server";
 
 const layout = {
   cell: { w: 115, h: 130 },
@@ -13,35 +11,16 @@ const layout = {
   boards: [{ columns: 12, rows: 6, widgets: [{ id: "note", x: 0, y: 0, w: 2, h: 2 }, { id: "todo", x: 2, y: 0, w: 2, h: 2 }] }],
 };
 
-let dir: string;
-let file: string;
-let server: ReturnType<typeof Bun.spawn>;
+let server: TestServer;
 let base: string;
+let file: string;
 
 beforeAll(async () => {
-  dir = await mkdtemp(join(tmpdir(), "myolica-test-"));
-  file = join(dir, "layout.json");
-  await Bun.write(file, JSON.stringify(layout));
-  // PORT=0: any free port; the server prints which.
-  server = Bun.spawn(["bun", join(import.meta.dir, "index.ts")], {
-    env: { ...process.env, MYOLICA_CONFIG: file, PORT: "0" },
-    stdout: "pipe",
-    stderr: "ignore",
-  });
-  const reader = (server.stdout as ReadableStream<Uint8Array>).getReader();
-  let output = "";
-  while (!/running at (\S+)/.test(output)) {
-    const { value, done } = await reader.read();
-    if (done) throw new Error(`The server didn't start: ${output}`);
-    output += new TextDecoder().decode(value);
-  }
-  base = /running at (\S+)/.exec(output)![1]!.replace(/\/$/, "");
+  server = await startServer(JSON.stringify(layout));
+  ({ base, file } = server);
 });
 
-afterAll(async () => {
-  server.kill();
-  await rm(dir, { recursive: true, force: true });
-});
+afterAll(() => server.stop());
 
 const patch = (id: string, body: unknown, headers: Record<string, string> = {}) =>
   fetch(`${base}/api/widgets/${id}/settings`, {
