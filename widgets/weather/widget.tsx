@@ -95,28 +95,23 @@ function HourColumn(props: { hour: Hour; label: HourLabel; showRain: boolean; ex
   const wind = `${h.wind} ${UNIT_SYSTEMS[units].wind}`;
   const strong = label.midnight;
   const { text, icon } = describe(h.code, h.isDay);
-  const small = { fontSize: "var(--text-xs)", fontVariantNumeric: "tabular-nums" } as const;
   return (
     <div
       {...tip(`${text} · ${h.chance}% chance of rain · wind ${wind}`)}
-      style={{ flex: "1 1 0", minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}
+      style={{ flex: "1 1 0", minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 2, fontVariantNumeric: "tabular-nums" }}
     >
-      <span className={strong ? undefined : "sdk-muted"} style={{ ...small, fontWeight: strong ? 600 : undefined }}>
+      <span className={strong ? "sdk-text-xs" : "sdk-muted sdk-text-xs"} style={{ fontWeight: strong ? 600 : undefined }}>
         {label.text}
       </span>
       <span className="sdk-text-lg" style={{ lineHeight: 1.2 }}>{icon}</span>
-      <span className="sdk-text-md" style={{ fontVariantNumeric: "tabular-nums" }}>{h.temperature}°</span>
+      <span className="sdk-text-md">{h.temperature}°</span>
       {showRain && (
-        <span style={{ ...small, color: "var(--info)", minHeight: "1.3em" }}>{h.rain >= WET_MM ? rainAmount(h.rain, units) : ""}</span>
+        <span className="sdk-text-xs" style={{ color: "var(--info)", minHeight: "1.3em" }}>{h.rain >= WET_MM ? rainAmount(h.rain, units) : ""}</span>
       )}
       {extended && (
         <>
-          <span className="sdk-faint" style={small}>
-            {h.chance}%
-          </span>
-          <span className="sdk-faint" style={small}>
-            {wind}
-          </span>
+          <span className="sdk-faint sdk-text-xs">{h.chance}%</span>
+          <span className="sdk-faint sdk-text-xs">{wind}</span>
         </>
       )}
     </div>
