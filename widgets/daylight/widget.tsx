@@ -75,11 +75,11 @@ function DayBar(props: { today: DaylightData["today"]; now: number; position: (t
         }}
       >
         <div
-          style={{ position: "absolute", left: pct(now, 0), top: -3, bottom: -3, width: 2, marginLeft: -1, background: "var(--text)" }}
+          style={{ position: "absolute", left: pct(now, 0), top: -3, bottom: -3, width: 2, transform: "translateX(-50%)", background: "var(--text)" }}
           title="Now"
         />
       </div>
-      <div className="sdk-faint" style={{ display: "flex", justifyContent: "space-between", fontSize: 10, marginTop: 3 }}>
+      <div className="sdk-faint sdk-text-xs" style={{ display: "flex", justifyContent: "space-between", marginTop: 4 }}>
         {["00", "06", "12", "18", "24"].map((hour) => <span key={hour}>{hour}</span>)}
       </div>
     </div>
@@ -105,7 +105,7 @@ export default defineWidget<DaylightData>()({
     const change = today.length - data.yesterday;
 
     const times = (
-      <div style={{ display: "grid", gridTemplateColumns: "auto auto", alignItems: "center", gap: "4px 8px", fontSize: 20 }}>
+      <div className="sdk-text-xl" style={{ display: "grid", gridTemplateColumns: "auto auto", alignItems: "center", gap: "4px 8px" }}>
         <SunIcon rising />
         <span style={{ fontVariantNumeric: "tabular-nums" }}>{at(today.rise)}</span>
         <SunIcon rising={false} />
@@ -114,8 +114,8 @@ export default defineWidget<DaylightData>()({
     );
     const length = (
       <div>
-        <div style={{ fontSize: 22, fontWeight: 500, whiteSpace: "nowrap" }}>{formatLength(today.length)}</div>
-        <div className="sdk-muted" style={{ fontSize: 11, whiteSpace: "nowrap" }}>
+        <div className="sdk-text-xl" style={{ fontWeight: 500, whiteSpace: "nowrap" }}>{formatLength(today.length)}</div>
+        <div className="sdk-muted sdk-text-xs" style={{ whiteSpace: "nowrap" }}>
           {formatDayChange(change)} vs yesterday
         </div>
       </div>
@@ -125,11 +125,11 @@ export default defineWidget<DaylightData>()({
       return (
         <div className="sdk-col" style={{ justifyContent: "center", gap: 6 }}>
           {times}
-          <span className="sdk-muted" style={{ fontSize: 12 }}>{formatLength(today.length)} of daylight</span>
+          <span className="sdk-muted sdk-text-sm">{formatLength(today.length)} of daylight</span>
         </div>
       );
     }
-    const place = <div className="sdk-muted sdk-ellipsis" style={{ fontSize: 11 }}>{data.place}</div>;
+    const place = <div className="sdk-muted sdk-ellipsis sdk-text-xs">{data.place}</div>;
     if (size.name === "medium") {
       return (
         <div className="sdk-col" style={{ gap: 8 }}>
@@ -175,7 +175,7 @@ export default defineWidget<DaylightData>()({
           {length}
         </div>
         <DayBar today={today} now={now} position={position} />
-        <div style={{ fontSize: 12 }}>
+        <div className="sdk-text-sm">
           <KeyValue items={items} />
         </div>
       </div>

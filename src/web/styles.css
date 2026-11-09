@@ -23,7 +23,7 @@
   /* Checkboxes and other native controls use the palette too. */
   accent-color: var(--info);
   font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
-  font-size: 14px;
+  font-size: var(--text-base);
   color: var(--text);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
@@ -162,7 +162,7 @@ body,
 
 .layout-error h1 {
   margin: 0 0 8px;
-  font-size: 16px;
+  font-size: var(--text-lg);
   font-weight: 600;
   color: var(--text);
 }
@@ -172,7 +172,7 @@ body,
 }
 
 .layout-error-note {
-  font-size: 12px;
+  font-size: var(--text-sm);
   color: var(--faint);
   overflow-wrap: anywhere;
 }
@@ -209,7 +209,7 @@ body,
   background: var(--bg);
   box-shadow: 0 2px 8px color-mix(in srgb, black 40%, transparent);
   color: var(--text);
-  font-size: 12px;
+  font-size: var(--text-sm);
   line-height: 1.35;
   pointer-events: none;
 }
@@ -246,7 +246,7 @@ body,
 
 .panel-header h2 {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--text-sm);
   font-weight: 500;
   color: var(--muted);
   white-space: nowrap;
@@ -291,7 +291,7 @@ body,
   padding: 8px;
   text-align: center;
   color: var(--faint);
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 
 .panel-error {

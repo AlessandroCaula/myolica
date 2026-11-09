@@ -83,20 +83,20 @@ export default defineWidget()({
     const [ref, box] = useElementSize<HTMLDivElement>();
     const { periods, invalid } = readPeriods(settings.periods, now, settings.weekStart);
     const note = invalid.length > 0 && (
-      <span className="sdk-muted sdk-ellipsis" style={{ fontSize: 11 }}>Can't read: {invalid.join("; ")}</span>
+      <span className="sdk-muted sdk-ellipsis sdk-text-xs">Can't read: {invalid.join("; ")}</span>
     );
     if (periods.length === 0) {
-      return note || <span className="sdk-muted" style={{ fontSize: 12 }}>Add a period in the settings, e.g. "Year".</span>;
+      return note || <span className="sdk-muted sdk-text-sm">Add a period in the settings, e.g. "Year".</span>;
     }
     const percent = (p: Progress) => formatPercent(p.fraction);
 
     let rows;
     if (size.name === "small") {
       if (periods.length === 1) return <Stat fill value={percent(periods[0]!)} label={periods[0]!.name} />;
-      rows = <div style={{ fontSize: 13 }}><KeyValue items={periods.map((p) => [p.name, percent(p)] as const)} /></div>;
+      rows = <div className="sdk-text-md"><KeyValue items={periods.map((p) => [p.name, percent(p)] as const)} /></div>;
     } else if (size.name === "medium") {
       rows = periods.map((p) => (
-        <div key={p.name} {...tip(p.left)} style={{ display: "grid", gridTemplateColumns: "4em 1fr 2.6em", alignItems: "center", gap: 8, fontSize: 12 }}>
+        <div key={p.name} className="sdk-text-sm" {...tip(p.left)} style={{ display: "grid", gridTemplateColumns: "4em 1fr 2.6em", alignItems: "center", gap: 8 }}>
           <span className="sdk-ellipsis">{p.name}</span>
           <Meter value={p.fraction} tone="info" />
           <span style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{percent(p)}</span>
@@ -142,13 +142,13 @@ function Block({ progress, fit, showLeft }: { progress: Progress; fit: Fit; show
   return (
     // As wide as the longest row of squares, so in a wide panel the percentage stays next to them.
     <div style={{ display: "flex", flexDirection: "column", gap: LINE_GAP, width: fit.columns * (fit.square + GAP) - GAP, maxWidth: "100%" }} {...tip(progress.left)}>
-      <div className="sdk-row" style={{ fontSize: 12, lineHeight: `${NAME_LINE}px`, gap: 6 }}>
+      <div className="sdk-row sdk-text-sm" style={{ lineHeight: `${NAME_LINE}px`, gap: 6 }}>
         <span className="sdk-ellipsis" style={{ fontWeight: 600 }}>{progress.name}</span>
         <span style={{ fontVariantNumeric: "tabular-nums" }}>{formatPercent(progress.fraction)}</span>
       </div>
       <Squares fraction={progress.fraction} count={progress.squares} fit={fit} />
       {showLeft && (
-        <span className="sdk-muted sdk-ellipsis" style={{ fontSize: 11, lineHeight: `${LEFT_LINE}px` }}>{progress.left}</span>
+        <span className="sdk-muted sdk-ellipsis sdk-text-xs" style={{ lineHeight: `${LEFT_LINE}px` }}>{progress.left}</span>
       )}
     </div>
   );

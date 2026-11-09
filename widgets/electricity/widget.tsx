@@ -111,7 +111,7 @@ function Bars(props: { hours: Hour[]; unit: string; low: number; high: number; t
           <div
             key={h.time}
             {...hourTip(h, unit)}
-            style={{ flex: "1 1 0", minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}
+            style={{ flex: "1 1 0", minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}
           >
             <div style={{ flex: 1, width: "70%", display: "flex", alignItems: "flex-end" }}>
               <div
@@ -125,8 +125,8 @@ function Bars(props: { hours: Hour[]; unit: string; low: number; high: number; t
               />
             </div>
             <span
-              className={label.midnight ? undefined : "sdk-muted"}
-              style={{ fontSize: 10, height: "1.3em", whiteSpace: "nowrap", fontWeight: label.midnight ? 600 : undefined }}
+              className={label.midnight ? "sdk-text-xs" : "sdk-muted sdk-text-xs"}
+              style={{ height: "1.3em", whiteSpace: "nowrap", fontWeight: label.midnight ? 600 : undefined }}
             >
               {label.text}
             </span>
@@ -146,7 +146,7 @@ function HourRows(props: { hours: Hour[]; unit: string; cheap?: { from: number }
   const inCheap = (time: number) => cheap !== undefined && time >= cheap.from && time < cheap.from + WINDOW * HOUR;
   // The list takes what's left of the column's height (not all of it, as `sdk-list-fill` would).
   return (
-    <ul className="sdk-list sdk-list-fill" style={{ flex: "1 1 0", height: "auto", minHeight: 0, gap: 2, fontSize: 12 }}>
+    <ul className="sdk-list sdk-list-fill sdk-text-sm" style={{ flex: "1 1 0", height: "auto", minHeight: 0, gap: 2 }}>
       {hours.map((h, i) => {
         const label = hourLabel(h.time, i, 1);
         return (
@@ -156,7 +156,7 @@ function HourRows(props: { hours: Hour[]; unit: string; cheap?: { from: number }
             style={{
               flexDirection: "row",
               justifyContent: "space-between",
-              padding: "1px 4px",
+              padding: "2px 4px",
               borderRadius: 4,
               fontVariantNumeric: "tabular-nums",
               background: inCheap(h.time) ? "color-mix(in srgb, var(--ok) 18%, transparent)" : undefined,
@@ -189,26 +189,26 @@ export default defineWidget<ElectricityData>()({
     const now = useNow(HOUR).getTime();
     const upcoming = data.hours.filter((h) => h.time + HOUR > now);
     const current = upcoming[0];
-    if (!current) return <div className="sdk-muted" style={{ fontSize: 12 }}>No prices yet</div>;
+    if (!current) return <div className="sdk-muted sdk-text-sm">No prices yet</div>;
 
     const toneOf = tonesByDay(data.hours);
     // In the narrow layouts the unit goes under the number, where both don't fit on one line.
     const narrow = size.name === "small" || size.name === "tall";
     const price = (
       <div className="sdk-col" style={{ flex: "none", height: "auto", gap: 4 }}>
-        <span className="sdk-muted sdk-ellipsis" style={{ fontSize: 11 }}>
+        <span className="sdk-muted sdk-ellipsis sdk-text-xs">
           Now · <span {...tip(data.zone.code)}>{data.zone.name}</span>
         </span>
         <div style={{ color: toneColor(toneOf(current)), lineHeight: 1, whiteSpace: "nowrap" }}>
           <span
-            style={{ fontSize: size.name === "small" ? "min(34cqh, 24cqw)" : 34, fontWeight: 500, fontVariantNumeric: "tabular-nums" }}
+            style={{ fontSize: size.name === "small" ? "min(34cqh, 24cqw)" : "var(--text-2xl)", fontWeight: 500, fontVariantNumeric: "tabular-nums" }}
           >
             {amount(current.price)}
           </span>
           {narrow ? (
-            <div className="sdk-muted" style={{ fontSize: 11, marginTop: 4 }} {...tip(data.note)}>{data.unit}</div>
+            <div className="sdk-muted sdk-text-xs" style={{ marginTop: 4 }} {...tip(data.note)}>{data.unit}</div>
           ) : (
-            <span className="sdk-muted" style={{ fontSize: 12 }} {...tip(data.note)}> {data.unit}</span>
+            <span className="sdk-muted sdk-text-sm" {...tip(data.note)}> {data.unit}</span>
           )}
         </div>
       </div>
@@ -223,7 +223,7 @@ export default defineWidget<ElectricityData>()({
       return (
         <div className="sdk-col" style={{ justifyContent: "center", gap: 8 }}>
           {price}
-          {cheapestRow && <div style={{ fontSize: 12 }}><KeyValue items={[cheapestRow]} /></div>}
+          {cheapestRow && <div className="sdk-text-sm"><KeyValue items={[cheapestRow]} /></div>}
         </div>
       );
     }
@@ -252,7 +252,7 @@ export default defineWidget<ElectricityData>()({
           <div className="sdk-col" style={{ flex: "none", justifyContent: "center", gap: 6 }}>
             {price}
             {cheapestRow && (
-              <span className="sdk-muted" style={{ fontSize: 12 }}>
+              <span className="sdk-muted sdk-text-sm">
                 {cheapestRow.join(" ")}
               </span>
             )}
@@ -279,13 +279,13 @@ export default defineWidget<ElectricityData>()({
         ["Tomorrow", tomorrow.length > 0 ? `average ${average(tomorrow)}` : "after 13:00"],
       );
     }
-    const details = <div style={{ fontSize: 12, flex: 1, minWidth: 0 }}><KeyValue items={items} /></div>;
+    const details = <div className="sdk-text-sm" style={{ flex: 1, minWidth: 0 }}><KeyValue items={items} /></div>;
 
     return (
       <div className="sdk-col" style={{ gap: 12 }}>
         {/* Side by side only where there's room; the 2-cell-wide layout stacks them. */}
         <div
-          style={{ display: "flex", flexDirection: full ? "row" : "column", alignItems: full ? "center" : "stretch", gap: full ? 24 : 10 }}
+          style={{ display: "flex", flexDirection: full ? "row" : "column", alignItems: full ? "center" : "stretch", gap: full ? 24 : 8 }}
         >
           {price}
           {details}

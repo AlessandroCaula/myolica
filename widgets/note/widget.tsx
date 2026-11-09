@@ -65,7 +65,6 @@ export default defineWidget()({
           background: "transparent",
           color: "var(--text)",
           font: "inherit",
-          fontSize: 14,
           lineHeight: 1.45,
         }}
       />

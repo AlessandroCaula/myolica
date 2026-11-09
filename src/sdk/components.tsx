@@ -194,5 +194,5 @@ export function List(props: { items: readonly ListItem[]; lines?: number; fill?:
 /** A faint line naming sources that couldn't be loaded (e.g. `data.failed` from `loadEach`); nothing if none. */
 export function FailedNote({ names }: { names: readonly string[] }) {
   if (names.length === 0) return null;
-  return <span className="sdk-faint" style={{ fontSize: 11 }}>Couldn't load {names.join(", ")}</span>;
+  return <span className="sdk-faint sdk-text-xs">Couldn't load {names.join(", ")}</span>;
 }

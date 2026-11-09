@@ -105,7 +105,7 @@ function AmountInput({ value, onChange, width }: { value: string; onChange: (tex
       style={{
         // Without a width: all the width the line leaves free, with less padding (in one column every pixel
         // counts: it's a digit more).
-        ...(width ? { width, padding: "1px 4px" } : { flex: 1, width: 0, padding: "1px 1px" }),
+        ...(width ? { width, padding: "2px 4px" } : { flex: 1, width: 0, padding: 2 }),
         border: "none",
         borderBottom: "1px solid var(--border)",
         background: "transparent",
@@ -142,7 +142,7 @@ export default defineWidget<CurrencyData>()({
     // no room for the switch's position; only the side-by-side wide layout leads to its results with "=".
     const narrow = size.name === "small" || size.name === "tall";
     const from = (
-      <div style={{ display: "flex", alignItems: "baseline", gap: narrow ? 4 : 6, flex: "none", fontSize: 14, whiteSpace: "nowrap" }}>
+      <div className="sdk-text-base" style={{ display: "flex", alignItems: "baseline", gap: narrow ? 4 : 6, flex: "none", whiteSpace: "nowrap" }}>
         <AmountInput value={amountText} onChange={setAmountText} width={narrow ? undefined : "6em"} />
         <NextButton names={codes} selected={index} onSelect={setIndex} compact={narrow} />
         {size.name === "wide" && "="}
@@ -161,7 +161,7 @@ export default defineWidget<CurrencyData>()({
           <span style={{ fontSize: `min(26cqh, ${Math.min(18, 140 / value.length)}cqw)`, fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>
             {value}
           </span>
-          <span style={{ fontSize: 12 }}>
+          <span className="sdk-text-sm">
             {row.code} <Change change={row.change} />
           </span>
         </div>
@@ -194,20 +194,19 @@ export default defineWidget<CurrencyData>()({
     }
 
     const chart = size.name === "large";
-    // The short layout's rows use slightly bigger text and are centred, with room for the first ones only.
-    const fontSize = chart ? 13 : 14;
     // With charts, extra room under the converter keeps the first chart from crowding the input.
     const converter = (
       <div style={{ display: "flex", alignItems: "baseline", gap: 8, flex: "none", marginBottom: chart ? 6 : 0 }}>
         {from}
-        <span className="sdk-faint" style={{ marginLeft: "auto", fontSize: 11, whiteSpace: "nowrap" }}>30 days</span>
+        <span className="sdk-faint sdk-text-xs" style={{ marginLeft: "auto", whiteSpace: "nowrap" }}>30 days</span>
       </div>
     );
     const list = (
-      <ul className={chart ? "sdk-list sdk-list-fill" : "sdk-list"} style={{ fontSize, rowGap: chart ? 10 : 3 }}>
+      // The short layout's rows use slightly bigger text and are centred, with room for the first ones only.
+      <ul className={chart ? "sdk-list sdk-list-fill sdk-text-md" : "sdk-list sdk-text-base"} style={{ rowGap: chart ? 8 : 4 }}>
         {(chart ? rows : rows.slice(0, MEDIUM_ROWS)).map((row) => (
-          <li key={row.code} style={{ gap: 3 }}>
-            <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
+          <li key={row.code} style={{ gap: 4 }}>
+            <div style={{ display: "flex", alignItems: "baseline", gap: 12 }}>
               <span className="sdk-muted" style={{ flex: 1 }}>{row.code}</span>
               <span style={{ fontVariantNumeric: "tabular-nums" }}>{converted(row)}</span>
               <span style={{ minWidth: "4.6em", textAlign: "right" }}>
@@ -227,13 +226,13 @@ export default defineWidget<CurrencyData>()({
     // medium: the converter over the first rows, centred · large: as many rows as fit, with a chart each,
     // failures and the rates' day
     return (
-      <div className="sdk-col" style={{ gap: chart ? 8 : 10, justifyContent: chart ? undefined : "center" }}>
+      <div className="sdk-col" style={{ gap: 8, justifyContent: chart ? undefined : "center" }}>
         {converter}
         {chart ? <div className="sdk-fill">{list}</div> : list}
         {chart && (
           <>
             <FailedNote names={data.failed} />
-            <span className="sdk-faint" style={{ fontSize: 11 }}>Rates of {DATE.format(localDay(data.date))}</span>
+            <span className="sdk-faint sdk-text-xs">Rates of {DATE.format(localDay(data.date))}</span>
           </>
         )}
       </div>

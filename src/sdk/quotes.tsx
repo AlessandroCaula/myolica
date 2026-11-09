@@ -20,14 +20,14 @@ export function QuoteColumn({ items }: { items: readonly QuoteItem[] }) {
   return (
     <ul className="sdk-list sdk-list-fill" style={{ gap: 6 }}>
       {items.map((item) => (
-        <li key={item.key} style={{ gap: 1 }}>
-          <span className="sdk-muted sdk-ellipsis" style={{ fontSize: 11 }}>
+        <li key={item.key} style={{ gap: 2 }}>
+          <span className="sdk-muted sdk-ellipsis sdk-text-xs">
             {item.name}
           </span>
           {/* The change moves under the value when both don't fit on one line. */}
           <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline", columnGap: 6 }}>
-            <span style={{ fontSize: 14, fontVariantNumeric: "tabular-nums" }}>{item.value}</span>
-            <span style={{ fontSize: 11 }}>
+            <span className="sdk-text-base" style={{ fontVariantNumeric: "tabular-nums" }}>{item.value}</span>
+            <span className="sdk-text-xs">
               <Change change={item.change} label={item.changeLabel} />
             </span>
           </span>
@@ -50,7 +50,7 @@ function widthOf(item: QuoteItem): number {
 }
 
 /** The name and change: smaller than the value, but never too small to read. */
-const SECONDARY = { fontSize: "max(10px, 0.6em)", lineHeight: 1.2 } as const;
+const SECONDARY = { fontSize: "max(var(--text-xs), 0.6em)", lineHeight: 1.2 } as const;
 
 /**
  * All the items side by side (name, value, change stacked), sized so every one fits: one item is a big number,

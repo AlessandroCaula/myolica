@@ -296,7 +296,7 @@ export default defineWidget()({
     const done = tasks.filter((task) => task.done).length;
 
     return (
-      <div className="sdk-col" style={{ gap: 6, fontSize: 13 }}>
+      <div className="sdk-col sdk-text-md" style={{ gap: 6 }}>
         <ul className="sdk-fill" style={{ margin: 0, padding: 0, listStyle: "none", overflowY: "auto" }}>
           {tasks.map((task, i) => (
             <Fragment key={i}>
@@ -317,7 +317,7 @@ export default defineWidget()({
         </ul>
         {error && <small style={{ color: "var(--crit)" }}>{error}</small>}
         {done > 0 && (
-          <span className="sdk-faint" style={{ alignSelf: "flex-end", fontSize: 12 }}>
+          <span className="sdk-faint sdk-text-sm" style={{ alignSelf: "flex-end" }}>
             <TextButton onClick={() => update((list) => list.filter((task) => !task.done))} title="Delete the ticked tasks">
               Clear {done} done
             </TextButton>

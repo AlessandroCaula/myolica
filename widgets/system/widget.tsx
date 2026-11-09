@@ -57,7 +57,7 @@ export default defineWidget<SystemData>()({
     const uptime = ["Uptime", <Uptime since={data.bootTime} />] as const;
     if (size.name === "large") {
       return (
-        <div className="sdk-col" style={{ justifyContent: "center", gap: 18 }}>
+        <div className="sdk-col" style={{ justifyContent: "center", gap: 16 }}>
           <KeyValue items={[[data.hostname, hardware.osVersion], [hardware.chip, memory], uptime]} />
           {meters}
         </div>
@@ -66,7 +66,7 @@ export default defineWidget<SystemData>()({
 
     const health = hardware.batteryHealth;
     return (
-      <div style={{ display: "flex", gap: 28, height: "100%", alignItems: "center" }}>
+      <div style={{ display: "flex", gap: 24, height: "100%", alignItems: "center" }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <KeyValue
             items={[
@@ -83,7 +83,7 @@ export default defineWidget<SystemData>()({
         <div className="sdk-col" style={{ flex: 1, minWidth: 0, height: "auto", gap: 12 }}>
           {meters}
           {health && (
-            <span className="sdk-muted" style={{ fontSize: 12 }}>
+            <span className="sdk-muted sdk-text-sm">
               Battery health {health.condition.toLowerCase()} · {health.maxCapacity} capacity · {health.cycles} cycles
             </span>
           )}
