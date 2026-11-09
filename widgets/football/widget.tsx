@@ -37,9 +37,9 @@ function outcome(m: Match): { letter: string; tone: Tone } {
 }
 
 /** The last results as coloured letters, oldest first (the latest at the right). */
-function Form({ results, style }: { results: Match[]; style?: CSSProperties }) {
+function Form({ results, className, style }: { results: Match[]; className?: string; style?: CSSProperties }) {
   return (
-    <span style={{ display: "flex", fontWeight: 600, ...style }}>
+    <span className={className} style={{ display: "flex", fontWeight: 600, ...style }}>
       {results.map((m) => {
         const { letter, tone } = outcome(m);
         return <span key={m.time} style={{ color: toneColor(tone) }}>{letter}</span>;
@@ -62,10 +62,10 @@ function Result({ match }: { match: Match }) {
 /** One row: what · who · when, the last part faint. */
 function Row(props: { lead: ReactNode; opponent: string; when: string }) {
   return (
-    <div style={{ display: "flex", gap: 10, alignItems: "baseline", whiteSpace: "nowrap" }}>
+    <div style={{ display: "flex", gap: 12, alignItems: "baseline", whiteSpace: "nowrap" }}>
       <span style={{ flex: "none", minWidth: "4.2em" }}>{props.lead}</span>
       <span className="sdk-ellipsis" style={{ flex: 1 }}>{props.opponent}</span>
-      <span className="sdk-muted" style={{ fontSize: 11 }}>{props.when}</span>
+      <span className="sdk-muted sdk-text-xs">{props.when}</span>
     </div>
   );
 }
@@ -96,7 +96,7 @@ function Table({ table, narrow }: { table: Standing[]; narrow?: boolean }) {
           key={row.position}
           style={{
             display: "flex",
-            gap: 10,
+            gap: 12,
             margin: "0 -6px",
             padding: "0 6px",
             borderRadius: 4,
@@ -106,7 +106,7 @@ function Table({ table, narrow }: { table: Standing[]; narrow?: boolean }) {
         >
           <span className="sdk-muted" style={{ width: "1.6em", textAlign: "right" }}>{row.position}</span>
           <span className="sdk-ellipsis" style={{ flex: 1 }}>{row.team}</span>
-          {!narrow && <span className="sdk-muted" style={{ fontSize: 11 }}>{row.played}</span>}
+          {!narrow && <span className="sdk-muted sdk-text-xs">{row.played}</span>}
           <span style={{ minWidth: "1.4em", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{row.points}</span>
         </div>
       ))}
@@ -115,7 +115,7 @@ function Table({ table, narrow }: { table: Standing[]; narrow?: boolean }) {
 }
 
 const Heading = ({ children }: { children: ReactNode }) => (
-  <span className="sdk-faint sdk-ellipsis" style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: "0.05em" }}>{children}</span>
+  <span className="sdk-faint sdk-ellipsis sdk-text-xs" style={{ textTransform: "uppercase", letterSpacing: "0.05em" }}>{children}</span>
 );
 
 const ORDINAL = new Intl.PluralRules("en", { type: "ordinal" });
@@ -147,8 +147,8 @@ function Block({ label, value, detail, first }: BlockProps & { first: boolean })
       }}
     >
       <Heading>{label}</Heading>
-      <span style={{ fontSize: 22, fontWeight: 500, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{value}</span>
-      <span className="sdk-muted sdk-ellipsis" style={{ fontSize: 12 }}>{detail}</span>
+      <span className="sdk-text-xl" style={{ fontWeight: 500, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{value}</span>
+      <span className="sdk-muted sdk-ellipsis sdk-text-sm">{detail}</span>
     </div>
   );
 }
@@ -184,14 +184,14 @@ export default defineWidget<FootballData>()({
 
     if (size.name === "small") {
       const match = data.live ?? next;
-      if (!match) return <div className="sdk-muted" style={{ fontSize: 12 }}>No matches scheduled</div>;
+      if (!match) return <div className="sdk-muted sdk-text-sm">No matches scheduled</div>;
       return (
         <div className="sdk-col" style={{ justifyContent: "center", alignItems: "center", gap: 4, textAlign: "center" }}>
-          <span className="sdk-muted" style={{ fontSize: 11 }}>{data.live ? "Live" : DAY.format(match.time)}</span>
+          <span className="sdk-muted sdk-text-xs">{data.live ? "Live" : DAY.format(match.time)}</span>
           <span style={{ fontSize: "min(20cqh, 14cqw)", fontWeight: 500 }}>
             {data.live ? score(match) : TIME.format(match.time)}
           </span>
-          <span style={{ fontSize: 12 }}>{versus(match)}</span>
+          <span className="sdk-text-sm">{versus(match)}</span>
         </div>
       );
     }
@@ -199,24 +199,24 @@ export default defineWidget<FootballData>()({
     if (size.name === "tall") {
       const match = data.live ?? next;
       return (
-        <div className="sdk-col" style={{ gap: 8, fontSize: 12 }}>
+        <div className="sdk-col sdk-text-sm" style={{ gap: 8 }}>
           {match ? (
-            <div style={{ display: "flex", flexDirection: "column", gap: 1, whiteSpace: "nowrap" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 2, whiteSpace: "nowrap" }}>
               {data.live ? (
-                <span style={{ ...LIVE, fontSize: 11 }}>Live</span>
+                <span className="sdk-text-xs" style={LIVE}>Live</span>
               ) : (
-                <span className="sdk-muted" style={{ fontSize: 11 }}>{DAY.format(match.time)}</span>
+                <span className="sdk-muted sdk-text-xs">{DAY.format(match.time)}</span>
               )}
-              <span style={{ fontSize: 22, fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>
+              <span className="sdk-text-xl" style={{ fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>
                 {data.live ? score(match) : TIME.format(match.time)}
               </span>
-              <span className="sdk-ellipsis" style={{ fontSize: 12 }}>{versus(match)}</span>
-              <span className="sdk-faint sdk-ellipsis" style={{ fontSize: 11 }}>{match.competition}</span>
+              <span className="sdk-ellipsis sdk-text-sm">{versus(match)}</span>
+              <span className="sdk-faint sdk-ellipsis sdk-text-xs">{match.competition}</span>
             </div>
           ) : (
-            <span className="sdk-muted" style={{ fontSize: 12 }}>No matches scheduled</span>
+            <span className="sdk-muted sdk-text-sm">No matches scheduled</span>
           )}
-          <Form results={data.results} style={{ justifyContent: "space-between", fontSize: 13 }} />
+          <Form results={data.results} className="sdk-text-md" style={{ justifyContent: "space-between" }} />
           <Table table={data.table} narrow />
         </div>
       );
@@ -272,7 +272,7 @@ export default defineWidget<FootballData>()({
 
     if (size.name === "medium") {
       return (
-        <div className="sdk-col" style={{ justifyContent: "center", fontSize: 13 }}>
+        <div className="sdk-col sdk-text-md" style={{ justifyContent: "center" }}>
           {liveRow ?? (last && results(1))}
           {fixtures(1)}
         </div>
@@ -280,7 +280,7 @@ export default defineWidget<FootballData>()({
     }
 
     const matches = (
-      <div className="sdk-col" style={{ fontSize: 13, gap: 6 }}>
+      <div className="sdk-col sdk-text-md" style={{ gap: 6 }}>
         {liveRow}
         <Heading>Results</Heading>
         {results(data.live ? 4 : 5)}
@@ -293,7 +293,7 @@ export default defineWidget<FootballData>()({
     return (
       <div style={{ display: "flex", gap: 24, height: "100%" }}>
         <div style={{ flex: 1, minWidth: 0 }}>{matches}</div>
-        <div className="sdk-col" style={{ flex: "0 0 38%", fontSize: 13, gap: 6 }}>
+        <div className="sdk-col sdk-text-md" style={{ flex: "0 0 38%", gap: 6 }}>
           <Heading>Table</Heading>
           <Table table={data.table} />
         </div>

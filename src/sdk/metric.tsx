@@ -44,7 +44,7 @@ export function MetricView(props: {
     <div className="sdk-col">
       {number}
       {props.details && (
-        <span className="sdk-muted" style={{ fontSize: 12 }}>
+        <span className="sdk-muted sdk-text-sm">
           {props.details}
         </span>
       )}

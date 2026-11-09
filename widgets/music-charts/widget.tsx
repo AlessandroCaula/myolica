@@ -50,19 +50,19 @@ function Cover({ src, size }: { src: string | undefined; size: string | number }
 /** Rank · cover · title over artist. `width` is the column's share of the list. */
 function Row({ track, rank, width }: { track: Track; rank: number; width: string }) {
   return (
-    <li style={{ width, boxSizing: "border-box", paddingRight: 12, flexDirection: "row", alignItems: "center", gap: 10 }}>
-      <span className="sdk-muted" style={{ width: "1.5em", flex: "none", textAlign: "right", fontSize: 12, fontVariantNumeric: "tabular-nums" }}>
+    <li style={{ width, boxSizing: "border-box", paddingRight: 12, flexDirection: "row", alignItems: "center", gap: 12 }}>
+      <span className="sdk-muted sdk-text-sm" style={{ width: "1.5em", flex: "none", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
         {rank}
       </span>
       <Cover src={track.cover} size={34} />
-      <div style={{ minWidth: 0, flex: 1, display: "flex", flexDirection: "column", gap: 1 }}>
+      <div style={{ minWidth: 0, flex: 1, display: "flex", flexDirection: "column", gap: 2 }}>
         <WebLink className="sdk-list-title" href={track.link} style={{ "--lines": 1 } as CSSProperties}>
           {track.title}
         </WebLink>
         <span className="sdk-list-meta">{track.artist}</span>
       </div>
       {track.streams !== undefined && (
-        <span className="sdk-faint" style={{ flex: "none", fontSize: 11, fontVariantNumeric: "tabular-nums" }}>
+        <span className="sdk-faint sdk-text-xs" style={{ flex: "none", fontVariantNumeric: "tabular-nums" }}>
           {STREAMS.format(track.streams)}
         </span>
       )}
@@ -93,7 +93,7 @@ export default defineWidget<MusicChartsData>()({
       return (
         <div className="sdk-col" style={{ alignItems: "center", justifyContent: "center", gap: 4, textAlign: "center" }}>
           <Cover src={chart.topCover} size="min(52cqh, 70cqw)" />
-          <span className="sdk-ellipsis" style={{ fontSize: 12, maxWidth: "100%" }}>
+          <span className="sdk-ellipsis sdk-text-sm" style={{ maxWidth: "100%" }}>
             {top.title}
           </span>
           <span className="sdk-list-meta" style={{ maxWidth: "100%" }}>{top.artist}</span>
@@ -110,25 +110,25 @@ export default defineWidget<MusicChartsData>()({
       // two lines rather than being cut.
       return (
         <div className="sdk-col" style={{ gap: 6 }}>
-          <span className="sdk-muted" style={{ fontSize: 11 }}>
+          <span className="sdk-muted sdk-text-xs">
             <NextButton names={names} selected={index} onSelect={setIndex} compact />
           </span>
           <Cover src={chart.topCover} size={64} />
-          <div style={{ display: "flex", flexDirection: "column", gap: 1 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
             <WebLink className="sdk-list-title" href={top.link} style={{ "--lines": 2, fontWeight: 500 } as CSSProperties}>
               {top.title}
             </WebLink>
             <span className="sdk-list-meta">{top.artist}</span>
           </div>
           <div className="sdk-fill" style={{ marginTop: 4 }}>
-            <ul className="sdk-list sdk-list-fill" style={{ rowGap: 7 }}>
+            <ul className="sdk-list sdk-list-fill" style={{ rowGap: 8 }}>
               {rest.map((t, i) => (
                 <li key={t.id} style={{ flexDirection: "row", alignItems: "baseline", gap: 6 }}>
-                  <span className="sdk-muted" style={{ width: "1.3em", flex: "none", textAlign: "right", fontSize: 11, fontVariantNumeric: "tabular-nums" }}>
+                  <span className="sdk-muted sdk-text-xs" style={{ width: "1.3em", flex: "none", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
                     {i + 2}
                   </span>
-                  <div style={{ minWidth: 0, flex: 1, display: "flex", flexDirection: "column", gap: 1 }}>
-                    <WebLink className="sdk-list-title" href={t.link} style={{ "--lines": 2, fontSize: 12 } as CSSProperties}>
+                  <div style={{ minWidth: 0, flex: 1, display: "flex", flexDirection: "column", gap: 2 }}>
+                    <WebLink className="sdk-list-title sdk-text-sm" href={t.link} style={{ "--lines": 2 } as CSSProperties}>
                       {t.title}
                     </WebLink>
                     <span className="sdk-list-meta">{t.artist}</span>
@@ -142,11 +142,11 @@ export default defineWidget<MusicChartsData>()({
     }
 
     const columns = size.cells.w >= TWO_COLUMNS_FROM ? 2 : 1;
+    // Two columns start at the top, so their rows line up even when the tracks run out in the second one (spread
+    // out, its fewer rows would sit between the first column's).
+    const justifyContent = size.name === "medium" ? "center" : columns > 1 ? "flex-start" : undefined;
     const rows = (
-      <ul
-        className="sdk-list sdk-list-fill"
-        style={{ rowGap: 8, justifyContent: size.name === "medium" ? "center" : undefined }}
-      >
+      <ul className="sdk-list sdk-list-fill" style={{ rowGap: 8, justifyContent }}>
         {tracks.map((t, i) => (
           <Row key={t.id} track={t} rank={i + 1} width={`${100 / columns}%`} />
         ))}
@@ -155,12 +155,12 @@ export default defineWidget<MusicChartsData>()({
     if (size.name === "medium") return rows;
 
     return (
-      <div className="sdk-col" style={{ gap: 10 }}>
-        <div style={{ display: "flex", alignItems: "baseline", gap: 8, fontSize: 12 }}>
+      <div className="sdk-col" style={{ gap: 8 }}>
+        <div className="sdk-text-sm" style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
           <span className="sdk-muted">
             <NextButton names={names} selected={index} onSelect={setIndex} />
           </span>
-          <span className="sdk-faint" style={{ marginLeft: "auto", fontSize: 11 }}>
+          <span className="sdk-faint sdk-text-xs" style={{ marginLeft: "auto" }}>
             {chart.source}
             {chart.date && `, ${DAY.format(localDay(chart.date))}`}
           </span>

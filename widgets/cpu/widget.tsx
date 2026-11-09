@@ -25,7 +25,7 @@ export default defineWidget<CpuData>()({
 /** One bar per core, coloured by how busy it is. */
 function CoreBars({ values }: { values: number[] }) {
   return (
-    <div style={{ display: "flex", gap: 3, height: 18, alignItems: "flex-end" }}>
+    <div style={{ display: "flex", gap: 4, height: 18, alignItems: "flex-end" }}>
       {values.map((v, i) => (
         <div
           key={i}

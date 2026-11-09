@@ -55,7 +55,7 @@ export default defineWidget<StocksData>()({
       const q = data.quotes[0]!;
       return (
         <div className="sdk-col" style={{ justifyContent: "center", gap: 2, whiteSpace: "nowrap" }}>
-          <span className="sdk-muted sdk-ellipsis" style={{ fontSize: 11 }}>{q.name}</span>
+          <span className="sdk-muted sdk-ellipsis sdk-text-xs">{q.name}</span>
           <span style={{ fontSize: "min(30cqh, 20cqw)", fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>{price(q)}</span>
           <Change change={q.change} />
           {periodChange(q)}
@@ -76,12 +76,12 @@ export default defineWidget<StocksData>()({
     const rows = (
       // medium is short: tighter rows, centred so leftover space is shared above and below.
       <ul
-        className="sdk-list sdk-list-fill"
-        style={{ fontSize: 13, rowGap: chart ? 10 : 4, justifyContent: chart ? undefined : "center" }}
+        className="sdk-list sdk-list-fill sdk-text-md"
+        style={{ rowGap: chart ? 8 : 4, justifyContent: chart ? undefined : "center" }}
       >
         {data.quotes.map((q) => (
-          <li key={q.symbol} style={{ gap: 3 }}>
-            <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
+          <li key={q.symbol} style={{ gap: 4 }}>
+            <div style={{ display: "flex", alignItems: "baseline", gap: 12 }}>
               <span className="sdk-ellipsis" style={{ flex: 1 }}>
                 {q.name}
               </span>
@@ -96,11 +96,11 @@ export default defineWidget<StocksData>()({
             </div>
             {/* The period's prices under the row (so the name keeps its width), its change at the right. */}
             {chart && (
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 <div style={{ flex: 1, height: 16 }}>
                   <Sparkline values={q.history} tone={toneOfChange(q.periodChange)} />
                 </div>
-                {label && <span style={{ fontSize: 11 }}>{periodChange(q)}</span>}
+                {label && <span className="sdk-text-xs">{periodChange(q)}</span>}
               </div>
             )}
           </li>

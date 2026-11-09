@@ -1,6 +1,23 @@
 /* Styles of the SDK's building blocks (components.tsx, metric.tsx) and the .sdk-* helper classes
    widgets may use. Colours come from the theme variables in src/web/styles.css. */
 
+/* The type scale: every fixed text size a widget uses, named by size, so all widgets look alike. Sizes are in the
+   layout's own pixels (a bigger panel enlarges the whole layout). Widgets use the .sdk-text-* classes at the end. */
+:root {
+  --text-xs: 11px; /* captions, footnotes, chart axis labels */
+  --text-sm: 12px; /* secondary text: dates, units, details */
+  --text-md: 13px; /* rows of a list or table */
+  --text-base: 14px; /* normal text (the page's default) */
+  --text-lg: 16px; /* a name or title in a roomy layout */
+  --text-xl: 22px; /* the main value in a fixed layout (a score, a length) */
+  --text-2xl: 32px; /* the same, in a larger fixed layout */
+}
+
+/* The spacing scale, for gaps, margins and paddings (here and in widgets' inline styles, written as plain numbers):
+   0, 2, 4, 6, 8, 12, 16, 24 px. Roughly: 2 between the lines of one item (a title and its artist), 4–6 inside a
+   group, 8 between stacked rows or sections, 12 between things side by side, 16–24 between the columns of a large
+   layout. design-scale.test.ts checks it. */
+
 .sdk-muted {
   color: var(--muted);
 }
@@ -41,7 +58,7 @@
 
 .sdk-stat-label {
   margin-top: 6px;
-  font-size: 12px;
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 
@@ -62,7 +79,7 @@
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
 
@@ -83,7 +100,7 @@
   flex-direction: column;
   gap: 6px;
   margin: 0;
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 
 .sdk-kv > div {
@@ -122,7 +139,7 @@
 .sdk-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -156,7 +173,7 @@
   overflow: hidden;
   /* A word wider than the line ("SOTTOGONNA") would be cut without "…": the clamp only adds it where text wraps. */
   overflow-wrap: break-word;
-  font-size: 13px;
+  font-size: var(--text-md);
   line-height: 1.3;
   color: var(--text);
   text-decoration: none;
@@ -167,7 +184,7 @@ a.sdk-list-title:hover {
 }
 
 .sdk-list-meta {
-  font-size: 11px;
+  font-size: var(--text-xs);
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
@@ -213,4 +230,34 @@ a.sdk-list-title:hover {
 .sdk-fill {
   flex: 1;
   min-height: 0;
+}
+
+/* The type scale (variables at the top). Last in the file, so they win over the size of the building blocks above,
+   e.g. a smaller .sdk-list-title. */
+.sdk-text-xs {
+  font-size: var(--text-xs);
+}
+
+.sdk-text-sm {
+  font-size: var(--text-sm);
+}
+
+.sdk-text-md {
+  font-size: var(--text-md);
+}
+
+.sdk-text-base {
+  font-size: var(--text-base);
+}
+
+.sdk-text-lg {
+  font-size: var(--text-lg);
+}
+
+.sdk-text-xl {
+  font-size: var(--text-xl);
+}
+
+.sdk-text-2xl {
+  font-size: var(--text-2xl);
 }
