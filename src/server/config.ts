@@ -6,6 +6,8 @@ import { formatConfig } from "../shared/config-file";
 import { insideGrid, overlaps } from "../shared/layout";
 import type { Board, DashboardConfig, DashboardSettings, Placement, WidgetInstance } from "../shared/protocol";
 import { CONFIG_VERSION, upgradeConfig } from "./upgrade";
+// Part of the program, not read from disk: the compiled app has no project folder to copy it from.
+import DEFAULT_LAYOUT from "../../config/default.json";
 import {
   CUSTOM_COLORS,
   isBuiltInTheme,
@@ -17,20 +19,22 @@ import {
   type CustomTheme,
 } from "../shared/themes";
 
-const CONFIG_DIR = join(import.meta.dir, "../../config");
-const DEFAULT_CONFIG = join(CONFIG_DIR, "default.json");
 /**
- * The layout in use. Normally the personal, git-ignored config/dashboard.json (created from the
- * default on first start). `MYOLICA_CONFIG=path/to/layout.json` uses another file, e.g. for testing.
+ * The folder with the user's files (layout, API keys): the project's config/ folder, or `MYOLICA_DATA` (the app's
+ * folder in Application Support, see app/macos/main.swift).
  */
-export const CONFIG_FILE = process.env.MYOLICA_CONFIG
-  ? resolve(process.env.MYOLICA_CONFIG)
-  : join(CONFIG_DIR, "dashboard.json");
+const DATA_DIR = process.env.MYOLICA_DATA ?? join(import.meta.dir, "../../config");
+/**
+ * The layout in use: dashboard.json in the data folder, created from the default on first start.
+ * `MYOLICA_CONFIG=path/to/layout.json` uses another file instead (it must exist), e.g. for testing; the API keys
+ * file then sits next to it too (see Secrets.besideLayout).
+ */
+export const CONFIG_FILE = process.env.MYOLICA_CONFIG ? resolve(process.env.MYOLICA_CONFIG) : join(DATA_DIR, "dashboard.json");
 
 export async function loadConfig(knownTypes: ReadonlySet<string>): Promise<DashboardConfig> {
   if (!existsSync(CONFIG_FILE)) {
     if (process.env.MYOLICA_CONFIG) throw new Error(`${CONFIG_FILE} does not exist`);
-    await copyFile(DEFAULT_CONFIG, CONFIG_FILE);
+    await Bun.write(CONFIG_FILE, formatConfig(DEFAULT_LAYOUT));
   }
   const { layout, from } = upgradeConfig(await Bun.file(CONFIG_FILE).json());
   const config = validateConfig(layout, knownTypes);

@@ -1,8 +1,8 @@
 // `bun run app`: builds app/macos/Myolica.app, the native window for the dashboard (app/macos/main.swift).
-// Needs only the Swift compiler of Apple's Command Line Tools. The app runs this project folder with this
-// Bun, so widgets are still edited here: rebuilding the app is only needed when main.swift changes.
+// Needs the Swift compiler of Apple's Command Line Tools. The app is self-contained: the server compiled into one
+// program (Bun included) and the prebuilt page, so it runs without Bun or this folder. Rebuild it to ship changes.
 
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -17,9 +17,9 @@ const CONTENTS = join(APP, "Contents");
 /** The oldest macOS the app runs on (WebKit and AppKit APIs it uses). */
 const MIN_MACOS = "14.0";
 
-/** Runs a command, stopping the build with its output if it fails. */
-async function run(cmd: string[]) {
-  const proc = Bun.spawn(cmd, { stdout: "pipe", stderr: "pipe" });
+/** Runs a command (from the project folder, or `cwd`), stopping the build with its output if it fails. */
+async function run(cmd: string[], cwd = ROOT) {
+  const proc = Bun.spawn(cmd, { cwd, stdout: "pipe", stderr: "pipe" });
   const [out, err, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
   if (code !== 0) {
     console.error(`${cmd[0]} failed:\n${out}${err}`);
@@ -36,6 +36,21 @@ await mkdir(join(CONTENTS, "Resources"), { recursive: true });
 const target = `${process.arch === "x64" ? "x86_64" : "arm64"}-apple-macos${MIN_MACOS}`;
 await run(["swiftc", "-O", "-swift-version", "5", "-target", target, "-o", join(CONTENTS, "MacOS/Myolica"), join(ROOT, "app/macos/main.swift")]);
 
+// The page, and the server as one program. Production is fixed at compile time, so the development-only page
+// bundler (an import in src/server/index.ts) is left out. Executables go in MacOS/, where signing expects them.
+// The compile runs in a temporary folder: Bun 1.4 leaves a copy of itself (.*.bun-build, ~90 MB) where it runs.
+await run([process.execPath, "run", "build"]);
+await cp(join(ROOT, "dist"), join(CONTENTS, "Resources/page"), { recursive: true });
+const compiling = await mkdtemp(join(tmpdir(), "myolica-compile-"));
+await run(
+  [
+    process.execPath, "build", join(ROOT, "src/server/index.ts"), "--compile", "--minify",
+    "--define", 'process.env.NODE_ENV="production"', "--outfile", join(CONTENTS, "MacOS/myolica-server"),
+  ],
+  compiling,
+);
+await rm(compiling, { recursive: true, force: true });
+
 // The icon: the logo with the transparent margin macOS icons have (artwork 824 of 1024 px), rendered by AppKit.
 const work = await mkdtemp(join(tmpdir(), "myolica-icon-"));
 const logo = await Bun.file(join(ROOT, "src/web/logo.svg")).text();
@@ -51,8 +66,6 @@ for (const size of [16, 32, 128, 256, 512]) {
 await run(["iconutil", "-c", "icns", iconset, "-o", join(CONTENTS, "Resources/Myolica.icns")]);
 await rm(work, { recursive: true, force: true });
 
-// MyolicaProject/MyolicaBun: what the app runs (read by `Setup` in main.swift).
-const xml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 await Bun.write(
   join(CONTENTS, "Info.plist"),
   `<?xml version="1.0" encoding="UTF-8"?>
@@ -69,8 +82,6 @@ await Bun.write(
   <key>NSHighResolutionCapable</key><true/>
   <!-- The dashboard is plain http on this computer. -->
   <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
-  <key>MyolicaProject</key><string>${xml(ROOT)}</string>
-  <key>MyolicaBun</key><string>${xml(process.execPath)}</string>
   <key>MyolicaPort</key><integer>7777</integer>
 </dict>
 </plist>

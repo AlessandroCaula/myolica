@@ -3,7 +3,8 @@
 
 import { join } from "node:path";
 
-const DIST = join(import.meta.dir, "../../dist");
+/** The project's dist/, or `MYOLICA_PAGE`: the copy inside the app (see scripts/build-app.ts). */
+const DIST = process.env.MYOLICA_PAGE ?? join(import.meta.dir, "../../dist");
 
 /**
  * The page may load only its own files and talk only to this server, and no other site may embed it: if a
