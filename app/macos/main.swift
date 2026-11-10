@@ -1,7 +1,8 @@
 // Myolica.app: a native window for the dashboard, built by `bun run app` (scripts/build-app.ts).
 //
-// It runs the project it was built from: builds the page, starts the server in production mode as a child
-// process, and shows the dashboard in a WebKit window (the system's own engine, nothing bundled). Quitting
+// Everything it runs is inside it: the compiled server and the page (see scripts/build-app.ts). It starts the
+// server as a child process, with the user's files (layout, API keys, .env) in ~/Library/Application Support/Myolica,
+// and shows the dashboard in a WebKit window (the system's own engine, nothing bundled). Quitting
 // stops the server. Closing the window keeps the app in the menu bar: with no dashboard open the server runs
 // no widgets, so a closed window costs almost nothing. If a server already answers on the port (e.g.
 // `bun run dev`), the app shows that one and leaves it alone.
@@ -10,17 +11,22 @@ import AppKit
 import UniformTypeIdentifiers
 import WebKit
 
-/// Where things are, written into Info.plist by the build script.
+/// Where things are: the server and the page inside the app, the user's files in Application Support.
+/// `PORT` and `MYOLICA_DATA` in the environment win (to run a test copy next to the real one).
 struct Setup {
-  let project: URL
-  let bun: URL
+  let server: URL
+  let page: URL
+  let data: URL
   let port: Int
 
   static func fromBundle() -> Setup? {
+    guard let server = Bundle.main.url(forAuxiliaryExecutable: "myolica-server"), let resources = Bundle.main.resourceURL else { return nil }
+    let environment = ProcessInfo.processInfo.environment
     let info = Bundle.main.infoDictionary ?? [:]
-    guard let project = info["MyolicaProject"] as? String, let bun = info["MyolicaBun"] as? String else { return nil }
-    let port = Int(ProcessInfo.processInfo.environment["PORT"] ?? "") ?? (info["MyolicaPort"] as? Int) ?? 7777
-    return Setup(project: URL(fileURLWithPath: project), bun: URL(fileURLWithPath: bun), port: port)
+    let port = Int(environment["PORT"] ?? "") ?? (info["MyolicaPort"] as? Int) ?? 7777
+    let data = environment["MYOLICA_DATA"].map { URL(fileURLWithPath: $0) }
+      ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Myolica")
+    return Setup(server: server, page: resources.appendingPathComponent("page"), data: data, port: port)
   }
 }
 
@@ -37,7 +43,7 @@ final class Server {
     url = URL(string: "http://127.0.0.1:\(setup.port)/")!
   }
 
-  /// Builds the page and starts the server (unless one already answers), off the main thread.
+  /// Starts the server (unless one already answers), off the main thread.
   func start(done: @escaping (String?) -> Void) {
     DispatchQueue.global().async {
       let problem = self.startNow()
@@ -50,12 +56,10 @@ final class Server {
     if answers() { return nil }
     do {
       let output = try openLog()
-      let build = try run(["run", "build"], output: output)
-      build.waitUntilExit()
-      if build.terminationStatus != 0 { return "The page didn't build." }
-      process = try run(["src/server/index.ts"], output: output, environment: ["NODE_ENV": "production", "PORT": String(setup.port)])
+      try FileManager.default.createDirectory(at: setup.data, withIntermediateDirectories: true)
+      process = try runServer(output: output)
     } catch {
-      return "Couldn't run Bun at \(setup.bun.path)."
+      return "Couldn't start the server: \(error.localizedDescription)"
     }
     // The server is usually up in well under a second; give a slow first start some room.
     for _ in 0..<100 {
@@ -73,12 +77,13 @@ final class Server {
     process.waitUntilExit()
   }
 
-  private func run(_ arguments: [String], output: FileHandle, environment: [String: String] = [:]) throws -> Process {
+  private func runServer(output: FileHandle) throws -> Process {
     let process = Process()
-    process.executableURL = setup.bun
-    process.arguments = arguments
-    process.currentDirectoryURL = setup.project
-    // Bun reads the project's .env itself, from this folder.
+    process.executableURL = setup.server
+    // Run from the data folder: the server reads a .env there itself. src/server/test-server.ts (startLikeApp) runs
+    // the server the same way, to test it: keep the two in step.
+    process.currentDirectoryURL = setup.data
+    let environment = ["PORT": String(setup.port), "MYOLICA_DATA": setup.data.path, "MYOLICA_PAGE": setup.page.path]
     process.environment = ProcessInfo.processInfo.environment.merging(environment) { _, new in new }
     process.standardOutput = output
     process.standardError = output
@@ -120,7 +125,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     makeWindow()
     makeStatusItem()
     guard let setup = Setup.fromBundle() else {
-      return showMessage("This app is missing its setup: build it with <code>bun run app</code>.")
+      return showMessage("This app is missing its server: build it with <code>bun run app</code>.")
     }
     let server = Server(setup: setup)
     self.server = server

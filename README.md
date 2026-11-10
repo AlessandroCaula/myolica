@@ -12,6 +12,22 @@ them, drag a corner to resize, add widgets from the gallery and change their set
 layout to `config/dashboard.json` (created from `config/default.json` on first start). You can also edit that file
 by hand; open dashboards update as soon as it changes.
 
+## The Mac app
+
+```sh
+bun run app                # builds app/macos/Myolica.app (needs Xcode's Command Line Tools: xcode-select --install)
+```
+
+Drag `Myolica.app` to Applications and open it. It shows the dashboard in its own window, keeps a menu bar icon
+when the window is closed, and stops everything when you quit it. Everything it needs is inside it: it runs
+without Bun or this folder, so rebuild it to get your changes.
+
+The app keeps your files in `~/Library/Application Support/Myolica`: the layout (`dashboard.json`), the API keys
+you enter in Settings (`secrets.json`), and an optional `.env`. To bring your setup from this folder, copy
+`config/dashboard.json`, `config/secrets.json` and `.env` there (the ones you have), or export the layout from
+Settings → Layout and import it in the app. The server's log is
+`~/Library/Logs/Myolica/server.log`.
+
 ## Writing a widget
 
 ```sh
