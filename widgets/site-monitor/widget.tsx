@@ -1,0 +1,316 @@
+import {
+  defineSettings,
+  defineWidget,
+  FailedNote,
+  formatPercent,
+  SIZES,
+  Stat,
+  tip,
+  toneColor,
+  useElementSize,
+  type InferSettings,
+  type Tone,
+} from "@myolica/sdk";
+import type { CSSProperties } from "react";
+import { HISTORY, summary, upTimes, type Check } from "./history";
+import type { SiteMonitorData } from "./server";
+import type { ServiceState } from "./check";
+import { SERVICE_NAMES } from "./services";
+
+const settings = defineSettings({
+  sites: {
+    type: "list",
+    item: "site",
+    named: true,
+    placeholder: "https://example.com",
+    default: "Wikipedia: https://www.wikipedia.org; Google: https://www.google.com",
+    label: "Sites",
+    description:
+      "Web addresses to check, also on your network (http://192.168.1.20:8123) or this computer (http://localhost:3000). " +
+      "A site is down when it doesn't answer or answers with a server error. The name is shown instead of the " +
+      'address. Example: "Blog: https://myblog.dk".',
+  },
+  services: {
+    type: "list",
+    item: "service",
+    options: SERVICE_NAMES,
+    default: "GitHub; Cloudflare",
+    label: "Services",
+    description: 'Services whose own status page is read: up, degraded or down, in their words. Example: "GitHub".',
+  },
+  statusPages: {
+    type: "list",
+    item: "status page",
+    named: true,
+    placeholder: "status.example.com",
+    default: "",
+    label: "Other status pages",
+    description:
+      "Status pages of services not in the list above: the page's address. It works with pages made with Statuspage, " +
+      "as many are; the widget says when it couldn't read one. The name is shown instead of the address. " +
+      'Example: "My host: status.myhost.com".',
+  },
+});
+
+export type SiteMonitorSettings = InferSettings<typeof settings>;
+
+type Site = SiteMonitorData["sites"][number];
+
+/** A site or a service, as one row. `site` only for sites: they have a history. */
+interface Row {
+  key: string;
+  name: string;
+  tone: Tone;
+  /** The response time, why it's down, or what the service says. */
+  detail: string;
+  /** The same in a word or two, for a narrow line: a service's state ("Degraded") instead of its words. */
+  brief?: string;
+  /** The same, longer: the address, since when it's down. */
+  hover: string;
+  site?: Site;
+}
+
+const TIME = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
+const ms = (value: number) => (value < 1000 ? `${value} ms` : `${(value / 1000).toFixed(1)} s`);
+
+function siteRow(site: Site): Row {
+  const since = site.downSince === undefined ? "" : ` · down since ${TIME.format(site.downSince)}`;
+  const detail = site.up ? ms(site.ms) : site.reason;
+  return { key: `site:${site.address}`, name: site.name, tone: site.up ? "ok" : "crit", detail, hover: `${site.address} · ${detail}${since}`, site };
+}
+
+const SERVICE_TONES = { up: "ok", degraded: "warn", down: "crit" } as const satisfies Record<ServiceState, Tone>;
+const SERVICE_WORDS = { up: "Up", degraded: "Degraded", down: "Down" } as const satisfies Record<ServiceState, string>;
+
+/** What's wrong comes first (down, then degraded), each group in the settings' order: a panel too small for every
+ * row then hides sites that are up, never one that's down. */
+const RANK: Partial<Record<Tone, number>> = { crit: 0, warn: 1 };
+
+function rows(data: SiteMonitorData): Row[] {
+  const all: Row[] = [
+    ...data.sites.map(siteRow),
+    ...data.services.map((s) => ({
+      key: `service:${s.name}`,
+      name: s.name,
+      tone: SERVICE_TONES[s.state],
+      detail: s.state === "up" ? "Up" : s.text,
+      brief: SERVICE_WORDS[s.state],
+      hover: `${s.name}'s status page · ${s.text}`,
+    })),
+  ];
+  return all.sort((a, b) => (RANK[a.tone] ?? 2) - (RANK[b.tone] ?? 2));
+}
+
+function Dot({ tone }: { tone: Tone }) {
+  return <span style={{ flex: "none", width: "0.6em", height: "0.6em", borderRadius: "50%", background: toneColor(tone) }} />;
+}
+
+/** A row's detail: muted while all is well, in the row's colour when something's wrong. */
+function Detail({ row, text = row.detail, className = "", style }: { row: Row; text?: string; className?: string; style?: CSSProperties }) {
+  const ok = row.tone === "ok";
+  return (
+    <span
+      className={`sdk-ellipsis ${ok ? "sdk-muted " : ""}${className}`}
+      style={{ fontVariantNumeric: "tabular-nums", color: ok ? undefined : toneColor(row.tone), ...style }}
+    >
+      {text}
+    </span>
+  );
+}
+
+/**
+ * The dot, the name and the detail on one line; the detail in colour when something's wrong (`brief` where the line
+ * is narrow). When they don't fit, the detail gives way first (it's also in the hover text): a row must still say
+ * what it is.
+ */
+function Line({ row, brief = false }: { row: Row; brief?: boolean }) {
+  return (
+    <div {...tip(row.hover)} style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+      <Dot tone={row.tone} />
+      <span className="sdk-ellipsis" style={{ flex: "none", maxWidth: "70%" }}>{row.name}</span>
+      <Detail row={row} text={(brief && row.brief) || row.detail} style={{ flex: 1, textAlign: "right" }} />
+    </div>
+  );
+}
+
+/** The dot and the name, with the detail on a second line under the name: for narrow places (tall, wide). */
+function Stacked({ row }: { row: Row }) {
+  return (
+    <div {...tip(row.hover)} style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+        <Dot tone={row.tone} />
+        <span className="sdk-ellipsis">{row.name}</span>
+      </div>
+      {/* Under the name, past the dot. */}
+      <Detail row={row} className="sdk-text-sm" style={{ paddingLeft: "calc(0.6em + 6px)" }} />
+    </div>
+  );
+}
+
+/**
+ * The site's last `HISTORY` checks, oldest on the left: height = response time (against the slowest shown), red
+ * and full height when it was down. Slots not filled yet show a faint baseline, so a new strip reads as filling up,
+ * and every bar keeps its width and place from the first check on. It fills the box it's given.
+ */
+function Bars({ history }: { history: readonly Check[] }) {
+  const slowest = Math.max(1, ...upTimes(history));
+  const slots: (Check | undefined)[] = [...Array<undefined>(HISTORY - history.length), ...history];
+  return (
+    <div
+      {...tip(`The last ${HISTORY} checks, oldest on the left: ${history.length} so far`)}
+      style={{ width: "100%", height: "100%", display: "flex", alignItems: "flex-end" }}
+    >
+      {slots.map((check, i) => (
+        <div key={i} style={{ flex: "1 1 0", height: "100%", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+          <div
+            style={{
+              width: "60%",
+              height: check === undefined ? 2 : check === null ? "100%" : `${Math.max(10, (check / slowest) * 100)}%`,
+              borderRadius: 1,
+              background: check === undefined ? "var(--border)" : toneColor(check === null ? "crit" : "ok"),
+              opacity: typeof check === "number" ? 0.6 : 1,
+            }}
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** What the bars mean, in numbers: "99.2% up · avg 212 ms", or "down since 14:32" while it's down. */
+function Summary({ site }: { site: Site }) {
+  const { uptime, average } = summary(site.history);
+  // Rounded down, so a site that was down once never reads "100%".
+  const floored = Math.floor(uptime * 1000) / 1000;
+  const percent = formatPercent(floored, Number.isInteger(floored * 100) ? 0 : 1);
+  return (
+    <span className="sdk-muted sdk-ellipsis sdk-text-xs" style={{ flex: 1, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+      {site.downSince !== undefined ? (
+        <span style={{ color: toneColor("crit") }}>down since {TIME.format(site.downSince)}</span>
+      ) : (
+        `${percent} up${average !== undefined ? ` · avg ${ms(average)}` : ""}`
+      )}
+    </span>
+  );
+}
+
+/** A row with its site's history (large, full): the bars and the summary under the line, or beside it in full. */
+function SiteLine({ row, full }: { row: Row; full: boolean }) {
+  if (!row.site) return <Line row={row} />;
+  if (full) {
+    return (
+      <div style={{ display: "flex", alignItems: "center", gap: 16, minWidth: 0 }}>
+        <div style={{ flex: "0 0 38%", minWidth: 0 }}>
+          <Line row={row} />
+        </div>
+        <div style={{ flex: 1, minWidth: 0, height: 18 }}>
+          <Bars history={row.site.history} />
+        </div>
+        <div style={{ flex: "0 0 9.5em", display: "flex", minWidth: 0 }}>
+          <Summary site={row.site} />
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="sdk-col" style={{ height: "auto", gap: 4 }}>
+      <Line row={row} />
+      <div style={{ display: "flex", alignItems: "flex-end", gap: 8, height: 16 }}>
+        {/* Half the row, whatever the text beside it says. */}
+        <div style={{ flex: "0 0 50%", height: "100%" }}>
+          <Bars history={row.site.history} />
+        </div>
+        <Summary site={row.site} />
+      </div>
+    </div>
+  );
+}
+
+/** The narrowest an item may get in the wide layout, in px (at the layout's own size). */
+const WIDE_ITEM = 96;
+
+/**
+ * The wide layout: items side by side in two rows, as many as fit; the last place says how many more there are.
+ */
+function Strip({ rows }: { rows: Row[] }) {
+  const [ref, box] = useElementSize<HTMLDivElement>();
+  const columns = box ? Math.max(1, Math.floor(box.width / WIDE_ITEM)) : 1;
+  // Nothing until measured: then two rows of `columns`.
+  const places = box ? columns * 2 : 0;
+  const hidden = rows.length > places ? rows.length - places + 1 : 0;
+  const shown = rows.slice(0, hidden ? places - 1 : places);
+  return (
+    <div
+      ref={ref}
+      className="sdk-text-md"
+      style={{ display: "grid", gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, alignContent: "center", gap: "8px 12px", height: "100%" }}
+    >
+      {shown.map((row) => (
+        <Stacked key={row.key} row={row} />
+      ))}
+      {hidden > 0 && <span className="sdk-muted sdk-text-sm" style={{ alignSelf: "center" }}>+{hidden} more</span>}
+    </div>
+  );
+}
+
+const sizes = { ...SIZES.compactTallWide, full: { w: 4, h: 2 } };
+
+export default defineWidget<SiteMonitorData>()({
+  title: "Site monitor",
+  description: "Whether your sites and services are up, and how fast.",
+  source: "Your sites, and the services' status pages",
+  sizes,
+  defaultSize: "large",
+  settings,
+
+  // small: how many are up, and what's down · medium: one line per site or service, in two columns · tall: one
+  // column, on two lines (name, then detail) · wide: side by side · large: + each site's last hour (bars, uptime,
+  // average) · full: the same, with the bars beside each line.
+  Component({ data, size }) {
+    const all = rows(data);
+
+    if (size.name === "small") {
+      const wrong = all.filter((row) => row.tone !== "ok");
+      const worst = wrong.some((row) => row.tone === "crit") ? "crit" : wrong.length ? "warn" : "ok";
+      return (
+        <Stat
+          fill
+          value={`${all.length - wrong.length}/${all.length}`}
+          tone={worst}
+          label={wrong.length ? `${wrong[0]!.name}${wrong.length > 1 ? ` +${wrong.length - 1}` : ""}` : "all up"}
+        />
+      );
+    }
+
+    if (size.name === "wide") return <Strip rows={all} />;
+
+    if (size.name === "medium") {
+      // Two columns, balanced by the browser (CSS columns): a short list splits in half, a long one fills the
+      // first column, then the second. A row is never split between them.
+      return (
+        <div className="sdk-col" style={{ gap: 4, justifyContent: "center" }}>
+          <ul className="sdk-list sdk-text-md" style={{ display: "block", columns: 2, columnGap: 12, minHeight: 0, overflow: "hidden" }}>
+            {all.map((row) => (
+              <li key={row.key} style={{ breakInside: "avoid", paddingBlock: 2 }}>
+                <Line row={row} brief />
+              </li>
+            ))}
+          </ul>
+          <FailedNote names={data.failed} />
+        </div>
+      );
+    }
+
+    const tall = size.name === "tall";
+    return (
+      <div className="sdk-col" style={{ gap: 4 }}>
+        <ul className="sdk-list sdk-list-fill sdk-text-md" style={{ rowGap: tall ? 12 : 8, justifyContent: tall ? "center" : "flex-start" }}>
+          {all.map((row) => (
+            <li key={row.key}>{tall ? <Stacked row={row} /> : <SiteLine row={row} full={size.name === "full"} />}</li>
+          ))}
+        </ul>
+        <FailedNote names={data.failed} />
+      </div>
+    );
+  },
+});
