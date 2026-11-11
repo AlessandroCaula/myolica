@@ -1,7 +1,19 @@
 import { defineWidget, formatBytes, MetricView, SIZES } from "@myolica/sdk";
 import type { NetworkData } from "./server";
 
-const rate = (bytesPerSecond: number) => `${formatBytes(bytesPerSecond)}/s`;
+/**
+ * A rate as its number and unit, the number at most four digits ("14.3", "512", "1023" KB/s) so the big value
+ * always fits its panel on one line.
+ */
+function rateParts(bytesPerSecond: number) {
+  const [number = "", unit] = formatBytes(bytesPerSecond).split(" ");
+  return { number: Number(number) >= 100 ? Math.round(Number(number)).toString() : number, unit: `${unit}/s` };
+}
+
+const rate = (bytesPerSecond: number) => {
+  const { number, unit } = rateParts(bytesPerSecond);
+  return `${number} ${unit}`;
+};
 
 export default defineWidget<NetworkData>()({
   title: "Network",
@@ -22,10 +34,12 @@ export default defineWidget<NetworkData>()({
     }
     // The chart is scaled to its own peak, which the large layout states, so it isn't an unlabelled line.
     const peak = Math.max(...data.history, 1);
+    const down = rateParts(data.down);
     return (
       <MetricView
         size={size}
-        value={`↓ ${rate(data.down)}`}
+        value={`↓ ${down.number}`}
+        unit={down.unit}
         tone="info"
         history={data.history.map((value) => value / peak)}
         label={`↑ ${rate(data.up)}`}
