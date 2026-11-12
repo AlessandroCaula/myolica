@@ -12,6 +12,8 @@ export function MetricView(props: {
   size: PanelSize<keyof typeof SIZES.compact>;
   /** The main number, formatted, e.g. "42%". */
   value: string;
+  /** Its unit, drawn smaller after it (e.g. "KB/s"): keeps a long value on one line. */
+  unit?: string;
   tone: Tone;
   /** History for the chart, as fractions 0–1 (oldest first). */
   history: readonly number[];
@@ -22,10 +24,10 @@ export function MetricView(props: {
   /** Large: anything between the number and the chart, e.g. per-core bars. */
   extra?: ReactNode;
 }) {
-  const { size, value, tone } = props;
-  if (size.name === "small") return <Stat fill value={value} tone={tone} />;
+  const { size, value, unit, tone } = props;
+  if (size.name === "small") return <Stat fill value={value} unit={unit} tone={tone} />;
 
-  const number = <Stat value={value} tone={tone} label={props.label} />;
+  const number = <Stat value={value} unit={unit} tone={tone} label={props.label} />;
   const chart = (
     <div className="sdk-fill" style={{ alignSelf: "stretch" }}>
       <Sparkline values={props.history} min={0} max={1} tone={tone} />

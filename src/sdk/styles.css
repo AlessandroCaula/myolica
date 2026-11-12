@@ -35,6 +35,8 @@
 .sdk-stat-value {
   font-size: clamp(18px, min(34cqh, 20cqw), 72px);
   font-weight: 500;
+  /* One number, one line: a value too long for its panel is a widget's to shorten, never to wrap. */
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
 }
