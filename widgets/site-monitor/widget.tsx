@@ -226,24 +226,76 @@ function SiteLine({ row, full }: { row: Row; full: boolean }) {
   );
 }
 
+/** A short list: one column in the 2×1, and spaced further apart in a panel two rows tall or more. */
+const FEW = 4;
+
+/** The 2×1's text size, in px (`sdk-text-md`), to know how many rows fit. */
+const ROW_TEXT = 13;
+
+/**
+ * How a 2×1 row can be spaced, roomiest first: its padding above and below and its line height. The first that fits
+ * the panel is used.
+ */
+const SPACINGS = [
+  { padding: 4, lineHeight: 1.5 },
+  { padding: 2, lineHeight: 1.5 },
+  { padding: 0, lineHeight: 1.5 },
+  { padding: 0, lineHeight: 1.25 },
+] as const;
+
+/**
+ * The 2×1: up to `FEW` rows one per line in a single column the whole width (a service's own words fit too), spaced
+ * as roomily as the panel allows; more in two columns, balanced by the browser (CSS columns), a row never split
+ * between them, narrow rows saying a service's state in a word. The room is measured: the panel's height depends on
+ * the screen and on its title, and rows past the bottom of one column would flow out of sight.
+ */
+function Columns({ rows }: { rows: Row[] }) {
+  const [ref, box] = useElementSize<HTMLDivElement>();
+  const fits = (count: number, { padding, lineHeight }: (typeof SPACINGS)[number]) =>
+    !box || count * (ROW_TEXT * lineHeight + 2 * padding) <= box.height;
+  // The roomiest spacing that fits `count` rows one under the other (the tightest when none does).
+  const spacingFor = (count: number) => SPACINGS.find((spacing) => fits(count, spacing)) ?? SPACINGS.at(-1)!;
+  // Two columns for many rows, or when a short panel can't fit even a few in one.
+  const twoColumns = rows.length > FEW || !fits(rows.length, SPACINGS.at(-1)!);
+  const { padding, lineHeight } = spacingFor(twoColumns ? Math.ceil(rows.length / 2) : rows.length);
+  return (
+    <div ref={ref} style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", justifyContent: "center" }}>
+      <ul
+        className="sdk-list sdk-text-md"
+        style={{ display: "block", columns: twoColumns ? 2 : 1, columnGap: 12, minHeight: 0, overflow: "hidden", lineHeight }}
+      >
+        {rows.map((row) => (
+          <li key={row.key} style={{ breakInside: "avoid", paddingBlock: padding }}>
+            <Line row={row} brief={twoColumns} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** The narrowest an item may get in the wide layout, in px (at the layout's own size). */
 const WIDE_ITEM = 96;
 
 /**
- * The wide layout: items side by side in two rows, as many as fit; the last place says how many more there are.
+ * The wide layout: items side by side, spread over the whole width when they fit on one line, else in two rows of
+ * as many as fit, the last place saying how many more there are.
  */
 function Strip({ rows }: { rows: Row[] }) {
   const [ref, box] = useElementSize<HTMLDivElement>();
-  const columns = box ? Math.max(1, Math.floor(box.width / WIDE_ITEM)) : 1;
-  // Nothing until measured: then two rows of `columns`.
-  const places = box ? columns * 2 : 0;
+  const fit = box ? Math.max(1, Math.floor(box.width / WIDE_ITEM)) : 1;
+  // Few enough for one line: spread over the width, wider apart. Otherwise packed, as many as fit.
+  const oneLine = rows.length <= fit;
+  const columns = oneLine ? Math.max(1, rows.length) : fit;
+  // Nothing until measured: then one row, or two rows of `columns`.
+  const places = box ? (oneLine ? fit : columns * 2) : 0;
   const hidden = rows.length > places ? rows.length - places + 1 : 0;
   const shown = rows.slice(0, hidden ? places - 1 : places);
   return (
     <div
       ref={ref}
       className="sdk-text-md"
-      style={{ display: "grid", gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, alignContent: "center", gap: "8px 12px", height: "100%" }}
+      style={{ display: "grid", gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, alignContent: "center", gap: oneLine ? "8px 24px" : "8px 12px", height: "100%" }}
     >
       {shown.map((row) => (
         <Stacked key={row.key} row={row} />
@@ -263,9 +315,9 @@ export default defineWidget<SiteMonitorData>()({
   defaultSize: "large",
   settings,
 
-  // small: how many are up, and what's down · medium: one line per site or service, in two columns · tall: one
-  // column, on two lines (name, then detail) · wide: side by side · large: + each site's last hour (bars, uptime,
-  // average) · full: the same, with the bars beside each line.
+  // small: how many are up, and what's down · medium: one line per site or service, in two columns when many ·
+  // tall: one column, on two lines (name, then detail) · wide: side by side · large: + each site's last hour (bars,
+  // uptime, average) · full: the same, with the bars beside each line.
   Component({ data, size }) {
     const all = rows(data);
 
@@ -285,17 +337,9 @@ export default defineWidget<SiteMonitorData>()({
     if (size.name === "wide") return <Strip rows={all} />;
 
     if (size.name === "medium") {
-      // Two columns, balanced by the browser (CSS columns): a short list splits in half, a long one fills the
-      // first column, then the second. A row is never split between them.
       return (
-        <div className="sdk-col" style={{ gap: 4, justifyContent: "center" }}>
-          <ul className="sdk-list sdk-text-md" style={{ display: "block", columns: 2, columnGap: 12, minHeight: 0, overflow: "hidden" }}>
-            {all.map((row) => (
-              <li key={row.key} style={{ breakInside: "avoid", paddingBlock: 2 }}>
-                <Line row={row} brief />
-              </li>
-            ))}
-          </ul>
+        <div className="sdk-col" style={{ gap: 4 }}>
+          <Columns rows={all} />
           <FailedNote names={data.failed} />
         </div>
       );
@@ -304,7 +348,9 @@ export default defineWidget<SiteMonitorData>()({
     const tall = size.name === "tall";
     return (
       <div className="sdk-col" style={{ gap: 4 }}>
-        <ul className="sdk-list sdk-list-fill sdk-text-md" style={{ rowGap: tall ? 12 : 8, justifyContent: tall ? "center" : "flex-start" }}>
+        {/* Centred: a short list sits in the middle, its rows further apart; a full one fills the panel, so it reads
+            as top-aligned. */}
+        <ul className="sdk-list sdk-list-fill sdk-text-md" style={{ rowGap: all.length <= FEW ? 24 : 12, justifyContent: "center" }}>
           {all.map((row) => (
             <li key={row.key}>{tall ? <Stacked row={row} /> : <SiteLine row={row} full={size.name === "full"} />}</li>
           ))}
