@@ -26,9 +26,8 @@ const settings = defineSettings({
     default: "Wikipedia: https://www.wikipedia.org; Google: https://www.google.com",
     label: "Sites",
     description:
-      "Web addresses to check, also on your network (http://192.168.1.20:8123) or this computer (http://localhost:3000). " +
-      "A site is down when it doesn't answer or answers with a server error. The name is shown instead of the " +
-      'address. Example: "Blog: https://myblog.dk".',
+      "Web addresses to check, also local ones (http://192.168.1.20:8123). The name is shown instead. " +
+      'Example: "Blog: https://myblog.dk".',
   },
   services: {
     type: "list",
@@ -46,9 +45,14 @@ const settings = defineSettings({
     default: "",
     label: "Other status pages",
     description:
-      "Status pages of services not in the list above: the page's address. It works with pages made with Statuspage, " +
-      "as many are; the widget says when it couldn't read one. The name is shown instead of the address. " +
+      "Status pages of other services (made with Statuspage). The name is shown instead. " +
       'Example: "My host: status.myhost.com".',
+  },
+  problemsFirst: {
+    type: "boolean",
+    default: true,
+    label: "Problems first",
+    description: "What's down or degraded comes first; off keeps the order above.",
   },
 });
 
@@ -82,11 +86,14 @@ function siteRow(site: Site): Row {
 const SERVICE_TONES = { up: "ok", degraded: "warn", down: "crit" } as const satisfies Record<ServiceState, Tone>;
 const SERVICE_WORDS = { up: "Up", degraded: "Degraded", down: "Down" } as const satisfies Record<ServiceState, string>;
 
-/** What's wrong comes first (down, then degraded), each group in the settings' order: a panel too small for every
- * row then hides sites that are up, never one that's down. */
+/** Down, then degraded, then the rest. */
 const RANK: Partial<Record<Tone, number>> = { crit: 0, warn: 1 };
 
-function rows(data: SiteMonitorData): Row[] {
+/**
+ * Sites, then services, in the settings' order. With `problemsFirst`, what's wrong moves to the top (by `RANK`, each
+ * group keeping that order), so a panel too small for every row hides rows that are fine, never one that's down.
+ */
+function rows(data: SiteMonitorData, problemsFirst: boolean): Row[] {
   const all: Row[] = [
     ...data.sites.map(siteRow),
     ...data.services.map((s) => ({
@@ -98,7 +105,7 @@ function rows(data: SiteMonitorData): Row[] {
       hover: `${s.name}'s status page · ${s.text}`,
     })),
   ];
-  return all.sort((a, b) => (RANK[a.tone] ?? 2) - (RANK[b.tone] ?? 2));
+  return problemsFirst ? all.sort((a, b) => (RANK[a.tone] ?? 2) - (RANK[b.tone] ?? 2)) : all;
 }
 
 function Dot({ tone }: { tone: Tone }) {
@@ -318,8 +325,8 @@ export default defineWidget<SiteMonitorData>()({
   // small: how many are up, and what's down · medium: one line per site or service, in two columns when many ·
   // tall: one column, on two lines (name, then detail) · wide: side by side · large: + each site's last hour (bars,
   // uptime, average) · full: the same, with the bars beside each line.
-  Component({ data, size }) {
-    const all = rows(data);
+  Component({ data, settings, size }) {
+    const all = rows(data, settings.problemsFirst);
 
     if (size.name === "small") {
       const wrong = all.filter((row) => row.tone !== "ok");
