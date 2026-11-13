@@ -15,10 +15,15 @@ export function contrast(a: string, b: string): number {
   return (light! + 0.05) / (dark! + 0.05);
 }
 
-/** A colour code typed by hand ("#1E1A2B", "1e1a2b") as "#1e1a2b"; undefined when it isn't one. */
+/**
+ * A colour code typed by hand ("#1E1A2B", "1e1a2b") or written short ("#fff", as the built page's styles have
+ * them) as "#1e1a2b" / "#ffffff"; undefined when it isn't one.
+ */
 export function parseHex(text: string): string | undefined {
-  const digits = /^#?([0-9a-f]{6})$/i.exec(text.trim())?.[1];
-  return digits && `#${digits.toLowerCase()}`;
+  const digits = /^#?([0-9a-f]{6}|[0-9a-f]{3})$/i.exec(text.trim())?.[1];
+  if (!digits) return undefined;
+  const full = digits.length === 3 ? [...digits].map((digit) => digit + digit).join("") : digits;
+  return `#${full.toLowerCase()}`;
 }
 
 /** Whether a background is dark: white text would read better on it than black. */

@@ -10,7 +10,7 @@ import {
   type CustomColors,
 } from "../shared/themes";
 import type { DashboardSettings } from "../shared/protocol";
-import { isDark } from "./colors";
+import { isDark, parseHex } from "./colors";
 import { readStored, store } from "../sdk/storage";
 
 /** What's on screen: a built-in theme, or a user's theme's colours. */
@@ -66,10 +66,11 @@ export function showTheme(settings: DashboardSettings | undefined) {
 /** Shows colours without saving or remembering them: a colour while it's being picked. */
 export const previewColors = (colors: CustomColors) => paint(colors);
 
-/** The colours on screen now, to start a new theme from. */
+/** The colours on screen now, to start a new theme from (full "#rrggbb", though the built styles shorten some). */
 export function shownColors(): CustomColors {
   const style = getComputedStyle(document.documentElement);
-  const colors = Object.fromEntries(CUSTOM_COLORS.map((name) => [name, style.getPropertyValue(`--${name}`).trim()]));
+  const read = (name: string) => parseHex(style.getPropertyValue(`--${name}`)) ?? "";
+  const colors = Object.fromEntries(CUSTOM_COLORS.map((name) => [name, read(name)]));
   if (!isCustomColors(colors)) throw new Error("This theme's colours can't be copied");
   return colors;
 }
