@@ -57,20 +57,18 @@ const HOUR_COLUMN_PX = 46;
 /**
  * Every layout names the place (click: the next one). small → icon + temperature · medium → + description and
  * rain summary · tall → one row per hour, the next days · wide → the current weather beside the hours · large →
- * + high/low, wind and hours · forecast → the details beside the current weather, + the next days · full → +
- * chance of rain and wind per hour, bigger days.
+ * + high/low, wind and hours · forecast → the details beside the current weather, + the next days · details → +
+ * chance of rain and wind per hour · full → + bigger days.
  */
 const sizes = {
   ...SIZES.compactTallWide,
   forecast: { w: 3, h: 2 },
+  details: { w: 3, h: 3 },
   full: { w: 4, h: 3 },
 };
 
-/**
- * The layouts with hours: a panel taller than the layout shares the extra height evenly above, between and below
- * the rows (not all between them); the bottom row is kept a little off the edge when there's none.
- */
-const SPREAD = { justifyContent: "space-evenly", paddingBottom: 6 } as const;
+/** The layouts with hours spread their rows (`sdk-spread`); the bottom row is kept a little off the edge. */
+const OFF_EDGE = { paddingBottom: 6 } as const;
 
 /** One row of hours, as many as fit the width. `extended` adds each hour's chance of rain and wind. */
 function HourlyStrip({ hours, dayNames, extended, units }: { hours: Hour[]; dayNames: string[]; extended: boolean; units: Units }) {
@@ -299,7 +297,7 @@ export default defineWidget<WeatherData>()({
 
     const [today, ...nextDays] = place.daily;
     const dayNames = nextDays.map((day) => weekday.format(localDay(day.date)));
-    const hours = <HourlyStrip hours={place.hourly} dayNames={dayNames} extended={size.name === "full"} units={units} />;
+    const hours = <HourlyStrip hours={place.hourly} dayNames={dayNames} extended={size.name === "details" || size.name === "full"} units={units} />;
     const highLow = today && `High ${today.max}° · Low ${today.min}°`;
     const wind = `Wind ${place.wind} ${UNIT_SYSTEMS[units].wind} ${place.windFrom}`;
 
@@ -336,7 +334,7 @@ export default defineWidget<WeatherData>()({
 
     if (size.name === "large") {
       return (
-        <div className="sdk-col" style={SPREAD}>
+        <div className="sdk-spread" style={OFF_EDGE}>
           {current}
           <div className="sdk-muted sdk-text-sm" style={{ lineHeight: 1.6 }}>
             <div>{location}</div>
@@ -348,9 +346,9 @@ export default defineWidget<WeatherData>()({
       );
     }
 
-    // forecast and full: current conditions with the details beside them, the hours, the next days.
+    // forecast, details and full: current conditions with the details beside them, the hours, the next days.
     return (
-      <div className="sdk-col" style={{ ...SPREAD, gap: 8 }}>
+      <div className="sdk-spread" style={OFF_EDGE}>
         <div className="sdk-row" style={{ alignItems: "center" }}>
           {current}
           <div className="sdk-muted sdk-text-sm" style={{ lineHeight: 1.6, textAlign: "right", minWidth: 0 }}>

@@ -24,7 +24,7 @@ export default defineWidget<SystemData>()({
     // small: just the two percentages
     if (size.name === "small") {
       return (
-        <div className="sdk-col" style={{ justifyContent: "center" }}>
+        <div className="sdk-spread">
           <KeyValue
             items={[
               ["Disk", formatPercent(diskUsed)],
@@ -38,7 +38,7 @@ export default defineWidget<SystemData>()({
     const batteryState = battery && (battery.charging ? "charging" : battery.pluggedIn ? "plugged in" : "on battery");
     const batteryTime = battery?.remaining && ` · ${battery.remaining} ${battery.charging ? "to full" : "left"}`;
     const meters = (
-      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <>
         <Meter label="Disk" value={diskUsed} text={`${formatBytes(disk.used, 0)} / ${formatBytes(disk.total, 0)}`} />
         {battery && (
           <Meter
@@ -48,16 +48,16 @@ export default defineWidget<SystemData>()({
             text={`${formatPercent(battery.level)} · ${batteryState}${batteryTime || ""}`}
           />
         )}
-      </div>
+      </>
     );
 
-    if (size.name === "medium") return <div className="sdk-col" style={{ justifyContent: "center" }}>{meters}</div>;
+    if (size.name === "medium") return <div className="sdk-spread">{meters}</div>;
 
     const memory = `${formatBytes(hardware.memory, 0)} memory`;
     const uptime = ["Uptime", <Uptime since={data.bootTime} />] as const;
     if (size.name === "large") {
       return (
-        <div className="sdk-col" style={{ justifyContent: "center", gap: 16 }}>
+        <div className="sdk-spread">
           <KeyValue items={[[data.hostname, hardware.osVersion], [hardware.chip, memory], uptime]} />
           {meters}
         </div>
@@ -66,8 +66,8 @@ export default defineWidget<SystemData>()({
 
     const health = hardware.batteryHealth;
     return (
-      <div style={{ display: "flex", gap: 24, height: "100%", alignItems: "center" }}>
-        <div style={{ flex: 1, minWidth: 0 }}>
+      <div style={{ display: "flex", gap: 24, height: "100%" }}>
+        <div className="sdk-spread" style={{ flex: 1, minWidth: 0 }}>
           <KeyValue
             items={[
               [data.hostname, hardware.osVersion],
@@ -80,7 +80,7 @@ export default defineWidget<SystemData>()({
             ]}
           />
         </div>
-        <div className="sdk-col" style={{ flex: 1, minWidth: 0, height: "auto", gap: 12 }}>
+        <div className="sdk-spread" style={{ flex: 1, minWidth: 0 }}>
           {meters}
           {health && (
             <span className="sdk-muted sdk-text-sm">

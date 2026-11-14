@@ -248,7 +248,6 @@ export default defineWidget()({
   // One list: a bigger panel shows more tasks, not bigger ones.
   sizes: SIZES.compactTall,
   defaultSize: "large",
-  scale: false,
   settings,
 
   Component({ settings, updateSettings }) {

@@ -246,8 +246,6 @@ export default defineWidget<PullRequestsData>()({
     },
   },
   sizes: { ...SIZES.compactTall, full: { w: 4, h: 2 } },
-  // Lists: a bigger panel shows more rows at the same size, not the same rows enlarged.
-  scale: false,
   defaultSize: "large",
   settings,
 

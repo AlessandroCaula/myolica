@@ -76,10 +76,9 @@ export default defineWidget<MusicChartsData>()({
   source: "Spotify (through kworb.net), or Deezer",
   // small → the #1 · medium → the top rows, with yesterday's plays · tall → the chart's name, the #1 with its
   // cover, then the next songs as text · large → + the chart's name (to switch charts), where it's from and its day.
-  // A bigger panel shows more rows (scale: false), in two columns from 4 cells wide.
+  // A bigger panel shows more rows, in two columns from 4 cells wide.
   sizes: SIZES.compactTall,
   defaultSize: "large",
-  scale: false,
   settings,
 
   Component({ data, size }) {

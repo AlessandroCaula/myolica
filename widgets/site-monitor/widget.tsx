@@ -231,7 +231,7 @@ function SiteLine({ row, full }: { row: Row; full: boolean }) {
   );
 }
 
-/** A short list: one column in the 2×1, and spaced further apart in a panel two rows tall or more. */
+/** A short list: one column in the 2×1. */
 const FEW = 4;
 
 /** The 2×1's text size, in px (`sdk-text-md`), to know how many rows fit. */
@@ -353,9 +353,8 @@ export default defineWidget<SiteMonitorData>()({
     const tall = size.name === "tall";
     return (
       <div className="sdk-col" style={{ gap: 4 }}>
-        {/* Centred: a short list sits in the middle, its rows further apart; a full one fills the panel, so it reads
-            as top-aligned. */}
-        <ul className="sdk-list sdk-list-fill sdk-text-md" style={{ rowGap: all.length <= FEW ? 24 : 12, justifyContent: "center" }}>
+        {/* The rows share the panel's height: room left over goes evenly between them (and a gap above and below), not in one empty block. */}
+        <ul className="sdk-list sdk-list-fill sdk-text-md" style={{ rowGap: 12 }}>
           {all.map((row) => (
             <li key={row.key}>{tall ? <Stacked row={row} /> : <SiteLine row={row} full={size.name === "full"} />}</li>
           ))}

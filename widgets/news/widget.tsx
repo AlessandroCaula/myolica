@@ -23,11 +23,10 @@ export default defineWidget<NewsData>()({
   title: "News",
   description: "The latest headlines from your feeds; click one to open it.",
   source: "Your RSS/Atom feeds",
-  // One list: a bigger panel shows more headlines (scale: false), so both sizes render the same way.
+  // One list: a bigger panel shows more headlines, so both sizes render the same way.
   // Below 2×1 a headline doesn't fit.
   sizes: { medium: { w: 2, h: 1 }, large: { w: 2, h: 2 } },
   defaultSize: "large",
-  scale: false,
   settings,
 
   Component({ data }) {

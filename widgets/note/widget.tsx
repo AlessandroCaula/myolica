@@ -14,7 +14,6 @@ export default defineWidget()({
   // One text area: a bigger panel shows more lines, not bigger letters.
   sizes: { small: { w: 1, h: 1 }, large: { w: 2, h: 2 } },
   defaultSize: "large",
-  scale: false,
   settings,
 
   Component({ settings, updateSettings }) {

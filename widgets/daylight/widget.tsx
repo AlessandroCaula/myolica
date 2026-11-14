@@ -103,9 +103,11 @@ export default defineWidget<DaylightData>()({
     const time = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone });
     const at = (ms: number | undefined) => (ms === undefined ? "—" : time.format(ms));
     const change = today.length - data.yesterday;
+    // The times and the day's length are the widget's big numbers: their size in a 2×2, bigger in a bigger panel.
+    const big = { fontSize: "max(var(--text-xl), min(9cqh, 8cqw))" };
 
     const times = (
-      <div className="sdk-text-xl" style={{ display: "grid", gridTemplateColumns: "auto auto", alignItems: "center", gap: "4px 8px" }}>
+      <div style={{ ...big, display: "grid", gridTemplateColumns: "auto auto", alignItems: "center", gap: "0.2em 0.35em" }}>
         <SunIcon rising />
         <span style={{ fontVariantNumeric: "tabular-nums" }}>{at(today.rise)}</span>
         <SunIcon rising={false} />
@@ -114,7 +116,7 @@ export default defineWidget<DaylightData>()({
     );
     const length = (
       <div>
-        <div className="sdk-text-xl" style={{ fontWeight: 500, whiteSpace: "nowrap" }}>{formatLength(today.length)}</div>
+        <div style={{ ...big, fontWeight: 500, whiteSpace: "nowrap" }}>{formatLength(today.length)}</div>
         <div className="sdk-muted sdk-text-xs" style={{ whiteSpace: "nowrap" }}>
           {formatDayChange(change)} vs yesterday
         </div>
@@ -168,7 +170,7 @@ export default defineWidget<DaylightData>()({
     ];
 
     return (
-      <div className="sdk-col" style={{ justifyContent: "space-evenly", gap: 12 }}>
+      <div className="sdk-spread" style={{ gap: 12 }}>
         {place}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
           {times}

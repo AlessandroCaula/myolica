@@ -18,7 +18,7 @@
     {"id":"weather-4x3","type":"weather","title":"Weather 4×3"},
     {"id":"system-2x2","type":"system","title":"System 2×2"},
     {"id":"memory-2x2","type":"memory","title":"Memory 2×2"},
-    {"id":"cpu-3x2","type":"cpu","title":"CPU 3×2 (2×2 scaled)"},
+    {"id":"cpu-3x2","type":"cpu","title":"CPU 3×2 (2×2 with more room)"},
     {"id":"memory-1x2","type":"memory","title":"Mem 1×2"},
     {"id":"clock-2x2","type":"clock"},
     {"id":"calendar-1x1","type":"calendar"},

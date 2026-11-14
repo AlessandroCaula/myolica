@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { layoutFor, SIZES, zoomFor } from "./size";
+import { layoutFor, SIZES } from "./size";
 
 describe("layoutFor", () => {
   test("picks the largest layout that fits both ways", () => {
@@ -35,9 +35,3 @@ describe("layoutFor", () => {
   });
 });
 
-describe("zoomFor", () => {
-  test("enlarges as much as fits both ways", () => {
-    expect(zoomFor({ w: 2, h: 2 }, { w: 3, h: 3 })).toBe(1.5);
-    expect(zoomFor({ w: 2, h: 2 }, { w: 4, h: 2 })).toBe(1);
-  });
-});
