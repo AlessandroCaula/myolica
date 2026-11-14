@@ -1,5 +1,6 @@
 // API keys over HTTP, on the real server: they're saved apart from the layout, only this user can read them, and they
-// never come back to the page, whether asked for directly or as part of anything else the page receives.
+// never come back to the page, whether asked for directly or as part of anything else the page receives. Checked on
+// FOOTBALL_DATA_KEY; the other keys widgets declare are listed too.
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { stat } from "node:fs/promises";
@@ -39,12 +40,15 @@ async function greeting(): Promise<string> {
 
 describe("saving a key", () => {
   test("says which keys widgets use, and that they're not set", async () => {
-    expect(await states()).toEqual({ FOOTBALL_DATA_KEY: MISSING });
+    // Every key some widget declares, not only the layout's: each as a status, never a value.
+    const all = await states();
+    expect(all).toMatchObject({ FOOTBALL_DATA_KEY: MISSING });
+    for (const status of Object.values(all)) expect(Object.keys(status as object).sort()).toEqual(["refused", "set"]);
   });
 
   test("saves it apart from the layout, in a file only this user can read", async () => {
     expect((await put("FOOTBALL_DATA_KEY", { value: ` ${KEY} ` })).status).toBe(204);
-    expect(await states()).toEqual({ FOOTBALL_DATA_KEY: { set: "saved", refused: false } });
+    expect(await states()).toMatchObject({ FOOTBALL_DATA_KEY: { set: "saved", refused: false } });
     const file = join(dirname(server.file), "secrets.json");
     expect(await Bun.file(file).json()).toEqual({ FOOTBALL_DATA_KEY: KEY });
     expect((await stat(file)).mode & 0o777).toBe(0o600);
@@ -58,7 +62,7 @@ describe("saving a key", () => {
 
   test("removes it", async () => {
     expect((await put("FOOTBALL_DATA_KEY", { value: null })).status).toBe(204);
-    expect(await states()).toEqual({ FOOTBALL_DATA_KEY: MISSING });
+    expect(await states()).toMatchObject({ FOOTBALL_DATA_KEY: MISSING });
   });
 });
 
@@ -67,7 +71,7 @@ describe("refused, changing nothing", () => {
     expect((await put("FOOTBALL_DATA_KEY", { value: KEY }, { origin: "https://evil.example" })).status).toBe(403);
     const plain = await fetch(`${server.base}/api/keys/FOOTBALL_DATA_KEY`, { method: "PUT", body: KEY });
     expect(plain.status).toBe(415);
-    expect(await states()).toEqual({ FOOTBALL_DATA_KEY: MISSING });
+    expect(await states()).toMatchObject({ FOOTBALL_DATA_KEY: MISSING });
   });
 
   test("a request addressed to another name (DNS rebinding)", async () => {
@@ -78,6 +82,6 @@ describe("refused, changing nothing", () => {
     expect((await put("PATH", { value: "x" })).status).toBe(404);
     expect((await put("FOOTBALL_DATA_KEY", { value: "two words" })).status).toBe(400);
     expect((await put("FOOTBALL_DATA_KEY", { value: 42 })).status).toBe(400);
-    expect(await states()).toEqual({ FOOTBALL_DATA_KEY: MISSING });
+    expect(await states()).toMatchObject({ FOOTBALL_DATA_KEY: MISSING });
   });
 });

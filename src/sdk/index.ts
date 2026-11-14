@@ -39,6 +39,8 @@ export interface KeySpec {
   purpose: string;
   /** Where to get one (http(s)): "https://www.football-data.org/client/register". */
   signup: string;
+  /** The widget can't work without it (it's not just better with it): Settings says so. */
+  required?: boolean;
 }
 
 export interface WidgetDefinition<D = undefined, S extends SettingsSchema = {}, Z extends SizeMap = SizeMap> {

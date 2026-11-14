@@ -96,14 +96,16 @@ function KeyNote(props: { keys: Record<string, KeySpec>; onOpen: () => void }) {
         if (key.set === "missing") {
           return (
             <p key={name} className="edit-help">
-              Works better with a free {spec.service} key. {open("Add it in Settings → API keys")}
+              {spec.required ? `Needs a ${spec.service} key.` : `Works better with a free ${spec.service} key.`}{" "}
+              {open("Add it in Settings → API keys")}
             </p>
           );
         }
         if (key.refused) {
           return (
             <p key={name} className="edit-error">
-              {spec.service} refused your key: the widget works without it. {open("Check it in Settings → API keys")}
+              {spec.service} refused your key{spec.required ? "." : ": the widget works without it."}{" "}
+              {open("Check it in Settings → API keys")}
             </p>
           );
         }

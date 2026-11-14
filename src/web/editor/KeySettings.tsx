@@ -32,7 +32,7 @@ export function KeySettings() {
   if (!status) return null;
   return (
     <>
-      <p>Free keys that give some widgets more data, entered once for all of them.</p>
+      <p>Keys that some widgets need or work better with, entered once for all of them.</p>
       {KEYS.map((key) => (
         <KeyRow key={key.name} spec={key} status={status[key.name] ?? NOT_SET} onChange={reload} />
       ))}
@@ -76,7 +76,7 @@ function KeyRow({ spec, status, onChange }: { spec: DeclaredKey; status: KeyStat
   };
   const save = () => value.trim() && void change(value.trim());
   const remove = () => {
-    if (window.confirm(`Remove your ${spec.service} key? Widgets using it go back to working without it.`)) void change(null);
+    if (window.confirm(`Remove your ${spec.service} key? Widgets using it go back to working without it, or stop if they need it.`)) void change(null);
   };
 
   return (
