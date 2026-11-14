@@ -306,14 +306,10 @@ body,
   padding: 8px 12px 12px;
 }
 
-/*
- * The widget's layout. In a panel bigger than the layout, everything is enlarged by --zoom (see
- * zoomFor). It's also the size container, so widgets' cqw/cqh units follow the panel's real size.
- */
+/* The widget's layout, and its size container: widgets' cqw/cqh units follow the panel's real size. */
 .panel-layout {
   width: 100%;
   height: 100%;
-  zoom: var(--zoom);
   container-type: size;
 }
 

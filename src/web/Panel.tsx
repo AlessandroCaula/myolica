@@ -1,7 +1,7 @@
 import { Component, memo, useCallback, useMemo, type CSSProperties, type ReactNode } from "react";
 import { InstanceContext } from "../sdk/context";
 import { resolveSettings } from "../sdk/settings";
-import { layoutFor, zoomFor } from "../sdk/size";
+import { layoutFor } from "../sdk/size";
 import { tip } from "../sdk/tooltip";
 import type { PlacedWidget, Rect } from "../shared/layout";
 import type { WidgetInstance } from "../shared/protocol";
@@ -27,15 +27,12 @@ export const Panel = memo(function Panel({ instance }: { instance: PlacedWidget 
     () => resolveSettings(entry?.definition.settings, instance.settings),
     [entry, instance.settings],
   );
-  // Which layout to show, and how much to enlarge it, depend only on the cells occupied.
-  const layout = useMemo(() => {
+  // Which layout to show depends only on the cells occupied.
+  const size = useMemo(() => {
     if (!entry) return undefined;
-    const { sizes } = entry.definition;
     const cells = { w: instance.w, h: instance.h };
-    const name = layoutFor(sizes, cells);
-    if (name === undefined) return undefined;
-    const zoom = entry.definition.scale === false ? 1 : zoomFor(sizes[name]!, cells);
-    return { size: { name, cells }, style: { "--zoom": zoom } as CSSProperties };
+    const name = layoutFor(entry.definition.sizes, cells);
+    return name === undefined ? undefined : { name, cells };
   }, [entry, instance.w, instance.h]);
 
   const updateSettings = useCallback((patch: Record<string, unknown>) => saveSettings(instance.id, patch), [instance.id]);
@@ -62,16 +59,16 @@ export const Panel = memo(function Panel({ instance }: { instance: PlacedWidget 
       )}
       {state?.error && <span className="panel-status" {...tip(state.error)} />}
       <div className="panel-body">
-        {!layout ? (
+        {!size ? (
           <div className="panel-message">Too small for this widget</div>
         ) : waiting ? (
           <div className="panel-message">{state?.error ?? "Loading…"}</div>
         ) : (
-          // The layout is drawn at its own size and enlarged as a whole to fill a bigger panel.
-          <div className="panel-layout" style={layout.style}>
+          // The layout fills the panel; a bigger panel gives it more room, never bigger text.
+          <div className="panel-layout">
             <WidgetBoundary resetKey={state?.updatedAt}>
               <InstanceContext.Provider value={instance.id}>
-                <definition.Component data={state?.data} settings={settings} size={layout.size} updateSettings={updateSettings} />
+                <definition.Component data={state?.data} settings={settings} size={size} updateSettings={updateSettings} />
               </InstanceContext.Provider>
             </WidgetBoundary>
           </div>

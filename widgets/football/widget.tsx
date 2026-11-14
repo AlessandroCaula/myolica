@@ -257,7 +257,7 @@ export default defineWidget<FootballData>()({
       data.results.slice(-count).map((m) => <Row key={m.time} lead={<Result match={m} />} opponent={versus(m)} when={DAY.format(m.time)} />);
     // The competition only fits in the full layout.
     const full = size.name === "full";
-    const fixtures = (count: number) =>
+    const fixtures = (count?: number) =>
       data.fixtures.slice(0, count).map((m) => (
         <Row
           key={m.time}
@@ -279,14 +279,21 @@ export default defineWidget<FootballData>()({
       );
     }
 
+    // Each heading shares its first row's place, so it's never left apart from its rows (or alone at the bottom).
+    const group = (heading: string, rows: ReactNode[]) =>
+      rows.map((row, i) => (
+        <li key={`${heading}${i}`}>
+          {i === 0 && <Heading>{heading}</Heading>}
+          {row}
+        </li>
+      ));
+    // The last results, then as many coming matches as fit; rows spread over the rest.
     const matches = (
-      <div className="sdk-col sdk-text-md" style={{ gap: 6 }}>
-        {liveRow}
-        <Heading>Results</Heading>
-        {results(data.live ? 4 : 5)}
-        <Heading>Next</Heading>
-        {fixtures(3)}
-      </div>
+      <ul className="sdk-list sdk-list-fill sdk-text-md" style={{ rowGap: 6 }}>
+        {liveRow && <li>{liveRow}</li>}
+        {group("Results", results(data.live ? 4 : 5))}
+        {group("Next", fixtures())}
+      </ul>
     );
     if (size.name === "large") return matches;
 

@@ -1,8 +1,8 @@
 /* Styles of the SDK's building blocks (components.tsx, metric.tsx) and the .sdk-* helper classes
    widgets may use. Colours come from the theme variables in src/web/styles.css. */
 
-/* The type scale: every fixed text size a widget uses, named by size, so all widgets look alike. Sizes are in the
-   layout's own pixels (a bigger panel enlarges the whole layout). Widgets use the .sdk-text-* classes at the end. */
+/* The type scale: every fixed text size a widget uses, named by size, so all widgets look alike. Fixed pixels: a bigger
+   panel never enlarges them. Widgets use the .sdk-text-* classes at the end. */
 :root {
   --text-xs: 11px; /* captions, footnotes, chart axis labels */
   --text-sm: 12px; /* secondary text: dates, units, details */
@@ -33,7 +33,8 @@
 }
 
 .sdk-stat-value {
-  font-size: clamp(18px, min(34cqh, 20cqw), 72px);
+  /* Grows with the panel, so a bigger panel shows the number bigger (the rest of the text keeps its size). */
+  font-size: max(18px, min(34cqh, 20cqw));
   font-weight: 500;
   /* One number, one line: a value too long for its panel is a widget's to shorten, never to wrap. */
   white-space: nowrap;
@@ -49,7 +50,7 @@
 }
 
 .sdk-stat-fill .sdk-stat-value {
-  font-size: clamp(18px, min(60cqh, 34cqw), 140px);
+  font-size: max(18px, min(60cqh, 34cqw));
 }
 
 .sdk-stat-unit {
@@ -214,12 +215,25 @@ a.sdk-list-title:hover {
   white-space: nowrap;
 }
 
-.sdk-col {
+.sdk-col,
+.sdk-spread {
   display: flex;
   flex-direction: column;
   gap: 8px;
   height: 100%;
   min-height: 0;
+}
+
+/*
+ * A column (`sdk-col`) whose rows share the panel's height: room left over goes evenly between them (and above and
+ * below), so a bigger panel spreads them instead of leaving one empty block. A `KeyValue` inside spreads its rows too.
+ */
+.sdk-spread {
+  justify-content: space-evenly;
+}
+
+.sdk-spread > .sdk-kv {
+  display: contents;
 }
 
 .sdk-row {

@@ -129,7 +129,7 @@ export default defineWidget()({
       );
     }
     return (
-      <div className="sdk-col" style={{ justifyContent: "space-evenly", gap: 8, overflow: "hidden" }}>
+      <div className="sdk-spread" style={{ overflow: "hidden" }}>
         {rows}
         {note}
       </div>

@@ -3,7 +3,7 @@
 //
 // A widget declares named layouts in cells, e.g. { small: 1×1, medium: 2×1, large: 2×2 }. A panel
 // shows the largest declared layout that fits inside it (enough columns AND rows). A bigger panel
-// keeps that layout and enlarges all of it — text, spacing, icons — by `zoomFor()`.
+// keeps that layout and gives it more room (more rows, more space between them), never bigger text.
 
 /** A size in grid cells: `w` columns × `h` rows. */
 export interface GridSize {
@@ -59,14 +59,6 @@ export const SIZES = {
     large: { w: 2, h: 2 },
   },
 } as const satisfies Record<string, SizeMap>;
-
-/**
- * How much a layout is enlarged to fill a bigger panel: the largest factor at which it still fits
- * both ways (a 2×2 layout in a 3×3 panel → 1.5; in a 4×2 panel → 1, it only gets wider).
- */
-export function zoomFor(layout: GridSize, cells: GridSize): number {
-  return Math.min(cells.w / layout.w, cells.h / layout.h);
-}
 
 /**
  * The layout a panel of `cells` shows: the largest declared size that fits (by area; on a tie the

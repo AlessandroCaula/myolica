@@ -53,11 +53,6 @@ export interface WidgetDefinition<D = undefined, S extends SettingsSchema = {}, 
   sizes: Z;
   /** The layout new instances start at. */
   defaultSize: keyof Z & string;
-  /**
-   * Whether a bigger panel enlarges the layout (text, spacing) to fill it. Defaults to true. Set false for
-   * widgets that fill extra space with more content instead, e.g. more rows of a `<List fill>`.
-   */
-  scale?: boolean;
   /** Shown as a card (title bar + background) unless the instance overrides it. Defaults to true. */
   card?: boolean;
   settings?: S;

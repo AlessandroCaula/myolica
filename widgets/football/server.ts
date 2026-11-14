@@ -5,8 +5,8 @@ import type { Game, TeamData } from "./games";
 import type { FootballSettings } from "./widget";
 
 const RESULTS = 5;
-/** As many as the widget shows at most. */
-const FIXTURES = 3;
+/** More than a 2×2 shows: a taller panel lists as many of them as fit. */
+const FIXTURES = 10;
 
 const KEY = "FOOTBALL_DATA_KEY";
 
