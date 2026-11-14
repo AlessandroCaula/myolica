@@ -6,7 +6,7 @@ import { searchPlace } from "./places";
 
 export type { Duration } from "./duration";
 export { proxyImage } from "../server/images";
-export { BROWSER_HEADERS, fetchJson, fetchText, HttpError } from "./http";
+export { BROWSER_HEADERS, fetchJson, fetchText, HttpError, postJson } from "./http";
 export { parseNamedList } from "./settings";
 export type { Place } from "./places";
 

@@ -1,6 +1,8 @@
 import {
   defineSettings,
   defineWidget,
+  Dot,
+  DOT_INDENT,
   FailedNote,
   formatPercent,
   SIZES,
@@ -108,10 +110,6 @@ function rows(data: SiteMonitorData, problemsFirst: boolean): Row[] {
   return problemsFirst ? all.sort((a, b) => (RANK[a.tone] ?? 2) - (RANK[b.tone] ?? 2)) : all;
 }
 
-function Dot({ tone }: { tone: Tone }) {
-  return <span style={{ flex: "none", width: "0.6em", height: "0.6em", borderRadius: "50%", background: toneColor(tone) }} />;
-}
-
 /** A row's detail: muted while all is well, in the row's colour when something's wrong. */
 function Detail({ row, text = row.detail, className = "", style }: { row: Row; text?: string; className?: string; style?: CSSProperties }) {
   const ok = row.tone === "ok";
@@ -149,7 +147,7 @@ function Stacked({ row }: { row: Row }) {
         <span className="sdk-ellipsis">{row.name}</span>
       </div>
       {/* Under the name, past the dot. */}
-      <Detail row={row} className="sdk-text-sm" style={{ paddingLeft: "calc(0.6em + 6px)" }} />
+      <Detail row={row} className="sdk-text-sm" style={{ paddingLeft: DOT_INDENT }} />
     </div>
   );
 }

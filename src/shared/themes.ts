@@ -3,6 +3,7 @@
 
 /** Built-in themes, in the order Settings lists them. "system" shows Light or Dark, as the system's appearance is. */
 export const THEMES = [
+  "system",
   "dark",
   "light",
   "sand",
@@ -12,7 +13,6 @@ export const THEMES = [
   "espresso",
   "gipapi-lite",
   "gipapi-dark",
-  "system",
 ] as const;
 export type BuiltInTheme = (typeof THEMES)[number];
 /** The theme when the layout file names none. */

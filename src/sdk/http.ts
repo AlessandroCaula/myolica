@@ -16,9 +16,9 @@ export class HttpError extends Error {
   }
 }
 
-/** fetch + status check. `headers` for APIs that need e.g. a User-Agent or a key. */
-async function request(url: string | URL, signal?: AbortSignal, headers?: HeadersInit): Promise<Response> {
-  const res = await fetch(url, { signal, headers });
+/** fetch + status check. */
+async function request(url: string | URL, init: RequestInit): Promise<Response> {
+  const res = await fetch(url, init);
   if (!res.ok) {
     const host = new URL(url).host;
     // A 5xx is the service's own trouble (down, overloaded, maintenance), and the scheduler retries by itself.
@@ -52,13 +52,24 @@ export async function readBody(res: Response, max: number): Promise<Uint8Array<A
   return body;
 }
 
-/** fetch as text (e.g. RSS/XML, CSV). Throws a short `HttpError` on HTTP errors. */
+const text = async (res: Response) => new TextDecoder().decode(await readBody(res, MAX_RESPONSE_BYTES));
+
+/**
+ * fetch as text (e.g. RSS/XML, CSV). `headers` for APIs that need e.g. a User-Agent or a key. Throws a short
+ * `HttpError` on HTTP errors.
+ */
 export async function fetchText(url: string | URL, signal?: AbortSignal, headers?: HeadersInit): Promise<string> {
-  const res = await request(url, signal, headers);
-  return new TextDecoder().decode(await readBody(res, MAX_RESPONSE_BYTES));
+  return text(await request(url, { signal, headers }));
 }
 
 /** fetch + JSON parse. Throws a short `HttpError` on HTTP errors. */
 export async function fetchJson<T>(url: string | URL, signal?: AbortSignal, headers?: HeadersInit): Promise<T> {
   return JSON.parse(await fetchText(url, signal, headers)) as T;
+}
+
+/** POSTs `body` as JSON and parses the JSON answer (e.g. a GraphQL API). Throws a short `HttpError` on HTTP errors. */
+export async function postJson<T>(url: string | URL, body: unknown, signal?: AbortSignal, headers?: HeadersInit): Promise<T> {
+  const sent = new Headers(headers);
+  sent.set("Content-Type", "application/json");
+  return JSON.parse(await text(await request(url, { method: "POST", signal, headers: sent, body: JSON.stringify(body) }))) as T;
 }

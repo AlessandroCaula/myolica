@@ -50,6 +50,14 @@ export function Stat(props: { value: ReactNode; unit?: string; label?: ReactNode
   );
 }
 
+/** A small round mark in a status colour, before a row's text (a site that's up, a pull request that's failing). */
+export function Dot({ tone }: { tone: Tone }) {
+  return <span style={{ flex: "none", width: "0.6em", height: "0.6em", borderRadius: "50%", background: toneColor(tone) }} />;
+}
+
+/** How far a row's second line is indented to start under its text, past a `Dot` and a 6 px gap. */
+export const DOT_INDENT = "calc(0.6em + 6px)";
+
 /** Area sparkline that stretches to fill its container. */
 export function Sparkline(props: { values: readonly number[]; min?: number; max?: number; tone?: Tone }) {
   const { values } = props;
