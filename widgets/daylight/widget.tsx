@@ -4,11 +4,11 @@ import type { DaylightData } from "./server";
 const settings = defineSettings({
   location: {
     type: "string",
-    default: "Copenhagen",
+    default: "",
     label: "Location",
     description:
-      "A place, with the country when the name is ambiguous. One place per widget: add another widget for more. " +
-      'Example: "Rome, IT".',
+      "A place, with the country when the name is ambiguous; empty for your location (Settings → General). One " +
+      'place per widget: add another widget for more. Example: "Rome, IT".',
   },
 });
 

@@ -2,7 +2,7 @@
    widgets may use. Colours come from the theme variables in src/web/styles.css. */
 
 /* The type scale: every fixed text size a widget uses, named by size, so all widgets look alike. A bigger panel never
-   enlarges them; the dashboard's text size (Settings → Appearance) multiplies them all by --text-scale, set by the
+   enlarges them; the dashboard's text size (Settings → General) multiplies them all by --text-scale, set by the
    page. Widgets use the .sdk-text-* classes at the end. */
 :root {
   --text-scale: 1;

@@ -56,6 +56,8 @@ export interface DashboardSettings {
   themes?: CustomTheme[];
   /** The size of the text in every widget; `DEFAULT_TEXT_SIZE` when left out (see src/shared/text-size.ts). */
   textSize?: TextSize;
+  /** A place for the widgets that need one and have none of their own; see src/shared/location.ts. */
+  location?: string;
 }
 
 /** The saved dashboard: the widgets once, and one board per screen size. */

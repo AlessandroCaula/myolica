@@ -22,9 +22,10 @@ const server = defineServer({
   // soon after midnight.
   interval: "15m",
 
-  async fetch({ settings, signal }: ServerContext<DaylightSettings>) {
-    if (!settings.location.trim()) throw new Error("No location set");
-    const { name, latitude, longitude, timeZone } = await findPlace(settings.location, signal);
+  async fetch({ settings, signal, location }: ServerContext<DaylightSettings>) {
+    const place = settings.location.trim() || location;
+    if (!place) throw new Error("Set your location in Settings → General");
+    const { name, latitude, longitude, timeZone } = await findPlace(place, signal);
     const today = localToday(timeZone);
     return {
       place: name,

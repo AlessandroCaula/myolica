@@ -82,9 +82,11 @@ const server = defineServer({
   interval: "1h",
   // Open-Meteo updates its forecast about hourly and limits free use to 10,000 requests a day.
   minInterval: "5m",
-  async fetch({ settings, signal }: ServerContext<WeatherSettings>) {
-    const queries = parseNamedList(settings.locations);
-    if (queries.length === 0) throw new Error("No locations set");
+  async fetch({ settings, signal, location }: ServerContext<WeatherSettings>) {
+    // No place of its own: the dashboard's location.
+    const own = parseNamedList(settings.locations);
+    const queries = own.length > 0 ? own : location ? [{ value: location }] : [];
+    if (queries.length === 0) throw new Error("Set your location in Settings → General");
     const places = await Promise.all(queries.map((q) => findPlace(q.value, signal)));
 
     // One request for every location: Open-Meteo accepts comma-separated coordinates.

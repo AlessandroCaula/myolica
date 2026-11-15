@@ -12,6 +12,7 @@
 import { parseDuration } from "../sdk/duration";
 import { resolveSettings } from "../sdk/settings";
 import { messageOf } from "../shared/errors";
+import { dashboardLocation } from "../shared/location";
 import type { DashboardConfig, WidgetInstance, WidgetUpdate } from "../shared/protocol";
 import type { ServerRegistryEntry } from "./registry";
 
@@ -59,9 +60,11 @@ class Job {
     private readonly entry: Required<ServerRegistryEntry>,
     private readonly publish: Publish,
     private readonly keys: KeyAccess,
+    /** The dashboard's location, for widgets that read it. */
+    private readonly location: string | undefined,
   ) {
     const { server, definition } = entry;
-    this.key = jobKey(instance);
+    this.key = jobKey(instance, location);
     this.minInterval = Math.max(MIN_INTERVAL_MS, server.minInterval ? parseDuration(server.minInterval) : 0);
     this.interval = Math.max(this.minInterval, parseDuration(instance.interval ?? server.interval));
     this.retry = Math.min(this.interval, Math.max(RETRY_MS, this.minInterval));
@@ -137,6 +140,7 @@ class Job {
         reportKey: (name, accepted) => {
           if (this.uses(name)) this.keys.report(name, accepted);
         },
+        location: this.location,
       });
       // Stopped meanwhile: even if it was started again since (a page reload), this run's result is stale.
       if (stopped.signal.aborted) return;
@@ -174,8 +178,11 @@ class Job {
 
 const seconds = (ms: number) => `${Math.max(1, Math.round(ms / 1000))} s`;
 
-/** Identity of a job: if any of this changes, the job is recreated. */
-const jobKey = (i: WidgetInstance) => JSON.stringify([i.id, i.type, i.interval, i.settings ?? {}]);
+/**
+ * Identity of a job: if any of this changes, the job is recreated. The location too, for every widget: it changes
+ * rarely, and a widget reading it then can't be left behind.
+ */
+const jobKey = (i: WidgetInstance, location: string | undefined) => JSON.stringify([i.id, i.type, i.interval, i.settings ?? {}, location]);
 
 export class Scheduler {
   private jobs = new Map<string, Job>();
@@ -191,15 +198,16 @@ export class Scheduler {
   /** Reconcile jobs with the layout, keeping state of instances that did not change. */
   sync(config: DashboardConfig) {
     const next = new Map<string, Job>();
+    const location = dashboardLocation(config.settings);
     for (const instance of config.widgets) {
       const entry = this.registry[instance.type];
       if (!entry?.server) continue;
       const existing = this.jobs.get(instance.id);
-      if (existing?.key === jobKey(instance)) {
+      if (existing?.key === jobKey(instance, location)) {
         next.set(instance.id, existing);
       } else {
         existing?.stop();
-        const job = new Job(instance, entry as Required<ServerRegistryEntry>, this.publish, this.keys);
+        const job = new Job(instance, entry as Required<ServerRegistryEntry>, this.publish, this.keys, location);
         if (this.visible.has(instance.id)) job.start();
         next.set(instance.id, job);
       }

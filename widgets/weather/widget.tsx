@@ -40,12 +40,12 @@ const settings = defineSettings({
     type: "list",
     item: "place",
     named: true,
-    placeholder: "Copenhagen",
-    default: "Copenhagen",
+    placeholder: "Rome, IT",
+    default: "",
     label: "Locations",
     description:
-      'Places, with the country when the name is ambiguous; the name, if given, is shown instead of the place. ' +
-      'Click the name on the widget to switch. Example: "Rome, IT".',
+      'Places, with the country when the name is ambiguous; the name, if given, is shown instead of the place; ' +
+      'none for your location (Settings → General). Click the name on the widget to switch. Example: "Rome, IT".',
   },
 });
 

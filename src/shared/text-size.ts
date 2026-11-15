@@ -1,4 +1,4 @@
-// The dashboard's text size (Settings → Appearance): one multiplier on the SDK's type scale, so every widget's text
+// The dashboard's text size (Settings → General): one multiplier on the SDK's type scale, so every widget's text
 // follows without the widgets doing anything. Layouts, cells and spacing keep their size.
 
 export const TEXT_SIZES = ["small", "normal", "large"] as const;

@@ -1,4 +1,4 @@
-// The text size in Settings → Appearance: three "Aa" buttons, growing like the sizes they pick.
+// The text size in Settings → General: three "Aa" buttons, growing like the sizes they pick.
 
 import { DEFAULT_TEXT_SIZE, TEXT_SIZES, type TextSize } from "../../shared/text-size";
 
