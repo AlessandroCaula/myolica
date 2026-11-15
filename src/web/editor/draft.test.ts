@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { AnyWidgetDefinition } from "../../sdk";
 import type { Layout } from "../../shared/layout";
-import { addWidget, moveWidgets, placementFor, removeWidget, updateWidget } from "./draft";
+import { addWidget, moveWidgets, placementFor, rememberedSettings, removeWidget, updateWidget } from "./draft";
 
 const layout: Layout = {
   grid: { columns: 4, rows: 2, gap: 10 },
@@ -37,6 +37,21 @@ describe("addWidget", () => {
     expect(addWidget(layout, "clock", spot, []).widgets.at(-1)!.id).toBe("clock-2");
     expect(addWidget(layout, "clock", spot, ["clock-2"]).widgets.at(-1)!.id).toBe("clock-3");
     expect(addWidget(layout, "cpu", spot, []).widgets.at(-1)).toEqual({ id: "cpu", type: "cpu", ...spot });
+  });
+  test("starts with the settings given", () => {
+    const spot = { x: 0, y: 1, w: 1, h: 1 };
+    expect(addWidget(layout, "note", spot, [], { text: "hi" }).widgets.at(-1)!.settings).toEqual({ text: "hi" });
+  });
+});
+
+describe("rememberedSettings", () => {
+  const original: Layout = { ...layout, widgets: layout.widgets.map((w) => (w.id === "note" ? { ...w, settings: { text: "hi" } } : w)) };
+  test("a widget removed while editing, before the saved ones", () => {
+    expect(rememberedSettings(original, removeWidget(original, "note"), "note", { text: "old" })).toEqual({ text: "hi" });
+  });
+  test("the saved ones when none was removed, or nothing", () => {
+    expect(rememberedSettings(original, original, "note", { text: "old" })).toEqual({ text: "old" });
+    expect(rememberedSettings(original, original, "clock", undefined)).toBeUndefined();
   });
 });
 

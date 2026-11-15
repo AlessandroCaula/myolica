@@ -25,6 +25,12 @@ describe("validateConfig", () => {
     expect(validateConfig(valid, types)).toEqual(valid);
   });
 
+  test("keeps removed widgets' settings by type, leaving out entries that aren't settings", () => {
+    const lastSettings = { "site-monitor": { sites: "Home: http://nas.local" }, weather: "Rome", clock: {}, note: [1] };
+    expect(validateConfig(withPart({ lastSettings }), types).lastSettings).toEqual({ "site-monitor": { sites: "Home: http://nas.local" } });
+    expect(validateConfig(withPart({ lastSettings: "nope" }), types)).not.toHaveProperty("lastSettings");
+  });
+
   test("keeps only the known fields", () => {
     const clean = validateConfig(
       withPart({

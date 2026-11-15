@@ -3,6 +3,7 @@
 // it as the board for this grid size (creating it, on a screen size that had none).
 
 import { useEffect, useRef, useState } from "react";
+import { rememberedPart } from "../../sdk/settings";
 import { withLayout } from "../../shared/boards";
 import { messageOf } from "../../shared/errors";
 import { arrange, type Layout, type PlacedWidget } from "../../shared/layout";
@@ -14,12 +15,15 @@ import { gridArea } from "../Panel";
 import { widgets } from "../registry";
 import { showConfig } from "../store";
 import { saveLayout } from "../api";
-import { addWidget, moveWidgets, placementFor, removeWidget, updateWidget } from "./draft";
+import { addWidget, moveWidgets, placementFor, rememberedSettings, removeWidget, updateWidget } from "./draft";
 import { EditOverlay } from "./EditOverlay";
 import { cellAt, clamp } from "./geometry";
 import { Gallery } from "./Gallery";
 import type { SettingsSection } from "./DashboardSettingsDialog";
 import { SettingsDialog } from "./SettingsDialog";
+
+/** What a removed widget's settings leave for the next one of its type: not its content (a note's text). */
+const remember = (type: string, settings: Record<string, unknown>) => rememberedPart(widgets[type]?.definition.settings, settings);
 
 type OpenDialog = { kind: "gallery" } | { kind: "settings"; id: string };
 
@@ -57,7 +61,7 @@ export function Editor(props: {
     setSaving(true);
     setError(undefined);
     try {
-      const next = withLayout(props.config, draft);
+      const next = withLayout(props.config, draft, remember);
       await saveLayout(next);
       showConfig(next);
       props.onClose();
@@ -67,12 +71,15 @@ export function Editor(props: {
     }
   };
 
-  // A new widget starts in the first free spot, picked up: it follows the pointer until a click places it.
+  // A new widget starts in the first free spot, picked up: it follows the pointer until a click places it. It keeps
+  // the settings of the last one of its type removed, if any.
   const add = (type: string) => {
     const entry = widgets[type];
     const spot = entry && placementFor(entry.definition, draft);
     if (spot) {
-      const next = addWidget(draft, type, spot, props.config.widgets.map((w) => w.id));
+      const ids = props.config.widgets.map((w) => w.id);
+      const removed = rememberedSettings(original, draft, type, props.config.lastSettings?.[type]);
+      const next = addWidget(draft, type, spot, ids, removed && remember(type, removed));
       setDraft(next);
       setPlacing({ id: next.widgets.at(-1)!.id, board: next.widgets });
     }

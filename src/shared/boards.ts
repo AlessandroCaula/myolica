@@ -55,7 +55,12 @@ export function layoutFor(config: DashboardConfig, grid: GridConfig): Layout & {
  * The config with an edited layout saved as the board for its grid: its widgets' settings are stored
  * (shared by every board they're on), and widgets no board shows anymore are dropped.
  */
-export function withLayout(config: DashboardConfig, layout: Layout): DashboardConfig {
+export function withLayout(
+  config: DashboardConfig,
+  layout: Layout,
+  /** What of a removed widget's settings to remember (by default all of them); undefined for nothing. */
+  remember: (type: string, settings: Record<string, unknown>) => Record<string, unknown> | undefined = (_, settings) => settings,
+): DashboardConfig {
   const board: Board = {
     columns: layout.grid.columns,
     rows: layout.grid.rows,
@@ -67,6 +72,13 @@ export function withLayout(config: DashboardConfig, layout: Layout): DashboardCo
   const known = new Set(config.widgets.map((w) => w.id));
   const added = [...edited.values()].filter((w) => !known.has(w.id));
   // Same order as before (new widgets last), so saving doesn't reshuffle the file.
-  const widgets = [...config.widgets.map((w) => edited.get(w.id) ?? w), ...added].filter((w) => used.has(w.id));
-  return { ...config, widgets, boards };
+  const all = [...config.widgets.map((w) => edited.get(w.id) ?? w), ...added];
+  const widgets = all.filter((w) => used.has(w.id));
+  // A widget no board shows anymore leaves its settings for the next one of its type.
+  const lastSettings = { ...config.lastSettings };
+  for (const w of all) {
+    const kept = !used.has(w.id) && w.settings && remember(w.type, w.settings);
+    if (kept) lastSettings[w.type] = kept;
+  }
+  return { ...config, widgets, boards, ...(Object.keys(lastSettings).length > 0 && { lastSettings }) };
 }

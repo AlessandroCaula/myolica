@@ -75,7 +75,7 @@ export function watchConfig(onChange: () => void): () => void {
  * Widgets that no board shows are dropped. Expects a layout already brought up to date (`upgradeConfig`).
  */
 export function validateConfig(raw: unknown, knownTypes: ReadonlySet<string>): DashboardConfig {
-  const { cell, gap, settings, widgets, boards } = (raw ?? {}) as Partial<DashboardConfig>;
+  const { cell, gap, settings, widgets, boards, lastSettings } = (raw ?? {}) as Partial<DashboardConfig>;
   if (raw && typeof raw === "object" && "grid" in raw && !boards) {
     throw new Error("old format (one `grid`, positions on each widget). Move positions into `boards` like config/default.json");
   }
@@ -133,6 +133,7 @@ export function validateConfig(raw: unknown, knownTypes: ReadonlySet<string>): D
   }
 
   const shown = new Set(cleanBoards.flatMap((b) => b.widgets.map((p) => p.id)));
+  const remembered = validateLastSettings(lastSettings);
   return {
     version: CONFIG_VERSION,
     cell: { w: cell.w, h: cell.h },
@@ -140,7 +141,18 @@ export function validateConfig(raw: unknown, knownTypes: ReadonlySet<string>): D
     ...(cleanSettings && { settings: cleanSettings }),
     widgets: [...instances.values()].filter((w) => shown.has(w.id)),
     boards: cleanBoards,
+    ...(remembered && { lastSettings: remembered }),
   };
+}
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** Removed widgets' settings by type: only remembered, never shown, so a bad entry is left out instead of refused. */
+function validateLastSettings(lastSettings: unknown): DashboardConfig["lastSettings"] {
+  if (!isObject(lastSettings)) return undefined;
+  const kept = Object.entries(lastSettings).filter(([, value]) => isObject(value) && Object.keys(value).length > 0);
+  return kept.length > 0 ? (Object.fromEntries(kept) as DashboardConfig["lastSettings"]) : undefined;
 }
 
 /** The dashboard's own settings, without unknown fields; undefined when none is set. */

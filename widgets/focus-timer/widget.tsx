@@ -183,16 +183,15 @@ function Layout({ view, name, size }: { view: View; name: string; size: "small" 
   if (size === "medium") {
     return (
       <div className="sdk-col" style={{ justifyContent: "center", gap: 8 }}>
+        {/* The time and its state, the buttons alone on the right; what comes next under the bar. */}
         <div className="sdk-row" style={{ alignItems: "center", gap: 12 }}>
           {time}
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6, minWidth: 0 }}>
-            <div className="sdk-text-lg">
-              <Controls view={view} />
-            </div>
-            <span className="sdk-muted sdk-text-sm sdk-ellipsis">{finished || view.next}</span>
+          <div className="sdk-text-lg" style={{ flex: "none" }}>
+            <Controls view={view} />
           </div>
         </div>
         {progress}
+        <span className="sdk-muted sdk-text-sm sdk-ellipsis">{finished || view.next}</span>
       </div>
     );
   }

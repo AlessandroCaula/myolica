@@ -66,6 +66,11 @@ export interface DashboardConfig {
   settings?: DashboardSettings;
   widgets: WidgetInstance[];
   boards: Board[];
+  /**
+   * The settings of the last removed widget of each type, by type: the next one added starts with them, so removing
+   * a widget and adding it again doesn't lose its sites, places or symbols.
+   */
+  lastSettings?: Record<string, Record<string, unknown>>;
 }
 
 /** One widget instance's latest server result. */
