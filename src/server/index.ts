@@ -4,7 +4,7 @@ import { declaredKeys, isKeyValue } from "../shared/keys";
 import { EVENTS, type DashboardConfig, type KeyStatus, type LayoutError } from "../shared/protocol";
 import { CONFIG_FILE, loadConfig, saveConfig, watchConfig } from "./config";
 import { EventHub } from "./events";
-import { local, refuseWrite } from "./guard";
+import { local, readWrite, refuseWrite } from "./guard";
 import { imageResponse } from "./images";
 import { widgets } from "./registry";
 import { Scheduler } from "./scheduler";
@@ -67,7 +67,8 @@ async function reload() {
 }
 
 await reload();
-const stopWatching = watchConfig(reload);
+// In turn with saves: see `inTurn`.
+const stopWatching = watchConfig(() => void inTurn(reload));
 
 hot.stopMyolica = () => {
   stopWatching();
@@ -75,8 +76,18 @@ hot.stopMyolica = () => {
   hub.close();
 };
 
-/** The save running now, if any: the next one waits for it (see `save`). */
+/** The save or reload running now, if any: the next one waits for it (see `inTurn`). */
 let saving: Promise<unknown> = Promise.resolve();
+
+/**
+ * Runs `task` after the save or reload before it. Both set `config` after waiting on the file, so one running
+ * alongside another could put an older layout back over a newer one.
+ */
+function inTurn<T>(task: () => Promise<T>): Promise<T> {
+  const turn = saving.then(task);
+  saving = turn.catch(() => undefined);
+  return turn;
+}
 
 /**
  * Runs a save; validation errors go back to the page as `{ error }`. Saves run one at a time, and what was written
@@ -86,18 +97,7 @@ let saving: Promise<unknown> = Promise.resolve();
  * Nothing is saved while the layout file can't be read: it would replace the user's file with an empty layout.
  */
 function save(write: () => Promise<DashboardConfig>): Promise<Response> {
-  const turn = saving.then(() => saveNow(write));
-  saving = turn;
-  return turn;
-}
-
-/** A request's JSON body, or the 400 answer when it isn't JSON. */
-async function bodyOf(request: Request): Promise<{ body: unknown } | Response> {
-  try {
-    return { body: await request.json() };
-  } catch {
-    return Response.json({ error: "The request isn't valid JSON" }, { status: 400 });
-  }
+  return inTurn(() => saveNow(write));
 }
 
 async function saveNow(write: () => Promise<DashboardConfig>): Promise<Response> {
@@ -135,7 +135,7 @@ const server = Bun.serve({
     // Saves the whole layout from the editor.
     "/api/config": {
       PUT: local(async (request) => {
-        const read = refuseWrite(request) ?? (await bodyOf(request));
+        const read = await readWrite(request);
         return read instanceof Response ? read : save(async () => saveConfig(read.body, knownTypes));
       }),
     },
@@ -143,7 +143,7 @@ const server = Bun.serve({
     "/api/widgets/:id/settings": {
       PATCH: local(async (request: Bun.BunRequest<"/api/widgets/:id/settings">) => {
         // The body is read before the save's turn: the save itself only works on the layout as it is then.
-        const read = refuseWrite(request) ?? (await bodyOf(request));
+        const read = await readWrite(request);
         if (read instanceof Response) return read;
         const patch = read.body as Record<string, unknown> | null;
         return save(async () => {
@@ -170,11 +170,11 @@ const server = Bun.serve({
     // Saves an API key (`{ "value": "…" }`), or removes it (`{ "value": null }`); the widgets using it update at once.
     "/api/keys/:name": {
       PUT: local(async (request: Bun.BunRequest<"/api/keys/:name">) => {
-        const refused = refuseWrite(request);
-        if (refused) return refused;
+        const read = await readWrite(request);
+        if (read instanceof Response) return read;
         const { name } = request.params;
         if (!keyNames.has(name)) return Response.json({ error: `No widget uses a key called "${name}"` }, { status: 404 });
-        const body = (await request.json().catch(() => null)) as { value?: unknown } | null;
+        const body = read.body as { value?: unknown } | null;
         const key = typeof body?.value === "string" ? body.value.trim() : body?.value;
         if (key !== null && !isKeyValue(key)) {
           return Response.json({ error: "That doesn't look like a key: paste it without spaces or line breaks" }, { status: 400 });

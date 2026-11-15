@@ -3,8 +3,8 @@ import { defineServer, run, type DataOf, type ServerContext } from "@myolica/sdk
 
 const HISTORY = 60;
 /**
- * A byte count rounded to what the widget shows (one decimal in its unit, like `formatBytes`: "12.2 GB", "30.5 MB").
- * Exact counts change on every run and would re-send the data each time.
+ * A byte count rounded to what the widget shows (one decimal in its unit, like `formatBytes`: "12.2 GB", "30.5 MB"):
+ * no more precision than is shown. (The history gains a point every run, so the data is sent every run anyway.)
  */
 function rounded(bytes: number): number {
   const step = 1024 ** Math.max(0, Math.floor(Math.log(Math.max(bytes, 1)) / Math.log(1024))) / 10;

@@ -125,8 +125,11 @@ describe("the example layouts in config/examples", () => {
     const known = new Set(Object.keys(widgets));
     const layout = await Bun.file(`${import.meta.dir}/../../config/examples/${name}`).json();
     const warn = spyOn(console, "warn").mockImplementation(() => {});
-    expect(() => validateConfig(layout, known)).not.toThrow();
-    expect(warn).not.toHaveBeenCalled(); // no unknown widget type
-    warn.mockRestore();
+    try {
+      expect(() => validateConfig(layout, known)).not.toThrow();
+      expect(warn).not.toHaveBeenCalled(); // no unknown widget type
+    } finally {
+      warn.mockRestore();
+    }
   });
 });
