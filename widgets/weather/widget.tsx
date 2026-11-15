@@ -16,7 +16,7 @@ import {
   rainSummary,
   rainText,
   UNIT_SYSTEMS,
-  UNITS,
+  UNIT_CHOICES,
   WET_DAY_MM,
   WET_MM,
   weekday,
@@ -30,11 +30,13 @@ import type { WeatherData } from "./server";
 const settings = defineSettings({
   units: {
     type: "select",
-    default: "metric",
-    options: UNITS,
-    optionLabel: (value) => UNIT_SYSTEMS[value as Units].label,
+    default: "auto",
+    options: UNIT_CHOICES,
+    optionLabel: (value) => (value === "auto" ? "Automatic (°F in the US, else °C)" : UNIT_SYSTEMS[value as Units].label),
     label: "Units",
-    description: `Temperature, wind and rain in metric or imperial units. Example: "${UNIT_SYSTEMS.imperial.label}".`,
+    description:
+      "Temperature, wind and rain in metric or imperial units; automatic follows this computer's time zone. " +
+      `Example: "${UNIT_SYSTEMS.imperial.label}".`,
   },
   locations: {
     type: "list",
@@ -228,7 +230,8 @@ export default defineWidget<WeatherData>()({
   settings,
 
   Component({ data, size, settings }) {
-    const { units } = settings;
+    // "Automatic" is decided by the server, which sends the units it asked for.
+    const { units } = data;
     const [index, setIndex] = useChoice("location", data.locations.length);
     const place = data.locations[index]!;
     const now = describe(place.code, place.isDay);

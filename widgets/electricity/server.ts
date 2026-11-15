@@ -5,9 +5,9 @@
 // Prices are in euro for every zone; the zone's own currency comes from the European Central Bank's daily
 // reference rate, through the Frankfurter API (no key).
 
-import { defineServer, fetchJson, HttpError, type DataOf, type ServerContext } from "@myolica/sdk/server";
+import { defineServer, fetchJson, HttpError, localZone, type DataOf, type ServerContext } from "@myolica/sdk/server";
 import type { ElectricitySettings } from "./widget";
-import { currencyOf, zoneFor } from "./zones";
+import { AUTO_ZONE, countryForTimeZone, currencyOf, zoneFor } from "./zones";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -79,14 +79,16 @@ const server = defineServer({
   timeout: "1m",
 
   async fetch({ settings, signal }: ServerContext<ElectricitySettings>) {
-    const zone = zoneFor(settings.zone);
+    const chosen = settings.zone === AUTO_ZONE ? countryForTimeZone(localZone()) : settings.zone;
+    if (!chosen) throw new Error("Prices are for Europe: pick a country in the widget's settings");
+    const zone = zoneFor(chosen);
     const now = Date.now();
     // Through the day after tomorrow, so tomorrow is included whether `end` counts or not.
     const params = new URLSearchParams({ bzn: zone.code, start: localDate(now), end: localDate(now + 2 * DAY) });
     const url = `https://api.energy-charts.info/price?${params}`;
     const prices = await oneAtATime(() => fetchJson<Prices>(url, signal)).catch((err) => {
       // An unknown zone is a 400 with a plain-text explanation.
-      if (err instanceof HttpError && err.status === 400) throw new Error(`Unknown price zone "${settings.zone}"`);
+      if (err instanceof HttpError && err.status === 400) throw new Error(`Unknown price zone "${chosen}"`);
       if (err instanceof HttpError && err.status === 429) throw new Error("Energy-Charts is busy, trying again soon");
       throw err;
     });

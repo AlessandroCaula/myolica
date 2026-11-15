@@ -5,7 +5,7 @@ import type { FootballData } from "./server";
 const settings = defineSettings({
   team: {
     type: "string",
-    default: "Inter",
+    default: "",
     label: "Team",
     description:
       "A club in the top league of Italy, England, Spain, Germany, France, the Netherlands, Portugal or Brazil, or in " +

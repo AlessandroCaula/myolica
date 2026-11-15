@@ -8,6 +8,8 @@ export type { Duration } from "./duration";
 export { proxyImage } from "../server/images";
 export { BROWSER_HEADERS, fetchJson, fetchText, HttpError, postJson } from "./http";
 export { parseNamedList } from "./settings";
+/** This computer's time zone ("Europe/Copenhagen"), when it's a place: for defaults that follow the region. */
+export { localZone } from "../shared/location";
 export type { Place } from "./places";
 
 export interface ServerContext<S = {}, St = undefined> {

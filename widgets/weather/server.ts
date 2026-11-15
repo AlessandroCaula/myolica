@@ -1,5 +1,5 @@
-import { defineServer, fetchJson, findPlace, parseNamedList, type DataOf, type ServerContext } from "@myolica/sdk/server";
-import { UNIT_SYSTEMS } from "./forecast";
+import { defineServer, fetchJson, findPlace, localZone, parseNamedList, type DataOf, type ServerContext } from "@myolica/sdk/server";
+import { UNIT_SYSTEMS, unitsForZone } from "./forecast";
 import type { WeatherSettings } from "./widget";
 
 // Open-Meteo: free, no API key. https://open-meteo.com/en/docs
@@ -87,6 +87,7 @@ const server = defineServer({
     const own = parseNamedList(settings.locations);
     const queries = own.length > 0 ? own : location ? [{ value: location }] : [];
     if (queries.length === 0) throw new Error("Set your location in Settings → General");
+    const units = settings.units === "auto" ? unitsForZone(localZone()) : settings.units;
     const places = await Promise.all(queries.map((q) => findPlace(q.value, signal)));
 
     // One request for every location: Open-Meteo accepts comma-separated coordinates.
@@ -98,8 +99,8 @@ const server = defineServer({
       hourly: "temperature_2m,precipitation,precipitation_probability,weather_code,is_day,wind_speed_10m",
       daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum",
       // Rain stays in mm (see UNIT_SYSTEMS).
-      temperature_unit: UNIT_SYSTEMS[settings.units].temperatureApi,
-      wind_speed_unit: UNIT_SYSTEMS[settings.units].windApi,
+      temperature_unit: UNIT_SYSTEMS[units].temperatureApi,
+      wind_speed_unit: UNIT_SYSTEMS[units].windApi,
       timezone: "auto",
       forecast_days: "4",
     }).toString();
@@ -107,7 +108,7 @@ const server = defineServer({
     // A single location comes back as an object, several as an array.
     const response = await fetchJson<OpenMeteoResponse | OpenMeteoResponse[]>(url, signal);
     const forecasts = Array.isArray(response) ? response : [response];
-    return { locations: forecasts.map((forecast, i) => toForecast(queries[i]!.name ?? places[i]!.name, forecast)) };
+    return { units, locations: forecasts.map((forecast, i) => toForecast(queries[i]!.name ?? places[i]!.name, forecast)) };
   },
 });
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { describe as weatherCode, hourLabels, rainAmount, rainSummary, type Hour } from "./forecast";
+import { describe as weatherCode, hourLabels, rainAmount, rainSummary, unitsForZone, type Hour } from "./forecast";
 
 /** Hours from 12:00 on, with the given rain in mm. */
 const hours = (rain: number[]): Hour[] =>
@@ -51,4 +51,15 @@ test("hourLabels: Now, the hour, and the day's name at each midnight", () => {
   expect(hourLabels(hours, ["Thu", "Fri"]).map((l) => l.text)).toEqual(["Now", "23", "Thu", "01"]);
   expect(hourLabels(hours, []).map((l) => l.midnight)).toEqual([false, false, true, false]);
   expect(hourLabels([{ hour: 0 } as Hour], ["Thu"])[0]!.text).toBe("Now");
+});
+
+describe("unitsForZone", () => {
+  test("imperial in the US (and Liberia, Myanmar), metric elsewhere or without a zone", () => {
+    expect(unitsForZone("America/New_York")).toBe("imperial");
+    expect(unitsForZone("America/Indiana/Indianapolis")).toBe("imperial");
+    expect(unitsForZone("Pacific/Honolulu")).toBe("imperial");
+    expect(unitsForZone("America/Toronto")).toBe("metric");
+    expect(unitsForZone("Europe/London")).toBe("metric");
+    expect(unitsForZone(undefined)).toBe("metric");
+  });
 });

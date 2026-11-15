@@ -11,18 +11,18 @@ import {
   type Tone,
 } from "@myolica/sdk";
 import type { ElectricityData } from "./server";
-import { ZONE_OPTIONS, zoneLabel } from "./zones";
+import { AUTO_ZONE, ZONE_OPTIONS, zoneLabel } from "./zones";
 
 const settings = defineSettings({
   zone: {
     type: "select",
-    default: "Denmark",
+    default: AUTO_ZONE,
     options: ZONE_OPTIONS,
     optionLabel: zoneLabel,
     label: "Country or zone",
     description:
-      "A European country (the price zone of its capital) or another of its zones. One zone per widget: add another " +
-      'widget for more. Example: "Denmark · DK1".',
+      "A European country (the price zone of its capital) or another of its zones; automatic follows this computer's " +
+      'time zone. One zone per widget: add another widget for more. Example: "Denmark · DK1".',
   },
   currency: {
     type: "select",

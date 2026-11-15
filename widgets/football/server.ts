@@ -40,6 +40,7 @@ const server = defineServer({
   minInterval: "5m",
 
   async fetch(ctx: ServerContext<FootballSettings>) {
+    if (!ctx.settings.team.trim()) throw new Error("Pick your team in the widget's settings");
     const { games, table } = await load(ctx);
     return {
       live: only("live", games)[0],

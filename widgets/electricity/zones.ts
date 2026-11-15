@@ -33,6 +33,44 @@ const COUNTRIES: Record<string, string> = {
   switzerland: "CH",
 };
 
+/** The countries above by the time zone of their capital, for the "automatic" choice. */
+const TIME_ZONES: Record<string, string> = {
+  "Europe/Vienna": "austria",
+  "Europe/Brussels": "belgium",
+  "Europe/Sofia": "bulgaria",
+  "Europe/Zagreb": "croatia",
+  "Europe/Prague": "czechia",
+  "Europe/Copenhagen": "denmark",
+  "Europe/Tallinn": "estonia",
+  "Europe/Helsinki": "finland",
+  "Europe/Paris": "france",
+  "Europe/Berlin": "germany",
+  "Europe/Athens": "greece",
+  "Europe/Budapest": "hungary",
+  "Europe/Rome": "italy",
+  "Europe/Riga": "latvia",
+  "Europe/Vilnius": "lithuania",
+  "Europe/Luxembourg": "luxembourg",
+  "Europe/Podgorica": "montenegro",
+  "Europe/Amsterdam": "netherlands",
+  "Europe/Oslo": "norway",
+  "Europe/Warsaw": "poland",
+  "Europe/Lisbon": "portugal",
+  "Europe/Bucharest": "romania",
+  "Europe/Belgrade": "serbia",
+  "Europe/Bratislava": "slovakia",
+  "Europe/Ljubljana": "slovenia",
+  "Europe/Madrid": "spain",
+  "Europe/Stockholm": "sweden",
+  "Europe/Zurich": "switzerland",
+};
+
+/** The setting's first choice: the country of this computer's time zone. */
+export const AUTO_ZONE = "auto";
+
+/** "Europe/Copenhagen" → "Denmark"; undefined outside the countries with prices. */
+export const countryForTimeZone = (zone: string | undefined) => (zone && TIME_ZONES[zone] ? title(TIME_ZONES[zone]) : undefined);
+
 /** Zones besides the countries' own, so a code can be typed in any case ("it-north"). */
 const OTHER_ZONES = [
   "DK1",
@@ -54,16 +92,20 @@ const OTHER_ZONES = [
 /** "denmark" → "Denmark": the value the settings dropdown saves for a country. */
 const title = (name: string) => name.replace(/\b\w/g, (letter) => letter.toUpperCase());
 
-/** Every choice for the settings dropdown: the countries (by name) and the other zones (by code), by label. */
+/** Every choice for the settings dropdown: automatic, then the countries (by name) and the other zones (by code), by label. */
 export const ZONE_OPTIONS: readonly string[] = [
-  ...Object.keys(COUNTRIES)
-    .filter((name) => name !== "czech republic") // the same zone as Czechia
-    .map(title),
-  ...OTHER_ZONES,
-].sort((a, b) => zoneLabel(a).localeCompare(zoneLabel(b)));
+  AUTO_ZONE,
+  ...[
+    ...Object.keys(COUNTRIES)
+      .filter((name) => name !== "czech republic") // the same zone as Czechia
+      .map(title),
+    ...OTHER_ZONES,
+  ].sort((a, b) => zoneLabel(a).localeCompare(zoneLabel(b))),
+];
 
 /** How a choice reads in the dropdown, so a country's zones sort together: "Denmark · DK2", "Denmark · DK1". */
 export function zoneLabel(value: string): string {
+  if (value === AUTO_ZONE) return "Automatic (this computer's country)";
   const country = COUNTRIES[value.toLowerCase()];
   if (country) return `${value} · ${country}`;
   const owner = Object.entries(COUNTRIES).find(([, zone]) => zone.slice(0, 2) === value.slice(0, 2))?.[0];

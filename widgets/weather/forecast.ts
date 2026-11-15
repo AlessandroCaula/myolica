@@ -62,7 +62,15 @@ export const UNIT_SYSTEMS = {
   imperial: { label: "Imperial (°F, mph, inches)", temperatureApi: "fahrenheit", windApi: "mph", wind: "mph", rain: "in" },
 } as const;
 export type Units = keyof typeof UNIT_SYSTEMS;
-export const UNITS = Object.keys(UNIT_SYSTEMS) as Units[];
+/** The Units setting's choices: automatic, then the systems. */
+export const UNIT_CHOICES = ["auto", ...Object.keys(UNIT_SYSTEMS)] as ("auto" | Units)[];
+
+/** Time zones of the countries that use imperial units for the weather: the US, Liberia and Myanmar. */
+const IMPERIAL_ZONES =
+  /^(America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Juneau|Sitka|Metlakatla|Nome|Yakutat|Adak|Boise|Detroit|Menominee|Indiana\/\w+|Kentucky\/\w+|North_Dakota\/\w+)|Pacific\/Honolulu|Africa\/Monrovia|Asia\/Yangon)$/;
+
+/** The units for "auto": imperial in those countries' time zones, metric everywhere else (and without a zone). */
+export const unitsForZone = (zone: string | undefined): Units => (zone && IMPERIAL_ZONES.test(zone) ? "imperial" : "metric");
 
 /**
  * A rain amount without its unit: mm with one decimal below 10 ("2.4", "14"), or inches with two decimals below 1
