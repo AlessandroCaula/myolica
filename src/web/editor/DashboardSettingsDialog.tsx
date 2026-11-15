@@ -10,6 +10,7 @@ import { Dialog } from "./Dialog";
 import { KEYS, KeySettings } from "./KeySettings";
 import { LayoutSettings, readLayout } from "./LayoutSettings";
 import { LocationField } from "./LocationField";
+import { SettingGroup } from "./SettingRows";
 import { TextSizeField } from "./TextSizeField";
 import { ThemeSettings } from "./ThemeSettings";
 
@@ -107,13 +108,17 @@ export function DashboardSettingsDialog(props: {
         <section className="edit-tab-panel" id="settings-panel" role="tabpanel" aria-labelledby={`settings-tab-${tab}`}>
           {tab === "general" && (
             <>
-              <LocationField value={settings.location} onChange={(location) => save({ location })} />
-              <ThemeSettings settings={settings} onChange={save} />
-              {/* The default is left out of the file, like every other default. */}
-              <TextSizeField
-                value={settings.textSize}
-                onChange={(textSize) => save({ textSize: textSize === DEFAULT_TEXT_SIZE ? undefined : textSize })}
-              />
+              <SettingGroup>
+                <LocationField value={settings.location} onChange={(location) => save({ location })} />
+              </SettingGroup>
+              <SettingGroup title="Appearance">
+                <ThemeSettings settings={settings} onChange={save} />
+                {/* The default is left out of the file, like every other default. */}
+                <TextSizeField
+                  value={settings.textSize}
+                  onChange={(textSize) => save({ textSize: textSize === DEFAULT_TEXT_SIZE ? undefined : textSize })}
+                />
+              </SettingGroup>
             </>
           )}
           {tab === "api-keys" && <KeySettings />}

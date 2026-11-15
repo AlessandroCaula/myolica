@@ -8,6 +8,7 @@ import { declaredKeys, type DeclaredKey } from "../../shared/keys";
 import type { KeyStatus } from "../../shared/protocol";
 import { loadKeyStatus, saveKey } from "../api";
 import { widgets } from "../registry";
+import { SettingGroup, SettingRow } from "./SettingRows";
 
 /** Every key widgets declare (the same list the server accepts). */
 export const KEYS = declaredKeys(widgets);
@@ -31,12 +32,11 @@ export function KeySettings() {
   if (error) return <p className="edit-error">{error}</p>;
   if (!status) return null;
   return (
-    <>
-      <p>Keys that some widgets need or work better with, entered once for all of them.</p>
+    <SettingGroup help="Keys that some widgets need or work better with, entered once for all of them.">
       {KEYS.map((key) => (
         <KeyRow key={key.name} spec={key} status={status[key.name] ?? NOT_SET} onChange={reload} />
       ))}
-    </>
+    </SettingGroup>
   );
 }
 
@@ -79,56 +79,57 @@ function KeyRow({ spec, status, onChange }: { spec: DeclaredKey; status: KeyStat
     if (window.confirm(`Remove your ${spec.service} key? Widgets using it go back to working without it, or stop if they need it.`)) void change(null);
   };
 
+  const help = (
+    <>
+      {spec.purpose} Used by: {spec.usedBy.join(", ")}. <WebLink href={spec.signup}>Get a free key</WebLink>
+    </>
+  );
   return (
-    // A card: what the key is on the left, its field or state on the right.
-    <div className="edit-key">
-      <div className="edit-key-about">
-        <strong>{spec.service}</strong>
-        <small className="edit-help">
-          {spec.purpose} Used by: {spec.usedBy.join(", ")}. <WebLink href={spec.signup}>Get a free key</WebLink>
-        </small>
-      </div>
-      <div className="edit-key-control">
-        {status.set !== "missing" && !beside && !replacing && state}
-        {status.set === "saved" && !replacing ? (
-          <div className="edit-actions">
-            {beside && state}
-            <button type="button" onClick={() => setReplacing(true)}>
-              Replace
-            </button>
-            <button type="button" onClick={remove}>
-              Remove
-            </button>
-          </div>
-        ) : status.set !== "env" ? (
-          <div className="edit-actions">
-            <input
-              type="password"
-              autoComplete="off"
-              spellcheck={false}
-              aria-label={`${spec.service} key`}
-              placeholder="Paste your key"
-              value={value}
-              onInput={(event) => setValue(event.currentTarget.value)}
-              // Enter saves this key instead of submitting (and closing) the Settings form.
-              onKeyDown={(event) => {
-                if (event.key !== "Enter") return;
-                event.preventDefault();
-                save();
-              }}
-            />
-            <button type="button" className="edit-primary" disabled={!value.trim()} onClick={save}>
-              Save
-            </button>
-            {replacing && (
-              <button type="button" onClick={() => setReplacing(false)}>
-                Cancel
+    // What the key is on the left, its field or state on the right.
+    <SettingRow label={spec.service} help={help}>
+      {() => (
+        <div className="edit-key-control">
+          {status.set !== "missing" && !beside && !replacing && state}
+          {status.set === "saved" && !replacing ? (
+            <div className="edit-actions">
+              {beside && state}
+              <button type="button" onClick={() => setReplacing(true)}>
+                Replace
               </button>
-            )}
-          </div>
-        ) : null}
-        {problem && <small className="edit-error">{problem}</small>}
-      </div>
-    </div>
+              <button type="button" onClick={remove}>
+                Remove
+              </button>
+            </div>
+          ) : status.set !== "env" ? (
+            <div className="edit-actions">
+              <input
+                type="password"
+                autoComplete="off"
+                spellcheck={false}
+                aria-label={`${spec.service} key`}
+                placeholder="Paste your key"
+                value={value}
+                onInput={(event) => setValue(event.currentTarget.value)}
+                // Enter saves this key instead of submitting (and closing) the Settings form.
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter") return;
+                  event.preventDefault();
+                  save();
+                }}
+              />
+              <button type="button" className="edit-primary" disabled={!value.trim()} onClick={save}>
+                Save
+              </button>
+              {replacing && (
+                <button type="button" onClick={() => setReplacing(false)}>
+                  Cancel
+                </button>
+              )}
+            </div>
+          ) : null}
+          {problem && <small className="edit-error">{problem}</small>}
+        </div>
+      )}
+    </SettingRow>
   );
 }

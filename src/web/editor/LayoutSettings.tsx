@@ -4,6 +4,7 @@
 import { useRef } from "react";
 import { formatConfig } from "../../shared/config-file";
 import type { DashboardConfig } from "../../shared/protocol";
+import { SettingGroup, SettingRow } from "./SettingRows";
 
 /** Downloads the layout as the file the server writes. A data: link: no object URL to clean up afterwards. */
 function exportLayout(config: DashboardConfig) {
@@ -36,23 +37,32 @@ export function LayoutSettings(props: { config: DashboardConfig; onImport: (file
   };
 
   return (
-    <>
-      <p>A file with your whole dashboard: to back it up or move it elsewhere.</p>
-      <div className="edit-actions">
-        <button type="button" onClick={() => exportLayout(props.config)}>
-          Export
-        </button>
-        <button type="button" onClick={() => picker.current?.click()}>
-          Import…
-        </button>
-        <input
-          ref={picker}
-          type="file"
-          accept=".json,application/json"
-          hidden
-          onChange={(event) => chosen(event.currentTarget)}
-        />
-      </div>
-    </>
+    <SettingGroup help="A file with your whole dashboard: its widgets, boards and settings, without API keys.">
+      <SettingRow label="Export" help="Save a copy: to back it up, or to move it to another computer.">
+        {() => (
+          <div className="edit-actions">
+            <button type="button" onClick={() => exportLayout(props.config)}>
+              Export
+            </button>
+          </div>
+        )}
+      </SettingRow>
+      <SettingRow label="Import" help="Replace this dashboard with a copy saved before.">
+        {() => (
+          <div className="edit-actions">
+            <button type="button" onClick={() => picker.current?.click()}>
+              Import…
+            </button>
+            <input
+              ref={picker}
+              type="file"
+              accept=".json,application/json"
+              hidden
+              onChange={(event) => chosen(event.currentTarget)}
+            />
+          </div>
+        )}
+      </SettingRow>
+    </SettingGroup>
   );
 }

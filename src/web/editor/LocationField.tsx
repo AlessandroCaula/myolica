@@ -2,6 +2,7 @@
 
 import { timeZoneCity } from "../../sdk/settings";
 import { localZone, MAX_LOCATION } from "../../shared/location";
+import { SettingRow } from "./SettingRows";
 import { useCommit } from "./useCommit";
 
 export function LocationField(props: { value: string | undefined; onChange: (location: string | undefined) => void }) {
@@ -14,15 +15,25 @@ function Field(props: { value: string | undefined; onChange: (location: string |
   // Left empty, the computer's time zone is used: its city is the placeholder.
   const zone = localZone();
   const fallback = zone && timeZoneCity(zone);
+  const help = (
+    <>
+      For weather and daylight, unless a widget has its own place.
+      <br />
+      {fallback && `Empty: ${fallback}, from this computer's time zone. `}Example: "Rome, IT".
+    </>
+  );
   return (
-    <label>
-      Your location
-      <input ref={ref} type="text" defaultValue={props.value ?? ""} placeholder={fallback} maxLength={MAX_LOCATION} />
-      <small className="edit-help">
-        For weather and daylight, unless a widget has its own place.
-        <br />
-        {fallback && `Empty: ${fallback}, from this computer's time zone. `}Example: "Rome, IT".
-      </small>
-    </label>
+    <SettingRow label="Your location" help={help}>
+      {(labelId) => (
+        <input
+          ref={ref}
+          type="text"
+          aria-labelledby={labelId}
+          defaultValue={props.value ?? ""}
+          placeholder={fallback}
+          maxLength={MAX_LOCATION}
+        />
+      )}
+    </SettingRow>
   );
 }

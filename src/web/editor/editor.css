@@ -215,7 +215,7 @@ button.edit-primary {
 
 /* Settings: tabs on the left, the chosen one on the right. A fixed size, so switching tabs doesn't make it jump. */
 .edit-dialog-tabbed {
-  width: min(720px, 92vw);
+  width: min(800px, 92vw);
   height: min(560px, 85vh);
 }
 
@@ -549,6 +549,7 @@ button.edit-primary {
 
 .edit-color {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -584,24 +585,14 @@ button.edit-primary {
   color: var(--warn);
 }
 
+/* In a colour's row, the warning goes on a line of its own under it, past the swatch. */
+.edit-color .edit-warn {
+  flex-basis: 100%;
+  padding-left: 40px;
+}
+
 /* One API key in Settings, as a card: the service and what it gives on the left, its field or state on the right. */
-.edit-key {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 12px 14px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--text) 5%, transparent);
-}
-
-.edit-key-about {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
+/* An API key's row (KeySettings.tsx): its state, field and buttons on the right. */
 .edit-key-control {
   flex: 0 0 250px;
   display: flex;
@@ -609,12 +600,12 @@ button.edit-primary {
   gap: 6px;
 }
 
-.edit-key .edit-actions {
+.edit-key-control .edit-actions {
   align-items: center;
   justify-content: flex-end;
 }
 
-.edit-key input[type="password"] {
+.edit-key-control input[type="password"] {
   flex: 1;
   min-width: 0;
 }
@@ -640,20 +631,6 @@ button.edit-primary {
 .edit-form small.edit-status {
   width: auto;
   flex: 1;
-}
-
-/* The text size (TextSizeField.tsx): its name and help on the left, the three "Aa" on the right, each at its size. */
-.edit-form .edit-text-size {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.edit-text-size > div:first-child {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
 }
 
 .edit-text-size-choices {
@@ -695,4 +672,76 @@ button.edit-primary {
 
 .edit-text-size-choices button[data-size="large"] {
   font-size: 18px;
+}
+
+/* Settings rows in cards (SettingRows.tsx), like the system's settings: name and help left, control right. */
+.edit-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.edit-group h3 {
+  margin: 4px 0 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.edit-group-rows {
+  padding: 0 14px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+
+.edit-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+}
+
+.edit-row + .edit-row {
+  border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+
+/* The text takes the room the control leaves (so the control never wraps under it); only `.edit-row-below` does. */
+.edit-row-text {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.edit-row-control {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Text fields and dropdowns take a fixed width on the right, so rows line up. */
+.edit-row-control > input[type="text"],
+.edit-row-control > .edit-select {
+  width: 240px;
+}
+
+/* More of the same setting under the row (a theme's name and colours): inside it, no line between. */
+.edit-row-below {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+
+.edit-row-below label,
+.edit-row-below .edit-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }

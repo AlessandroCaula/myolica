@@ -1,6 +1,6 @@
 // The Theme section of Settings: pick a theme, and make, edit or delete your own.
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { DashboardSettings } from "../../shared/protocol";
 import {
   CUSTOM_COLORS,
@@ -16,6 +16,7 @@ import {
 import { contrast, parseHex } from "../colors";
 import { previewColors, shownColors } from "../theme";
 import { Select } from "./Select";
+import { SettingRow } from "./SettingRows";
 import { useCommit } from "./useCommit";
 
 const THEME_LABELS: Record<BuiltInTheme, string> = {
@@ -61,12 +62,7 @@ function NameField(props: { name: string; onChange: (name: string) => void }) {
     const name = input.value.trim();
     if (name) props.onChange(name);
   });
-  return (
-    <label>
-      Name
-      <input ref={ref} type="text" defaultValue={props.name} maxLength={MAX_THEME_NAME} />
-    </label>
-  );
+  return <input ref={ref} type="text" defaultValue={props.name} maxLength={MAX_THEME_NAME} />;
 }
 
 /**
@@ -117,6 +113,8 @@ export function ThemeSettings(props: { settings: DashboardSettings; onChange: (p
   const themes = settings.themes ?? [];
   const theme = settings.theme ?? DEFAULT_THEME;
   const custom = themes.find((own) => own.id === theme);
+  // The editor (name, colours) of the user's theme shown: opened with Edit or a new theme, closed with Close.
+  const [editing, setEditing] = useState(false);
 
   const changeCustom = (patch: Partial<Omit<CustomTheme, "id">>) =>
     custom && onChange({ themes: themes.map((own) => (own === custom ? { ...custom, ...patch } : own)) });
@@ -124,6 +122,7 @@ export function ThemeSettings(props: { settings: DashboardSettings; onChange: (p
   const addTheme = () => {
     const added = { ...newTheme(themes), colors: shownColors() };
     onChange({ themes: [...themes, added], theme: added.id });
+    setEditing(true);
   };
   const deleteTheme = () => custom && onChange({ themes: themes.filter((own) => own !== custom), theme: DEFAULT_THEME });
 
@@ -136,34 +135,61 @@ export function ThemeSettings(props: { settings: DashboardSettings; onChange: (p
 
   return (
     <>
-      <Select
-        label="Theme"
-        help={<small className="edit-help">"Follow system" switches between Light and Dark with the system's appearance.</small>}
-        value={theme}
-        choices={choices}
-        onChange={(value) => onChange({ theme: [...THEMES, ...themes.map((own) => own.id)].find((id) => id === value) })}
-      />
-      {custom && (
-        <>
-          {/* A new key per theme: the field starts again from the chosen theme's name. */}
-          <NameField key={custom.id} name={custom.name} onChange={(name) => changeCustom({ name })} />
-          <div className="edit-colors">
-            {CUSTOM_COLORS.map((name) => (
-              <ColorField key={name} name={name} colors={custom.colors} onChange={(colors) => changeCustom({ colors })} />
-            ))}
-          </div>
-        </>
-      )}
-      <div className="edit-actions">
-        <button type="button" onClick={addTheme} title="A copy of the theme shown now">
-          + New theme
-        </button>
-        {custom && (
-          <button type="button" onClick={deleteTheme}>
-            Delete theme
-          </button>
+      <SettingRow label="Theme" help={'"Follow system" switches between Light and Dark with the system\'s appearance.'}>
+        {() => (
+          <Select
+            label="Theme"
+            bare
+            value={theme}
+            choices={choices}
+            onChange={(value) => onChange({ theme: [...THEMES, ...themes.map((own) => own.id)].find((id) => id === value) })}
+          />
         )}
-      </div>
+      </SettingRow>
+      <SettingRow
+        label="Your themes"
+        help={custom ? `"${custom.name}" is yours: change its name and colours, or delete it.` : "Make your own, starting from the theme shown now."}
+        below={
+          custom &&
+          editing && (
+            <>
+              <label>
+                Name
+                {/* A new key per theme: the field starts again from the chosen theme's name. */}
+                <NameField key={custom.id} name={custom.name} onChange={(name) => changeCustom({ name })} />
+              </label>
+              <div className="edit-field">
+                <span>Colours</span>
+                <small className="edit-help">Drag a colour to preview it on the dashboard; letting go saves it.</small>
+                <div className="edit-colors">
+                  {CUSTOM_COLORS.map((name) => (
+                    <ColorField key={name} name={name} colors={custom.colors} onChange={(colors) => changeCustom({ colors })} />
+                  ))}
+                </div>
+              </div>
+            </>
+          )
+        }
+      >
+        {() => (
+          <div className="edit-actions">
+            {custom && (
+              <>
+                {/* Changes are saved as they're made: Close only folds the editor away. */}
+                <button type="button" aria-expanded={editing} onClick={() => setEditing(!editing)}>
+                  {editing ? "Close" : "Edit"}
+                </button>
+                <button type="button" onClick={deleteTheme}>
+                  Delete
+                </button>
+              </>
+            )}
+            <button type="button" onClick={addTheme} title="A copy of the theme shown now">
+              + New theme
+            </button>
+          </div>
+        )}
+      </SettingRow>
     </>
   );
 }
