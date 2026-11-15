@@ -1,7 +1,7 @@
 import { Component, memo, useCallback, useMemo, type CSSProperties, type ReactNode } from "react";
 import { InstanceContext } from "../sdk/context";
 import { resolveSettings } from "../sdk/settings";
-import { layoutFor } from "../sdk/size";
+import { sizeFor } from "../sdk/size";
 import { tip } from "../sdk/tooltip";
 import type { PlacedWidget, Rect } from "../shared/layout";
 import type { WidgetInstance } from "../shared/protocol";
@@ -31,7 +31,7 @@ export const Panel = memo(function Panel({ instance }: { instance: PlacedWidget 
   const size = useMemo(() => {
     if (!entry) return undefined;
     const cells = { w: instance.w, h: instance.h };
-    const name = layoutFor(entry.definition.sizes, cells);
+    const name = sizeFor(entry.definition.sizes, cells);
     return name === undefined ? undefined : { name, cells };
   }, [entry, instance.w, instance.h]);
 

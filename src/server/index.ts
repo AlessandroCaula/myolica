@@ -75,13 +75,32 @@ hot.stopMyolica = () => {
   hub.close();
 };
 
+/** The save running now, if any: the next one waits for it (see `save`). */
+let saving: Promise<unknown> = Promise.resolve();
+
 /**
- * Runs a save; validation errors go back to the page as `{ error }`. What was written is the layout from now on,
- * at once: the watcher reloads it only a moment later, and a save arriving meanwhile must build on this one, not
- * on the layout before it (it would undo this save). Dashboards still hear of it only through the watcher.
+ * Runs a save; validation errors go back to the page as `{ error }`. Saves run one at a time, and what was written
+ * is the layout from now on, at once: a save arriving meanwhile builds on it, not on the layout before it (it would
+ * undo this save). `write` reads `config` only when its turn comes, so read a request's body before calling this.
+ * Dashboards still hear of it only through the watcher, which reloads the file a moment later.
  * Nothing is saved while the layout file can't be read: it would replace the user's file with an empty layout.
  */
-async function save(write: () => Promise<DashboardConfig>): Promise<Response> {
+function save(write: () => Promise<DashboardConfig>): Promise<Response> {
+  const turn = saving.then(() => saveNow(write));
+  saving = turn;
+  return turn;
+}
+
+/** A request's JSON body, or the 400 answer when it isn't JSON. */
+async function bodyOf(request: Request): Promise<{ body: unknown } | Response> {
+  try {
+    return { body: await request.json() };
+  } catch {
+    return Response.json({ error: "The request isn't valid JSON" }, { status: 400 });
+  }
+}
+
+async function saveNow(write: () => Promise<DashboardConfig>): Promise<Response> {
   if (layoutError) return Response.json({ error: "The layout file can't be read: fix or replace it first" }, { status: 409 });
   try {
     config = await write();
@@ -93,7 +112,7 @@ async function save(write: () => Promise<DashboardConfig>): Promise<Response> {
 
 const server = Bun.serve({
   port: PORT,
-  // Local only: the dashboard exposes system stats and (later) API keys.
+  // Local only: the dashboard exposes system stats and lets the page save API keys.
   hostname: "127.0.0.1",
   development: !isProduction && { hmr: true, console: true },
   routes: {
@@ -115,17 +134,22 @@ const server = Bun.serve({
     // Both writes save the layout file; the config watcher then reloads it and updates every dashboard.
     // Saves the whole layout from the editor.
     "/api/config": {
-      PUT: local(async (request) => refuseWrite(request) ?? save(async () => saveConfig(await request.json(), knownTypes))),
+      PUT: local(async (request) => {
+        const read = refuseWrite(request) ?? (await bodyOf(request));
+        return read instanceof Response ? read : save(async () => saveConfig(read.body, knownTypes));
+      }),
     },
     // Changes some settings of one widget, from inside its panel (e.g. a note's text).
     "/api/widgets/:id/settings": {
-      PATCH: local(async (request: Bun.BunRequest<"/api/widgets/:id/settings">) =>
-        refuseWrite(request) ??
-        save(async () => {
+      PATCH: local(async (request: Bun.BunRequest<"/api/widgets/:id/settings">) => {
+        // The body is read before the save's turn: the save itself only works on the layout as it is then.
+        const read = refuseWrite(request) ?? (await bodyOf(request));
+        if (read instanceof Response) return read;
+        const patch = read.body as Record<string, unknown> | null;
+        return save(async () => {
           const instance = config.widgets.find((w) => w.id === request.params.id);
           if (!instance) throw new Error(`No widget "${request.params.id}"`);
           const schema = widgets[instance.type]?.definition.settings ?? {};
-          const patch = (await request.json()) as Record<string, unknown>;
           for (const [key, value] of Object.entries(patch ?? {})) {
             const spec = schema[key];
             if (!spec || !isValidSetting(spec, value)) throw new Error(`Invalid setting "${key}"`);
@@ -133,7 +157,8 @@ const server = Bun.serve({
           const settings = settingsOverrides(schema, { ...resolveSettings(schema, instance.settings), ...patch });
           const updated = config.widgets.map((w) => (w === instance ? { ...w, settings } : w));
           return saveConfig({ ...config, widgets: updated }, knownTypes);
-        })),
+        });
+      }),
     },
     // Whether each API key is set (never the keys themselves), for Settings → API keys.
     "/api/keys": {

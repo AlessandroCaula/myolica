@@ -5,7 +5,7 @@
 
 import { expect, test } from "bun:test";
 
-/** The spacing scale, in px (styles.css and CLAUDE.md describe it). */
+/** The spacing scale, in px (src/sdk/styles.css and CONTRIBUTING.md describe it). */
 const SPACING = new Set([0, 2, 4, 6, 8, 12, 16, 24]);
 
 /** A fixed text size: `fontSize: 12` or `fontSize: "12px"` in TSX, `font-size: 12px;` in CSS. */

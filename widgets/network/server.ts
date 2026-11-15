@@ -56,6 +56,8 @@ async function readPortNames(signal: AbortSignal): Promise<Record<string, string
 
 const server = defineServer({
   interval: "5s",
+  // On macOS each run spawns netstat: not more often than this.
+  minInterval: "5s",
   initialState: (): State => ({ down: [] }),
 
   async fetch({ state, signal }: ServerContext<{}, State>) {

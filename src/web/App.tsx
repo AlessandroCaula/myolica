@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { layoutFor } from "../shared/boards";
+import { boardFor } from "../shared/boards";
 import type { DashboardConfig } from "../shared/protocol";
 import { isTyping } from "./dom";
 import { DashboardSettingsDialog, type SettingsSection } from "./editor/DashboardSettingsDialog";
@@ -49,7 +49,7 @@ function Dashboard({ config }: { config: DashboardConfig }) {
   const [settingsOpen, setSettingsOpen] = useState<{ section?: SettingsSection }>();
   const [edited, setEdited] = useState(hasEdited);
   const grid = useScreenGrid(config);
-  const layout = useMemo(() => layoutFor(config, grid), [config, grid]);
+  const layout = useMemo(() => boardFor(config, grid), [config, grid]);
   useEffect(() => {
     showTheme(config.settings);
     showTextSize(config.settings);

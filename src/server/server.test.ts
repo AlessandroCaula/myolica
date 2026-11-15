@@ -44,6 +44,19 @@ describe("saving a widget's settings", () => {
     expect(await settingsOf("todo")).toEqual({ tasks: "[ ] second" });
   });
 
+  test("saves arriving at the same moment all stay (none is lost or overwritten)", async () => {
+    // A note typed on one screen while a to-do is ticked on another, many times over.
+    const saves = Array.from({ length: 10 }, (_, i) => (i % 2 ? patch("todo", { tasks: `[ ] ${i}` }) : patch("note", { text: `${i}` })));
+    expect((await Promise.all(saves)).map((r) => r.status)).toEqual(Array(10).fill(204));
+    expect(await settingsOf("note")).toEqual({ text: "8" });
+    expect(await settingsOf("todo")).toEqual({ tasks: "[ ] 9" });
+  });
+
+  test("refuses a body that isn't JSON", async () => {
+    const response = await fetch(`${base}/api/widgets/note/settings`, { method: "PATCH", headers: { "content-type": "application/json" }, body: "{oops" });
+    expect(response.status).toBe(400);
+  });
+
   test("refuses an unknown setting, a wrong type and an unknown widget, changing nothing", async () => {
     const before = await Bun.file(file).text();
     for (const [id, body] of [["note", { colour: "red" }], ["note", { text: 5 }], ["ghost", { text: "x" }]] as const) {
