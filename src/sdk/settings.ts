@@ -8,7 +8,10 @@ interface BaseSpec {
    * to switch.` when it can); notes; last, `Example: "…".`
    */
   description?: string;
-  /** Saved like any setting but not in the settings form: the widget edits it itself (a note's text). */
+  /**
+   * Saved like any setting but not in the settings form: the widget edits it itself (a note's text). It's the
+   * widget's content, so it isn't remembered for the next widget of the type when this one is removed.
+   */
   hidden?: boolean;
 }
 
@@ -122,6 +125,12 @@ export function timeZoneCity(name: string): string {
 export function settingsOverrides(schema: SettingsSchema, values: Record<string, unknown>): Record<string, unknown> | undefined {
   const overrides = Object.fromEntries(Object.entries(values).filter(([key, value]) => value !== schema[key]?.default));
   return Object.keys(overrides).length > 0 ? overrides : undefined;
+}
+
+/** The settings a removed widget leaves for the next one of its type: all but its content (`hidden` ones). */
+export function rememberedPart(schema: SettingsSchema | undefined, values: Record<string, unknown>): Record<string, unknown> | undefined {
+  const kept = Object.fromEntries(Object.entries(values).filter(([key]) => !schema?.[key]?.hidden));
+  return Object.keys(kept).length > 0 ? kept : undefined;
 }
 
 /**

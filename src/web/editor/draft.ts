@@ -35,12 +35,26 @@ export function placementFor(definition: AnyWidgetDefinition, layout: Layout): R
 }
 
 /**
+ * The settings a new widget of `type` starts with: those of one removed from the board while editing (`original` →
+ * `layout`, not saved yet), else `saved` (the dashboard's `lastSettings` for the type); undefined for its defaults.
+ */
+export function rememberedSettings(
+  original: Layout,
+  layout: Layout,
+  type: string,
+  saved: Record<string, unknown> | undefined,
+): Record<string, unknown> | undefined {
+  const onBoard = new Set(layout.widgets.map((w) => w.id));
+  return original.widgets.findLast((w) => w.type === type && w.settings && !onBoard.has(w.id))?.settings ?? saved;
+}
+
+/**
  * Adds a widget of `type` at `spot`, with an id unique across the whole dashboard ("weather", "weather-2", …):
  * `takenIds` are the ids on other boards, since widgets are shared between boards.
  */
-export function addWidget(layout: Layout, type: string, spot: Rect, takenIds: Iterable<string>): Layout {
+export function addWidget(layout: Layout, type: string, spot: Rect, takenIds: Iterable<string>, settings?: Record<string, unknown>): Layout {
   const taken = new Set([...takenIds, ...layout.widgets.map((w) => w.id)]);
   let id = type;
   for (let n = 2; taken.has(id); n++) id = `${type}-${n}`;
-  return { ...layout, widgets: [...layout.widgets, { id, type, ...spot }] };
+  return { ...layout, widgets: [...layout.widgets, { id, type, ...spot, ...(settings && { settings }) }] };
 }

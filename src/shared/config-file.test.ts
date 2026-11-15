@@ -12,6 +12,7 @@ const config: DashboardConfig = {
     { columns: 12, rows: 6, widgets: [{ id: "clock", x: 0, y: 0, w: 2, h: 1 }, { id: "note", x: 2, y: 0, w: 2, h: 2 }] },
     { columns: 6, rows: 4, widgets: [{ id: "clock", x: 0, y: 0, w: 3, h: 2 }] },
   ],
+  lastSettings: { "site-monitor": { sites: "NAS: http://nas.local" } },
 };
 
 describe("formatConfig", () => {

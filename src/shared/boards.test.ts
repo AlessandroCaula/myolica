@@ -77,6 +77,19 @@ describe("withLayout", () => {
     expect(next.widgets.map((w) => w.id)).toEqual(["clock"]);
   });
 
+  test("remembers the settings of a widget no board shows anymore, for the next one of its type", () => {
+    const layout = layoutFor(config, { columns: 6, rows: 4, gap: 10 });
+    const withoutNote = { ...layout, widgets: layout.widgets.filter((w) => w.id !== "note") };
+    expect(withLayout(config, withoutNote).lastSettings).toEqual({ note: { text: "hi" } });
+    // A widget without settings changes nothing; earlier ones stay.
+    const withoutClock = { ...layout, widgets: layout.widgets.filter((w) => w.id !== "clock") };
+    const remembered = { ...config, lastSettings: { cpu: { cores: true } } };
+    expect(withLayout(remembered, withoutClock).lastSettings).toEqual({ cpu: { cores: true } });
+    expect(withLayout(config, layout)).not.toHaveProperty("lastSettings");
+    // Nothing kept of them: nothing remembered.
+    expect(withLayout(config, withoutNote, () => undefined)).not.toHaveProperty("lastSettings");
+  });
+
   test("adds new widgets at the end", () => {
     const layout = layoutFor(config, { columns: 6, rows: 4, gap: 10 });
     const next = withLayout(config, { ...layout, widgets: [...layout.widgets, { id: "cpu", type: "cpu", x: 0, y: 3, w: 1, h: 1 }] });

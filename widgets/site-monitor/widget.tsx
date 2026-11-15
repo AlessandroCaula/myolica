@@ -13,7 +13,7 @@ import {
   type InferSettings,
   type Tone,
 } from "@myolica/sdk";
-import type { CSSProperties } from "react";
+import { useRef, type CSSProperties } from "react";
 import { HISTORY, summary, upTimes, type Check } from "./history";
 import type { SiteMonitorData } from "./server";
 import type { ServiceState } from "./check";
@@ -234,9 +234,6 @@ function SiteLine({ row, full }: { row: Row; full: boolean }) {
 /** A short list: one column in the 2×1. */
 const FEW = 4;
 
-/** The 2×1's text size, in px (`sdk-text-md`), to know how many rows fit. */
-const ROW_TEXT = 13;
-
 /**
  * How a 2×1 row can be spaced, roomiest first: its padding above and below and its line height. The first that fits
  * the panel is used.
@@ -256,8 +253,11 @@ const SPACINGS = [
  */
 function Columns({ rows }: { rows: Row[] }) {
   const [ref, box] = useElementSize<HTMLDivElement>();
+  // The rows' text size as shown (`sdk-text-md`, times the dashboard's text size), read once the panel is measured.
+  const list = useRef<HTMLUListElement>(null);
+  const rowText = list.current ? parseFloat(getComputedStyle(list.current).fontSize) : 13;
   const fits = (count: number, { padding, lineHeight }: (typeof SPACINGS)[number]) =>
-    !box || count * (ROW_TEXT * lineHeight + 2 * padding) <= box.height;
+    !box || count * (rowText * lineHeight + 2 * padding) <= box.height;
   // The roomiest spacing that fits `count` rows one under the other (the tightest when none does).
   const spacingFor = (count: number) => SPACINGS.find((spacing) => fits(count, spacing)) ?? SPACINGS.at(-1)!;
   // Two columns for many rows, or when a short panel can't fit even a few in one.
@@ -266,6 +266,7 @@ function Columns({ rows }: { rows: Row[] }) {
   return (
     <div ref={ref} style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", justifyContent: "center" }}>
       <ul
+        ref={list}
         className="sdk-list sdk-text-md"
         style={{ display: "block", columns: twoColumns ? 2 : 1, columnGap: 12, minHeight: 0, overflow: "hidden", lineHeight }}
       >

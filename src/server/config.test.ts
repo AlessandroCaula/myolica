@@ -25,6 +25,12 @@ describe("validateConfig", () => {
     expect(validateConfig(valid, types)).toEqual(valid);
   });
 
+  test("keeps removed widgets' settings by type, leaving out entries that aren't settings", () => {
+    const lastSettings = { "site-monitor": { sites: "Home: http://nas.local" }, weather: "Rome", clock: {}, note: [1] };
+    expect(validateConfig(withPart({ lastSettings }), types).lastSettings).toEqual({ "site-monitor": { sites: "Home: http://nas.local" } });
+    expect(validateConfig(withPart({ lastSettings: "nope" }), types)).not.toHaveProperty("lastSettings");
+  });
+
   test("keeps only the known fields", () => {
     const clean = validateConfig(
       withPart({
@@ -75,6 +81,11 @@ describe("validateConfig: dashboard settings", () => {
     expect(validateConfig(withPart({ settings: { theme: "sand" } }), types).settings).toEqual({ theme: "sand" });
     const own: DashboardSettings = { theme: "custom-1", themes: [theme({})] };
     expect(validateConfig(withPart({ settings: own }), types).settings).toEqual(own);
+  });
+
+  test("keeps a text size, and refuses one that doesn't exist", () => {
+    expect(validateConfig(withPart({ settings: { textSize: "large" } }), types).settings).toEqual({ textSize: "large" });
+    expect(() => validateConfig(withPart({ settings: { textSize: "huge" } }), types)).toThrow("`settings.textSize`");
   });
 
   test("leaves out empty settings", () => {

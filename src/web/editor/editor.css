@@ -641,3 +641,58 @@ button.edit-primary {
   width: auto;
   flex: 1;
 }
+
+/* The text size (TextSizeField.tsx): its name and help on the left, the three "Aa" on the right, each at its size. */
+.edit-form .edit-text-size {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.edit-text-size > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.edit-text-size-choices {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+.edit-text-size-choices button {
+  width: 44px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted);
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.edit-text-size-choices button:hover {
+  color: var(--text);
+}
+
+.edit-text-size-choices button[aria-checked="true"] {
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+  color: var(--text);
+}
+
+.edit-text-size-choices button[data-size="small"] {
+  font-size: 12px;
+}
+
+.edit-text-size-choices button[data-size="normal"] {
+  font-size: 14px;
+}
+
+.edit-text-size-choices button[data-size="large"] {
+  font-size: 18px;
+}

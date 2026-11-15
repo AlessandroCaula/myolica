@@ -1,6 +1,7 @@
 import { useState, type KeyboardEvent } from "react";
 import { messageOf } from "../../shared/errors";
 import type { DashboardConfig, DashboardSettings } from "../../shared/protocol";
+import { DEFAULT_TEXT_SIZE } from "../../shared/text-size";
 import { readStored, store } from "../../sdk/storage";
 import { importLayout, saveLayout } from "../api";
 import { showConfig } from "../store";
@@ -8,6 +9,7 @@ import { showTheme } from "../theme";
 import { Dialog } from "./Dialog";
 import { KEYS, KeySettings } from "./KeySettings";
 import { LayoutSettings, readLayout } from "./LayoutSettings";
+import { TextSizeField } from "./TextSizeField";
 import { ThemeSettings } from "./ThemeSettings";
 
 /** Settings' tabs, in order (API keys only when some widget can use one). */
@@ -102,7 +104,16 @@ export function DashboardSettingsDialog(props: {
           ))}
         </div>
         <section className="edit-tab-panel" id="settings-panel" role="tabpanel" aria-labelledby={`settings-tab-${tab}`}>
-          {tab === "appearance" && <ThemeSettings settings={settings} onChange={save} />}
+          {tab === "appearance" && (
+            <>
+              <ThemeSettings settings={settings} onChange={save} />
+              {/* The default is left out of the file, like every other default. */}
+              <TextSizeField
+                value={settings.textSize}
+                onChange={(textSize) => save({ textSize: textSize === DEFAULT_TEXT_SIZE ? undefined : textSize })}
+              />
+            </>
+          )}
           {tab === "api-keys" && <KeySettings />}
           {tab === "layout" && <LayoutSettings config={props.config} onImport={importFile} />}
         </section>

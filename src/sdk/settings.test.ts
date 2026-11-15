@@ -4,6 +4,7 @@ import {
   formatNamedList,
   isValidSetting,
   parseNamedList,
+  rememberedPart,
   resolveSettings,
   settingsOverrides,
   timeZoneCity,
@@ -65,6 +66,16 @@ describe("settingsOverrides", () => {
 
   test("is undefined when everything is at its default", () => {
     expect(settingsOverrides(schema, resolveSettings(schema, undefined))).toBeUndefined();
+  });
+});
+
+describe("rememberedPart", () => {
+  const withContent = defineSettings({ title: { type: "string", default: "" }, text: { type: "string", default: "", hidden: true } });
+  test("leaves out the widget's content (hidden settings)", () => {
+    expect(rememberedPart(withContent, { title: "Shopping", text: "milk" })).toEqual({ title: "Shopping" });
+  });
+  test("is undefined when only content is left", () => {
+    expect(rememberedPart(withContent, { text: "milk" })).toBeUndefined();
   });
 });
 

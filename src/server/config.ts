@@ -4,6 +4,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { parseDuration, type Duration } from "../sdk/duration";
 import { formatConfig } from "../shared/config-file";
 import { insideGrid, overlaps } from "../shared/layout";
+import { isTextSize, TEXT_SIZES } from "../shared/text-size";
 import type { Board, DashboardConfig, DashboardSettings, Placement, WidgetInstance } from "../shared/protocol";
 import { CONFIG_VERSION, upgradeConfig } from "./upgrade";
 // Part of the program, not read from disk: the compiled app has no project folder to copy it from.
@@ -75,7 +76,7 @@ export function watchConfig(onChange: () => void): () => void {
  * Widgets that no board shows are dropped. Expects a layout already brought up to date (`upgradeConfig`).
  */
 export function validateConfig(raw: unknown, knownTypes: ReadonlySet<string>): DashboardConfig {
-  const { cell, gap, settings, widgets, boards } = (raw ?? {}) as Partial<DashboardConfig>;
+  const { cell, gap, settings, widgets, boards, lastSettings } = (raw ?? {}) as Partial<DashboardConfig>;
   if (raw && typeof raw === "object" && "grid" in raw && !boards) {
     throw new Error("old format (one `grid`, positions on each widget). Move positions into `boards` like config/default.json");
   }
@@ -133,6 +134,7 @@ export function validateConfig(raw: unknown, knownTypes: ReadonlySet<string>): D
   }
 
   const shown = new Set(cleanBoards.flatMap((b) => b.widgets.map((p) => p.id)));
+  const remembered = validateLastSettings(lastSettings);
   return {
     version: CONFIG_VERSION,
     cell: { w: cell.w, h: cell.h },
@@ -140,21 +142,34 @@ export function validateConfig(raw: unknown, knownTypes: ReadonlySet<string>): D
     ...(cleanSettings && { settings: cleanSettings }),
     widgets: [...instances.values()].filter((w) => shown.has(w.id)),
     boards: cleanBoards,
+    ...(remembered && { lastSettings: remembered }),
   };
+}
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** Removed widgets' settings by type: only remembered, never shown, so a bad entry is left out instead of refused. */
+function validateLastSettings(lastSettings: unknown): DashboardConfig["lastSettings"] {
+  if (!isObject(lastSettings)) return undefined;
+  const kept = Object.entries(lastSettings).filter(([, value]) => isObject(value) && Object.keys(value).length > 0);
+  return kept.length > 0 ? (Object.fromEntries(kept) as DashboardConfig["lastSettings"]) : undefined;
 }
 
 /** The dashboard's own settings, without unknown fields; undefined when none is set. */
 function validateSettings(settings: unknown): DashboardSettings | undefined {
   if (settings === undefined) return undefined;
   if (typeof settings !== "object" || settings === null || Array.isArray(settings)) throw new Error("`settings` must be an object");
-  const { theme, themes } = settings as DashboardSettings;
+  const { theme, themes, textSize } = settings as DashboardSettings;
   const custom = themes === undefined ? [] : validateThemes(themes);
   if (theme !== undefined && !isBuiltInTheme(theme) && !custom.some((own) => own.id === theme)) {
     throw new Error(`\`settings.theme\` must be one of ${THEMES.join(", ")} or the id of one of \`settings.themes\``);
   }
+  if (textSize !== undefined && !isTextSize(textSize)) throw new Error(`\`settings.textSize\` must be one of ${TEXT_SIZES.join(", ")}`);
   const clean: DashboardSettings = {
     ...(theme !== undefined && { theme }),
     ...(custom.length > 0 && { themes: custom }),
+    ...(textSize !== undefined && { textSize }),
   };
   return Object.keys(clean).length > 0 ? clean : undefined;
 }

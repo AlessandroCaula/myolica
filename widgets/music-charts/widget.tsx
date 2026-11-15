@@ -72,7 +72,7 @@ function Row({ track, rank, width }: { track: Track; rank: number; width: string
 
 export default defineWidget<MusicChartsData>()({
   title: "Music charts",
-  description: "The most played songs, worldwide or by country, with covers.",
+  description: "The most played songs, worldwide or by country.",
   source: "Spotify (through kworb.net), or Deezer",
   // small → the #1 · medium → the top rows, with yesterday's plays · tall → the chart's name, the #1 with its
   // cover, then the next songs as text · large → + the chart's name (to switch charts), where it's from and its day.
