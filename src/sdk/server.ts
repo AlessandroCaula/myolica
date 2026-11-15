@@ -28,6 +28,11 @@ export interface ServerContext<S = {}, St = undefined> {
    * true when a request with it worked. A refused key shows as such until it works or is changed.
    */
   reportKey: (name: string, accepted: boolean) => void;
+  /**
+   * The dashboard's location (Settings → General), for a widget whose own place setting is empty: a place name, or
+   * this computer's time zone ("Europe/Copenhagen"), both understood by `findPlace`. Undefined when there's none.
+   */
+  location: string | undefined;
 }
 
 export interface ServerDefinition<D, S = {}, St = undefined> {

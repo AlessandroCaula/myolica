@@ -113,6 +113,9 @@ function isTimeZone(name: string): boolean {
   }
 }
 
+/** Whether a time zone is a place ("Europe/Copenhagen"), not "UTC" or "Etc/GMT+2". */
+export const isPlaceZone = (timeZone: string) => /^[A-Za-z]+\/[\w/+-]+$/.test(timeZone) && !timeZone.startsWith("Etc/");
+
 /** "America/Argentina/Buenos_Aires" → "Buenos Aires": the city a time zone is named after. */
 export function timeZoneCity(name: string): string {
   return (name.split("/").pop() ?? name).replace(/_/g, " ");

@@ -88,6 +88,14 @@ describe("validateConfig: dashboard settings", () => {
     expect(() => validateConfig(withPart({ settings: { textSize: "huge" } }), types)).toThrow("`settings.textSize`");
   });
 
+  test("keeps a location without the spaces around it, leaves out an empty one, refuses a too long one", () => {
+    expect(validateConfig(withPart({ settings: { location: " Rome, IT " } }), types).settings).toEqual({ location: "Rome, IT" });
+    expect(validateConfig(withPart({ settings: { location: "  " } }), types).settings).toBeUndefined();
+    expect(() => validateConfig(withPart({ settings: { location: "x".repeat(101) } }), types)).toThrow("`settings.location`");
+    // Measured without the spaces around it.
+    expect(validateConfig(withPart({ settings: { location: `${" ".repeat(100)}Rome` } }), types).settings).toEqual({ location: "Rome" });
+  });
+
   test("leaves out empty settings", () => {
     expect(validateConfig(withPart({ settings: {} }), types).settings).toBeUndefined();
   });

@@ -1,6 +1,6 @@
 // The Theme section of Settings: pick a theme, and make, edit or delete your own.
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import type { DashboardSettings } from "../../shared/protocol";
 import {
   CUSTOM_COLORS,
@@ -16,6 +16,7 @@ import {
 import { contrast, parseHex } from "../colors";
 import { previewColors, shownColors } from "../theme";
 import { Select } from "./Select";
+import { useCommit } from "./useCommit";
 
 const THEME_LABELS: Record<BuiltInTheme, string> = {
   dark: "Dark",
@@ -52,25 +53,6 @@ function newTheme(themes: readonly CustomTheme[]): Omit<CustomTheme, "colors"> {
   let name = "My theme";
   for (let n = 2; themes.some((theme) => theme.name === name); n++) name = `My theme ${n}`;
   return { id, name };
-}
-
-/**
- * Calls `onCommit` with the input on its native "change": a colour picked, or a text field left (or Enter). Not per
- * key press or colour dragged, so the layout file isn't rewritten each time. (preact/compat, like React, turns
- * `onChange` into "input" events, so it can't be used for this.)
- */
-function useCommit(onCommit: (input: HTMLInputElement) => void) {
-  const ref = useRef<HTMLInputElement>(null);
-  const latest = useRef(onCommit);
-  latest.current = onCommit;
-  useEffect(() => {
-    const input = ref.current;
-    if (!input) return;
-    const commit = () => latest.current(input);
-    input.addEventListener("change", commit);
-    return () => input.removeEventListener("change", commit);
-  }, []);
-  return ref;
 }
 
 /** A theme's name, saved when the field is left (an empty name is ignored). */

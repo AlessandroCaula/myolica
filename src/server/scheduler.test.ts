@@ -89,3 +89,23 @@ test("a widget not on screen when its key changed fetches again as soon as it's 
   scheduler.show(new Set());
   expect(updates.map((u) => (u.data as { mine: string }).mine)).toEqual(["old", "new"]);
 });
+
+/** A widget that sends back the location it was given. */
+const placed = {
+  definition: { settings: {} },
+  server: { interval: "1h", fetch: ({ location }: { location?: string }) => ({ location }) },
+} as unknown as ServerRegistryEntry;
+
+test("widgets get the dashboard's location, and run again when it changes", async () => {
+  const updates: WidgetUpdate[] = [];
+  const scheduler = new Scheduler({ placed }, (update) => updates.push(update));
+  const layout = (location: string) => ({ widgets: [{ id: "p", type: "placed" }], settings: { location } }) as never;
+  scheduler.sync(layout("Rome"));
+  scheduler.show(new Set(["p"]));
+  await until(() => updates.length === 1);
+  scheduler.sync(layout("Rome")); // unchanged: no new run
+  scheduler.sync(layout("Oslo"));
+  await until(() => updates.length === 2);
+  scheduler.show(new Set());
+  expect(updates.map((u) => u.data)).toEqual([{ location: "Rome" }, { location: "Oslo" }]);
+});

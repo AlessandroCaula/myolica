@@ -9,12 +9,13 @@ import { showTheme } from "../theme";
 import { Dialog } from "./Dialog";
 import { KEYS, KeySettings } from "./KeySettings";
 import { LayoutSettings, readLayout } from "./LayoutSettings";
+import { LocationField } from "./LocationField";
 import { TextSizeField } from "./TextSizeField";
 import { ThemeSettings } from "./ThemeSettings";
 
 /** Settings' tabs, in order (API keys only when some widget can use one). */
 const TABS = [
-  { id: "appearance", label: "Appearance" },
+  { id: "general", label: "General" },
   ...(KEYS.length > 0 ? [{ id: "api-keys", label: "API keys" } as const] : []),
   { id: "layout", label: "Layout" },
 ] as const;
@@ -38,7 +39,7 @@ export function DashboardSettingsDialog(props: {
 }) {
   const settings = props.config.settings ?? {};
   const [status, setStatus] = useState<{ text: string; failed?: boolean }>();
-  const [tab, setTab] = useState<SettingsSection>(() => props.section ?? lastTab() ?? "appearance");
+  const [tab, setTab] = useState<SettingsSection>(() => props.section ?? lastTab() ?? "general");
   const show = (next: SettingsSection) => {
     setTab(next);
     store(TAB_KEY, next);
@@ -104,8 +105,9 @@ export function DashboardSettingsDialog(props: {
           ))}
         </div>
         <section className="edit-tab-panel" id="settings-panel" role="tabpanel" aria-labelledby={`settings-tab-${tab}`}>
-          {tab === "appearance" && (
+          {tab === "general" && (
             <>
+              <LocationField value={settings.location} onChange={(location) => save({ location })} />
               <ThemeSettings settings={settings} onChange={save} />
               {/* The default is left out of the file, like every other default. */}
               <TextSizeField
