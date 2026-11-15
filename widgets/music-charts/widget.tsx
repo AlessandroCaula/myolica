@@ -8,7 +8,7 @@ const settings = defineSettings({
     item: "chart",
     named: true,
     placeholder: "Global",
-    default: "World: Global; Italy",
+    default: "World: Global; United States",
     label: "Charts",
     description:
       '"Global", or a country by name or two-letter code ("Italy", "Denmark", "gb"). Click the name on the widget ' +

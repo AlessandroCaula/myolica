@@ -42,7 +42,7 @@ const settings = defineSettings({
     placeholder: "USD",
     options: CURRENCIES,
     optionLabel: currencyLabel,
-    default: "DKK; USD; GBP",
+    default: "USD; GBP; JPY",
     label: "Currencies",
     description:
       'Currencies to convert to, from the ones the European Central Bank publishes. Example: "USD · US Dollar".',
