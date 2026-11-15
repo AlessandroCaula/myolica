@@ -8,8 +8,8 @@ const settings = defineSettings({
     named: true,
     placeholder: "https://example.com/rss",
     default:
-      "Hacker News: https://news.ycombinator.com/rss; ANSA: https://www.ansa.it/sito/ansait_rss.xml; " +
-      "BBC World: https://feeds.bbci.co.uk/news/world/rss.xml; The Local DK: https://www.thelocal.dk/feeds/rss.php",
+      "Hacker News: https://news.ycombinator.com/rss; BBC World: https://feeds.bbci.co.uk/news/world/rss.xml; " +
+      "The Guardian: https://www.theguardian.com/world/rss",
     label: "Feeds",
     description:
       'RSS or Atom feed addresses; the name is shown on the feed\'s headlines. ' +

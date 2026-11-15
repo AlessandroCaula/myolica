@@ -20,7 +20,7 @@ const settings = defineSettings({
     item: "symbol",
     named: true,
     placeholder: "AAPL",
-    default: "MSCI World: IWDA.AS; S&P 500: CSPX.AS; Apple: AAPL; Tesla: TSLA; Nvidia: NVDA",
+    default: "MSCI World: IWDA.AS; S&P 500: CSPX.AS; Apple: AAPL; Microsoft: MSFT; Nvidia: NVDA",
     label: "Symbols",
     description:
       'Yahoo Finance symbols: stocks ("NOVO-B.CO"), funds ("IWDA.AS"), indices ("^OMXC25"), currencies ' +
