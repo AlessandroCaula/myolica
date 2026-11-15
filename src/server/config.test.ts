@@ -83,6 +83,11 @@ describe("validateConfig: dashboard settings", () => {
     expect(validateConfig(withPart({ settings: own }), types).settings).toEqual(own);
   });
 
+  test("keeps a text size, and refuses one that doesn't exist", () => {
+    expect(validateConfig(withPart({ settings: { textSize: "large" } }), types).settings).toEqual({ textSize: "large" });
+    expect(() => validateConfig(withPart({ settings: { textSize: "huge" } }), types)).toThrow("`settings.textSize`");
+  });
+
   test("leaves out empty settings", () => {
     expect(validateConfig(withPart({ settings: {} }), types).settings).toBeUndefined();
   });

@@ -10,6 +10,7 @@ import { ADD_EVENT, EDIT_EVENT, SETTINGS_EVENT } from "./menu";
 import { useConfig, useConnected, useLayoutError } from "./store";
 import { useScreenGrid } from "./screen";
 import { readStored, store } from "../sdk/storage";
+import { showTextSize } from "./text-size";
 import { showTheme } from "./theme";
 
 export function App() {
@@ -49,7 +50,10 @@ function Dashboard({ config }: { config: DashboardConfig }) {
   const [edited, setEdited] = useState(hasEdited);
   const grid = useScreenGrid(config);
   const layout = useMemo(() => layoutFor(config, grid), [config, grid]);
-  useEffect(() => showTheme(config.settings), [config.settings]);
+  useEffect(() => {
+    showTheme(config.settings);
+    showTextSize(config.settings);
+  }, [config.settings]);
 
   const edit = (start: "layout" | "add" = "layout") => {
     setEditing(start);

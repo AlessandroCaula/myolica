@@ -2,6 +2,7 @@
 // change it deliberately and update both sides together.
 
 import type { Duration } from "../sdk/duration";
+import type { TextSize } from "./text-size";
 import type { CustomTheme, ThemeId } from "./themes";
 
 /** How many cells a grid has, across and down. */
@@ -53,6 +54,8 @@ export interface DashboardSettings {
   theme?: ThemeId;
   /** The user's own themes. */
   themes?: CustomTheme[];
+  /** The size of the text in every widget; `DEFAULT_TEXT_SIZE` when left out (see src/shared/text-size.ts). */
+  textSize?: TextSize;
 }
 
 /** The saved dashboard: the widgets once, and one board per screen size. */

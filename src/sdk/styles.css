@@ -1,16 +1,18 @@
 /* Styles of the SDK's building blocks (components.tsx, metric.tsx) and the .sdk-* helper classes
    widgets may use. Colours come from the theme variables in src/web/styles.css. */
 
-/* The type scale: every fixed text size a widget uses, named by size, so all widgets look alike. Fixed pixels: a bigger
-   panel never enlarges them. Widgets use the .sdk-text-* classes at the end. */
+/* The type scale: every fixed text size a widget uses, named by size, so all widgets look alike. A bigger panel never
+   enlarges them; the dashboard's text size (Settings → Appearance) multiplies them all by --text-scale, set by the
+   page. Widgets use the .sdk-text-* classes at the end. */
 :root {
-  --text-xs: 11px; /* captions, footnotes, chart axis labels */
-  --text-sm: 12px; /* secondary text: dates, units, details */
-  --text-md: 13px; /* rows of a list or table */
-  --text-base: 14px; /* normal text (the page's default) */
-  --text-lg: 16px; /* a name or title in a roomy layout */
-  --text-xl: 22px; /* the main value in a fixed layout (a score, a length) */
-  --text-2xl: 32px; /* the same, in a larger fixed layout */
+  --text-scale: 1;
+  --text-xs: calc(11px * var(--text-scale)); /* captions, footnotes, chart axis labels */
+  --text-sm: calc(12px * var(--text-scale)); /* secondary text: dates, units, details */
+  --text-md: calc(13px * var(--text-scale)); /* rows of a list or table */
+  --text-base: calc(14px * var(--text-scale)); /* normal text (the page's default) */
+  --text-lg: calc(16px * var(--text-scale)); /* a name or title in a roomy layout */
+  --text-xl: calc(22px * var(--text-scale)); /* the main value in a fixed layout (a score, a length) */
+  --text-2xl: calc(32px * var(--text-scale)); /* the same, in a larger fixed layout */
 }
 
 /* The spacing scale, for gaps, margins and paddings (here and in widgets' inline styles, written as plain numbers):

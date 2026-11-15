@@ -4,6 +4,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { parseDuration, type Duration } from "../sdk/duration";
 import { formatConfig } from "../shared/config-file";
 import { insideGrid, overlaps } from "../shared/layout";
+import { isTextSize, TEXT_SIZES } from "../shared/text-size";
 import type { Board, DashboardConfig, DashboardSettings, Placement, WidgetInstance } from "../shared/protocol";
 import { CONFIG_VERSION, upgradeConfig } from "./upgrade";
 // Part of the program, not read from disk: the compiled app has no project folder to copy it from.
@@ -159,14 +160,16 @@ function validateLastSettings(lastSettings: unknown): DashboardConfig["lastSetti
 function validateSettings(settings: unknown): DashboardSettings | undefined {
   if (settings === undefined) return undefined;
   if (typeof settings !== "object" || settings === null || Array.isArray(settings)) throw new Error("`settings` must be an object");
-  const { theme, themes } = settings as DashboardSettings;
+  const { theme, themes, textSize } = settings as DashboardSettings;
   const custom = themes === undefined ? [] : validateThemes(themes);
   if (theme !== undefined && !isBuiltInTheme(theme) && !custom.some((own) => own.id === theme)) {
     throw new Error(`\`settings.theme\` must be one of ${THEMES.join(", ")} or the id of one of \`settings.themes\``);
   }
+  if (textSize !== undefined && !isTextSize(textSize)) throw new Error(`\`settings.textSize\` must be one of ${TEXT_SIZES.join(", ")}`);
   const clean: DashboardSettings = {
     ...(theme !== undefined && { theme }),
     ...(custom.length > 0 && { themes: custom }),
+    ...(textSize !== undefined && { textSize }),
   };
   return Object.keys(clean).length > 0 ? clean : undefined;
 }
