@@ -105,7 +105,6 @@ function KeyRow({ spec, status, onChange }: { spec: DeclaredKey; status: KeyStat
               <input
                 type="password"
                 autoComplete="off"
-                spellcheck={false}
                 aria-label={`${spec.service} key`}
                 placeholder="Paste your key"
                 value={value}

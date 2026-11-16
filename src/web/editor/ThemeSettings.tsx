@@ -100,7 +100,6 @@ function ColorField(props: { name: CustomColor; colors: CustomColors; onChange: 
         aria-label={`${label} colour code`}
         defaultValue={colors[name]}
         maxLength={7}
-        spellcheck={false}
       />
       <span aria-hidden="true">{label}</span>
       {hardToRead && <span className="edit-warn">hard to read</span>}

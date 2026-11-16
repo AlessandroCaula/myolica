@@ -42,7 +42,6 @@ export default defineWidget()({
       <textarea
         value={text}
         placeholder="Write something…"
-        spellcheck={false}
         onFocus={() => (editing.current = true)}
         onInput={(event) => {
           setText(event.currentTarget.value);
