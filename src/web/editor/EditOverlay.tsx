@@ -1,5 +1,5 @@
 import { useRef, type PointerEvent, type RefObject } from "react";
-import { layoutFor } from "../../sdk/size";
+import { sizeFor } from "../../sdk/size";
 import { arrange, type Layout, type PlacedWidget, type Rect } from "../../shared/layout";
 import { gridArea } from "../Panel";
 import { widgets } from "../registry";
@@ -86,7 +86,7 @@ export function EditOverlay(props: {
         : resize(current.origin, dx, dy, layout.grid);
     if (sameRect(next, current.last)) return;
     current.last = next;
-    if (definition && layoutFor(definition.sizes, next) === undefined) return;
+    if (definition && sizeFor(definition.sizes, next) === undefined) return;
     const arranged = arrange(current.board, instance.id, next, layout.grid);
     if (!arranged) return;
     current.landed = next;
@@ -138,7 +138,7 @@ export function EditOverlay(props: {
           {definition?.title ?? instance.type}{" "}
           <span className="sdk-faint">
             {instance.w}×{instance.h}
-            {definition && ` · ${layoutFor(definition.sizes, instance)}`}
+            {definition && ` · ${sizeFor(definition.sizes, instance)}`}
           </span>
         </span>
         <button type="button" className="edit-icon" title="Settings" onPointerDown={keepClick} onClick={props.onSettings}>

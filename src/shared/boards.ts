@@ -39,7 +39,7 @@ function adapt(placements: readonly Placement[], grid: GridConfig): Placement[] 
 }
 
 /** What a screen with this grid shows, and whether it's a saved board (false: adapted from another). */
-export function layoutFor(config: DashboardConfig, grid: GridConfig): Layout & { saved: boolean } {
+export function boardFor(config: DashboardConfig, grid: GridConfig): Layout & { saved: boolean } {
   const exact = config.boards.find((b) => sameSize(b, grid));
   const source = exact ?? closestBoard(config.boards, grid);
   const placements = !source ? [] : exact ? exact.widgets : adapt(source.widgets, grid);

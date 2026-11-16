@@ -2,6 +2,14 @@ import os from "node:os";
 import { defineServer, run, type DataOf, type ServerContext } from "@myolica/sdk/server";
 
 const HISTORY = 60;
+/**
+ * A byte count rounded to what the widget shows (one decimal in its unit, like `formatBytes`: "12.2 GB", "30.5 MB"):
+ * no more precision than is shown. (The history gains a point every run, so the data is sent every run anyway.)
+ */
+function rounded(bytes: number): number {
+  const step = 1024 ** Math.max(0, Math.floor(Math.log(Math.max(bytes, 1)) / Math.log(1024))) / 10;
+  return Math.round(bytes / step) * step;
+}
 
 interface Memory {
   total: number;
@@ -49,6 +57,8 @@ function readGeneric(): Memory {
 
 const server = defineServer({
   interval: "5s",
+  // On macOS each run spawns vm_stat and sysctl: not more often than this.
+  minInterval: "5s",
   initialState: () => ({ history: [] as number[] }),
 
   async fetch({ state, signal }: ServerContext<{}, { history: number[] }>) {
@@ -58,7 +68,15 @@ const server = defineServer({
     state.history.push(fraction);
     if (state.history.length > HISTORY) state.history.shift();
 
-    return { ...memory, fraction, history: [...state.history] };
+    const { cached, swapUsed } = memory;
+    return {
+      ...memory,
+      used: rounded(memory.used),
+      ...(cached !== undefined && { cached: rounded(cached) }),
+      ...(swapUsed !== undefined && { swapUsed: rounded(swapUsed) }),
+      fraction,
+      history: [...state.history],
+    };
   },
 });
 

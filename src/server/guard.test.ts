@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { local, refuseWrite } from "./guard";
+import { local, readWrite, refuseWrite } from "./guard";
 
 const ok = local(() => new Response("ok"));
 /** A request to this server, as a browser would send it; `host` is who it was addressed to. */
@@ -39,5 +39,27 @@ describe("refuseWrite", () => {
 
   test("refuses anything too large to be a layout", () => {
     expect(refuseWrite(write({ "content-length": String(300 * 1024) }))?.status).toBe(413);
+  });
+});
+
+describe("readWrite", () => {
+  const request = (body: BodyInit) => new Request("http://127.0.0.1:7777/api/config", { method: "PUT", body, headers: { "content-type": "application/json" } });
+
+  test("the JSON body, or a 400 when it isn't JSON", async () => {
+    expect(await readWrite(request('{"a":1}'))).toEqual({ body: { a: 1 } });
+    expect(((await readWrite(request("{oops"))) as Response).status).toBe(400);
+  });
+
+  test("refuses a body over the limit even without a Content-Length (counted while reading)", async () => {
+    // A stream has no Content-Length: the old header check let it through.
+    const chunk = new Uint8Array(64 * 1024).fill(32);
+    const stream = new ReadableStream({
+      start(controller) {
+        for (let i = 0; i < 8; i++) controller.enqueue(chunk);
+        controller.close();
+      },
+    });
+    const answer = await readWrite(request(stream));
+    expect((answer as Response).status).toBe(413);
   });
 });

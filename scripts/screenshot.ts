@@ -2,7 +2,7 @@
 // usage: bun run screenshot [out.png] [--width=1920] [--height=1080] [--url=http://127.0.0.1:7777/] [--click=<css selector>]... [--key=ArrowDown]... [--hover=<css selector>]
 //
 // Prints: JS heap, DOM node count, and main-thread time (script + style + layout)
-// spent over 10s of idle — the numbers the performance budget in CLAUDE.md refers to.
+// spent over 10s of idle — the numbers the performance budget in CONTRIBUTING.md refers to.
 
 import { tmpdir } from "node:os";
 import { join } from "node:path";

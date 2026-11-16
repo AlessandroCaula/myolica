@@ -30,3 +30,24 @@ export function refuseWrite(request: Request): Response | undefined {
   if (Number(request.headers.get("content-length")) > MAX_WRITE_BYTES) return new Response("Too large", { status: 413 });
   return undefined;
 }
+
+/**
+ * A write's JSON body, or the answer refusing it: anything `refuseWrite` refuses, a body over the size limit (counted
+ * while reading, so a request without a Content-Length can't get past it), or one that isn't JSON.
+ */
+export async function readWrite(request: Request): Promise<{ body: unknown } | Response> {
+  const refused = refuseWrite(request);
+  if (refused) return refused;
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for await (const chunk of request.body ?? []) {
+    size += chunk.byteLength;
+    if (size > MAX_WRITE_BYTES) return new Response("Too large", { status: 413 });
+    chunks.push(chunk);
+  }
+  try {
+    return { body: JSON.parse(new TextDecoder().decode(Buffer.concat(chunks))) };
+  } catch {
+    return Response.json({ error: "The request isn't valid JSON" }, { status: 400 });
+  }
+}

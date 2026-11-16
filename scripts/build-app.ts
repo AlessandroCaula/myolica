@@ -16,6 +16,8 @@ const APP = join(ROOT, "app/macos/Myolica.app");
 const CONTENTS = join(APP, "Contents");
 /** The oldest macOS the app runs on (WebKit and AppKit APIs it uses). */
 const MIN_MACOS = "14.0";
+/** The app's version, shown in Finder and About: the one in package.json. */
+const { version } = (await Bun.file(join(ROOT, "package.json")).json()) as { version: string };
 
 /** Runs a command (from the project folder, or `cwd`), stopping the build with its output if it fails. */
 async function run(cmd: string[], cwd = ROOT) {
@@ -77,7 +79,8 @@ await Bun.write(
   <key>CFBundleExecutable</key><string>Myolica</string>
   <key>CFBundleIconFile</key><string>Myolica</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>0.1</string>
+  <key>CFBundleShortVersionString</key><string>${version}</string>
+  <key>CFBundleVersion</key><string>${version}</string>
   <key>LSMinimumSystemVersion</key><string>${MIN_MACOS}</string>
   <key>NSHighResolutionCapable</key><true/>
   <!-- The dashboard is plain http on this computer. -->

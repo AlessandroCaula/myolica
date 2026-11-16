@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { gridFor, layoutFor, withLayout } from "./boards";
+import { gridFor, boardFor, withLayout } from "./boards";
 import type { DashboardConfig } from "./protocol";
 
 const config: DashboardConfig = {
@@ -30,9 +30,9 @@ describe("gridFor", () => {
   });
 });
 
-describe("layoutFor", () => {
+describe("boardFor", () => {
   test("shows the board saved for this grid, with each widget's settings", () => {
-    const layout = layoutFor(config, { columns: 6, rows: 4, gap: 10 });
+    const layout = boardFor(config, { columns: 6, rows: 4, gap: 10 });
     expect(layout.saved).toBe(true);
     expect(layout.widgets).toEqual([
       { id: "clock", type: "clock", x: 0, y: 0, w: 2, h: 1 },
@@ -42,20 +42,20 @@ describe("layoutFor", () => {
 
   test("on another grid, adapts the closest board: what fits stays, the rest moves to a free spot", () => {
     // Closest to 5×4 is the 6×4 board: the clock fits as is, the note (x 4–5) is past the edge and moves.
-    const layout = layoutFor(config, { columns: 5, rows: 4, gap: 10 });
+    const layout = boardFor(config, { columns: 5, rows: 4, gap: 10 });
     expect(layout.saved).toBe(false);
     expect(layout.widgets.map(({ id, x, y }) => [id, x, y])).toEqual([["clock", 0, 0], ["note", 2, 0]]);
   });
 
   test("leaves out widgets that fit nowhere", () => {
-    const layout = layoutFor(config, { columns: 2, rows: 1, gap: 10 });
+    const layout = boardFor(config, { columns: 2, rows: 1, gap: 10 });
     expect(layout.widgets.map((w) => w.id)).toEqual(["clock"]);
   });
 });
 
 describe("withLayout", () => {
   test("replaces this grid's board, keeps the others and the order of the widgets", () => {
-    const layout = layoutFor(config, { columns: 6, rows: 4, gap: 10 });
+    const layout = boardFor(config, { columns: 6, rows: 4, gap: 10 });
     const moved = { ...layout, widgets: layout.widgets.map((w) => (w.id === "clock" ? { ...w, x: 1 } : w)) };
     const next = withLayout(config, moved);
     expect(next.boards).toHaveLength(2);
@@ -64,7 +64,7 @@ describe("withLayout", () => {
   });
 
   test("saves a new grid as a new board, and stores edited settings without positions", () => {
-    const layout = layoutFor(config, { columns: 8, rows: 5, gap: 10 });
+    const layout = boardFor(config, { columns: 8, rows: 5, gap: 10 });
     const edited = { ...layout, widgets: layout.widgets.map((w) => (w.id === "note" ? { ...w, settings: { text: "bye" } } : w)) };
     const next = withLayout(config, edited);
     expect(next.boards.map((b) => `${b.columns}×${b.rows}`)).toEqual(["6×4", "12×6", "8×5"]);
@@ -72,13 +72,13 @@ describe("withLayout", () => {
   });
 
   test("drops widgets no board shows anymore", () => {
-    const layout = layoutFor(config, { columns: 6, rows: 4, gap: 10 });
+    const layout = boardFor(config, { columns: 6, rows: 4, gap: 10 });
     const next = withLayout(config, { ...layout, widgets: layout.widgets.filter((w) => w.id !== "note") });
     expect(next.widgets.map((w) => w.id)).toEqual(["clock"]);
   });
 
   test("remembers the settings of a widget no board shows anymore, for the next one of its type", () => {
-    const layout = layoutFor(config, { columns: 6, rows: 4, gap: 10 });
+    const layout = boardFor(config, { columns: 6, rows: 4, gap: 10 });
     const withoutNote = { ...layout, widgets: layout.widgets.filter((w) => w.id !== "note") };
     expect(withLayout(config, withoutNote).lastSettings).toEqual({ note: { text: "hi" } });
     // A widget without settings changes nothing; earlier ones stay.
@@ -91,7 +91,7 @@ describe("withLayout", () => {
   });
 
   test("adds new widgets at the end", () => {
-    const layout = layoutFor(config, { columns: 6, rows: 4, gap: 10 });
+    const layout = boardFor(config, { columns: 6, rows: 4, gap: 10 });
     const next = withLayout(config, { ...layout, widgets: [...layout.widgets, { id: "cpu", type: "cpu", x: 0, y: 3, w: 1, h: 1 }] });
     expect(next.widgets.map((w) => w.id)).toEqual(["clock", "note", "cpu"]);
   });

@@ -116,3 +116,20 @@ describe("validateConfig: dashboard settings", () => {
     expect(validateConfig(withPart({ settings: { themes: [extra] } }), types).settings?.themes?.[0]?.colors).toEqual(theme({}).colors);
   });
 });
+
+describe("the example layouts in config/examples", () => {
+  const glob = new Bun.Glob("*.json");
+  const examples = [...glob.scanSync(`${import.meta.dir}/../../config/examples`)];
+  test.each(examples)("%s is a valid layout of known widgets", async (name) => {
+    const { widgets } = await import("./registry");
+    const known = new Set(Object.keys(widgets));
+    const layout = await Bun.file(`${import.meta.dir}/../../config/examples/${name}`).json();
+    const warn = spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      expect(() => validateConfig(layout, known)).not.toThrow();
+      expect(warn).not.toHaveBeenCalled(); // no unknown widget type
+    } finally {
+      warn.mockRestore();
+    }
+  });
+});

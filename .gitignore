@@ -3,7 +3,8 @@ dist/
 .env
 *.gen.ts
 .DS_Store
-config/dashboard.json
+# The personal layout, and the backups kept when a newer Myolica upgrades it (dashboard.v1.json)
+config/dashboard*.json
 app/macos/*.app
 
 # API keys entered in Settings, next to whichever layout file is in use (see src/server/secrets.ts)
