@@ -12,6 +12,7 @@
     "new": "bun scripts/new-widget.ts",
     "typecheck": "bun run gen && tsc --noEmit",
     "test": "bun test",
+    "check": "bun run typecheck && bun test",
     "screenshot": "bun scripts/screenshot.ts",
     "app": "bun scripts/build-app.ts"
   },

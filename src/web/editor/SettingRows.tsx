@@ -1,4 +1,4 @@
-// Settings laid out like the system's own (and Raycast's): rows grouped in cards, each row with its name and a line
+// Settings laid out like the system's own: rows grouped in cards, each row with its name and a line
 // of help on the left and its control on the right.
 
 import { useId, type ReactNode } from "react";

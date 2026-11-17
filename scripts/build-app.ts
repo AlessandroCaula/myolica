@@ -34,7 +34,7 @@ await mkdir(join(CONTENTS, "MacOS"), { recursive: true });
 await mkdir(join(CONTENTS, "Resources"), { recursive: true });
 
 // An explicit target: without one, swiftc targets the computer's own macOS and can get it wrong (it picked
-// macOS 28 on macOS 27, and the app then refused to open from Finder or Raycast).
+// macOS 28 on macOS 27, and the app then refused to open from Finder).
 const target = `${process.arch === "x64" ? "x86_64" : "arm64"}-apple-macos${MIN_MACOS}`;
 await run(["swiftc", "-O", "-swift-version", "5", "-target", target, "-o", join(CONTENTS, "MacOS/Myolica"), join(ROOT, "app/macos/main.swift")]);
 
