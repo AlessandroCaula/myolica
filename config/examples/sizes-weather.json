@@ -3,7 +3,7 @@
   "cell": {"w":115,"h":130},
   "gap": 10,
   "widgets": [
-    {"id":"weather-3x2","type":"weather","title":"Weather 3×2","settings":{"locations":"Copenhagen; Kongens Lyngby; Rome, IT"}},
+    {"id":"weather-3x2","type":"weather","title":"Weather 3×2","settings":{"locations":"Copenhagen; New York; Rome, IT"}},
     {"id":"weather-3x2-one","type":"weather","title":"Weather 3×2"},
     {"id":"weather-1x2","type":"weather","title":"1×2","settings":{"locations":"Copenhagen; Rome, IT"}},
     {"id":"weather-1x3","type":"weather","title":"1×3","settings":{"locations":"Bergen, NO"}},
