@@ -109,3 +109,118 @@ test("widgets get the dashboard's location, and run again when it changes", asyn
   scheduler.show(new Set());
   expect(updates.map((u) => u.data)).toEqual([{ location: "Rome" }, { location: "Oslo" }]);
 });
+
+/** Counts its runs in its state, and returns the count with its setting. */
+const counting = {
+  definition: { settings: { n: { type: "number", default: 0 } } },
+  server: {
+    interval: "1h",
+    initialState: () => ({ runs: 0 }),
+    fetch: ({ state, settings }: { state: { runs: number }; settings: { n?: number } }) => ({ runs: ++state.runs, n: settings.n }),
+  },
+} as unknown as ServerRegistryEntry;
+
+test("a widget whose settings change runs again at once, keeping its state and, until then, its last data", async () => {
+  const updates: WidgetUpdate[] = [];
+  const scheduler = new Scheduler({ counting }, (update) => updates.push(update));
+  const layout = (n: number) => ({ widgets: [{ id: "c", type: "counting", settings: { n } }] }) as never;
+  scheduler.sync(layout(1));
+  scheduler.show(new Set(["c"]));
+  await until(() => updates.length === 1);
+  scheduler.sync(layout(2));
+  // A dashboard opening now gets the last data, not nothing.
+  expect(scheduler.snapshot().map((u) => u.data)).toEqual([{ runs: 1, n: 1 }]);
+  await until(() => updates.length === 2);
+  scheduler.show(new Set());
+  expect(updates.map((u) => u.data)).toEqual([{ runs: 1, n: 1 }, { runs: 2, n: 2 }]);
+});
+
+test("the restarted widget's first run waits for the stopped one, so they never share its state at once", async () => {
+  const events: string[] = [];
+  let finishFirst = () => {};
+  // The first run ignores the abort and ends only when told to; the next runs end at once.
+  const slow = {
+    definition: { settings: {} },
+    server: {
+      interval: "1h",
+      initialState: () => ({ runs: 0 }),
+      fetch: async ({ state }: { state: { runs: number } }) => {
+        const run = ++state.runs;
+        events.push(`start ${run}`);
+        if (run === 1) await new Promise<void>((resolve) => (finishFirst = resolve));
+        events.push(`end ${run}`);
+        return { run };
+      },
+    },
+  } as unknown as ServerRegistryEntry;
+  const updates: WidgetUpdate[] = [];
+  const scheduler = new Scheduler({ slow }, (update) => updates.push(update));
+  const layout = (n: number) => ({ widgets: [{ id: "s", type: "slow", settings: { n } }] }) as never;
+  scheduler.sync(layout(1));
+  scheduler.show(new Set(["s"]));
+  await until(() => events.length === 1);
+  scheduler.sync(layout(2)); // stops the first run (which keeps going) and starts the widget again
+  await Bun.sleep(30);
+  expect(events).toEqual(["start 1"]);
+  finishFirst();
+  await until(() => updates.length === 1);
+  scheduler.show(new Set());
+  expect(events).toEqual(["start 1", "end 1", "start 2", "end 2"]);
+  // The stopped run's result is dropped; only the new one is sent.
+  expect(updates.map((u) => u.data)).toEqual([{ run: 2 }]);
+});
+
+/** Starts runs that end only when told to (`finish`), each counted in its state; the first ignores being stopped. */
+function heldWidget(timeout = "10s") {
+  const events: string[] = [];
+  const releases: (() => void)[] = [];
+  const entry = {
+    definition: { settings: { n: { type: "number", default: 0 } } },
+    server: {
+      interval: "1h",
+      timeout,
+      initialState: () => ({ runs: 0 }),
+      fetch: async ({ state }: { state: { runs: number } }) => {
+        const run = ++state.runs;
+        events.push(`start ${run}`);
+        if (run === 1) await new Promise<void>((resolve) => releases.push(resolve));
+        events.push(`end ${run}`);
+        return { run };
+      },
+    },
+  } as unknown as ServerRegistryEntry;
+  return { entry, events, finish: () => releases.shift()?.() };
+}
+
+test("a dashboard reconnecting while the restarted widget waits for the stopped run doesn't start a second run", async () => {
+  const { entry, events, finish } = heldWidget();
+  const scheduler = new Scheduler({ held: entry }, () => {});
+  const layout = (n: number) => ({ widgets: [{ id: "h", type: "held", settings: { n } }] }) as never;
+  scheduler.sync(layout(1));
+  scheduler.show(new Set(["h"]));
+  await until(() => events.length === 1);
+  scheduler.sync(layout(2));
+  await Bun.sleep(20); // the new run is queued behind the stopped one
+  scheduler.show(new Set()); // the dashboard reloads
+  scheduler.show(new Set(["h"]));
+  await Bun.sleep(20);
+  finish();
+  await until(() => events.includes("end 2"));
+  await Bun.sleep(50);
+  scheduler.show(new Set());
+  expect(events).toEqual(["start 1", "end 1", "start 2", "end 2"]);
+});
+
+test("a stopped run that never ends holds up the restarted widget only until its time limit", async () => {
+  const { entry, events } = heldWidget("100ms");
+  const updates: WidgetUpdate[] = [];
+  const scheduler = new Scheduler({ held: entry }, (update) => updates.push(update));
+  const layout = (n: number) => ({ widgets: [{ id: "h", type: "held", settings: { n } }] }) as never;
+  scheduler.sync(layout(1));
+  scheduler.show(new Set(["h"]));
+  await until(() => events.length === 1);
+  scheduler.sync(layout(2)); // the first run is never finished
+  await until(() => updates.some((u) => (u.data as { run?: number } | undefined)?.run === 2));
+  scheduler.show(new Set());
+  expect(events).toEqual(["start 1", "start 2", "end 2"]);
+});

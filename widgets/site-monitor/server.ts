@@ -1,7 +1,7 @@
-import { defineServer, loadEach, parseNamedList, type DataOf, type ServerContext } from "@myolica/sdk/server";
-import { checkService, checkSite, siteUrl } from "./check";
+import { defineServer, loadEach, type DataOf, type ServerContext } from "@myolica/sdk/server";
+import { checkService, checkSite } from "./check";
 import { record, type Track } from "./history";
-import { isService, SERVICES } from "./services";
+import { listedServices, listedSites } from "./listed";
 import type { SiteMonitorSettings } from "./widget";
 
 /** Each site's recent checks, by address. */
@@ -14,24 +14,17 @@ const server = defineServer({
   initialState: (): State => new Map(),
 
   async fetch({ settings, state, signal }: ServerContext<SiteMonitorSettings, State>) {
-    const sites = parseNamedList(settings.sites).map(({ name, value }) => ({ name, value, url: siteUrl(value) }));
-    // The listed services and the status pages typed in, checked alike.
-    const services = [
-      ...parseNamedList(settings.services)
-        .map((item) => item.value)
-        .filter(isService)
-        .map((name) => ({ name, address: SERVICES[name] })),
-      ...parseNamedList(settings.statusPages).map(({ name, value }) => ({ name: name ?? value, address: value })),
-    ];
+    const sites = listedSites(settings);
+    const services = listedServices(settings);
     if (sites.length === 0 && services.length === 0) throw new Error("No sites or services set");
 
     // Sites and services all at once: a slow one never holds up the others. A status page that can't be read is
     // listed as failed; even all of them failing (offline) leaves the sites shown, unlike loadEach's own throw.
     const [checks, statuses] = await Promise.all([
       Promise.all(sites.map(({ url }) => (url ? checkSite(url, signal) : { up: false as const, reason: "Not a web address" }))),
-      loadEach(services, ({ name, address }) => checkService(name, address, signal), ({ name }) => name).catch(() => ({
+      loadEach(services, ({ name, address }) => checkService(name, address, signal), ({ address }) => address).catch(() => ({
         loaded: [],
-        failed: services.map(({ name }) => name),
+        failed: services.map(({ address }) => address),
       })),
     ]);
 
@@ -40,13 +33,15 @@ const server = defineServer({
     const previous = new Map(state);
     state.clear();
     return {
-      sites: sites.map(({ name, value, url }, i) => {
+      // Sites and services by address: the widget takes the names from the settings, so a rename shows at once.
+      sites: sites.map(({ address }, i) => {
         const check = checks[i]!;
-        const track = record(previous.get(value), check.up ? check.ms : null, now);
-        state.set(value, track);
-        return { address: value, name: name ?? url?.host ?? value, ...check, ...track };
+        const track = record(previous.get(address), check.up ? check.ms : null, now);
+        state.set(address, track);
+        return { address, ...check, ...track };
       }),
-      services: statuses.loaded.map(({ result }) => result),
+      services: statuses.loaded.map(({ item, result }) => ({ address: item.address, ...result })),
+      // The addresses of the status pages that couldn't be read.
       failed: statuses.failed,
     };
   },
