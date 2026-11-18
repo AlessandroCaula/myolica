@@ -17,6 +17,7 @@ import { useRef, type CSSProperties } from "react";
 import { HISTORY, summary, upTimes, type Check } from "./history";
 import type { SiteMonitorData } from "./server";
 import type { ServiceState } from "./check";
+import { listedServices, listedSites } from "./listed";
 import { SERVICE_NAMES } from "./services";
 
 const settings = defineSettings({
@@ -61,6 +62,7 @@ const settings = defineSettings({
 export type SiteMonitorSettings = InferSettings<typeof settings>;
 
 type Site = SiteMonitorData["sites"][number];
+type Service = SiteMonitorData["services"][number];
 
 /** A site or a service, as one row. `site` only for sites: they have a history. */
 interface Row {
@@ -74,15 +76,17 @@ interface Row {
   /** The same, longer: the address, since when it's down. */
   hover: string;
   site?: Site;
+  /** Listed in the settings, not checked yet. */
+  checking?: true;
 }
 
 const TIME = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
 const ms = (value: number) => (value < 1000 ? `${value} ms` : `${(value / 1000).toFixed(1)} s`);
 
-function siteRow(site: Site): Row {
+function siteRow(name: string, site: Site): Row {
   const since = site.downSince === undefined ? "" : ` · down since ${TIME.format(site.downSince)}`;
   const detail = site.up ? ms(site.ms) : site.reason;
-  return { key: `site:${site.address}`, name: site.name, tone: site.up ? "ok" : "crit", detail, hover: `${site.address} · ${detail}${since}`, site };
+  return { key: `site:${site.address}`, name, tone: site.up ? "ok" : "crit", detail, hover: `${site.address} · ${detail}${since}`, site };
 }
 
 const SERVICE_TONES = { up: "ok", degraded: "warn", down: "crit" } as const satisfies Record<ServiceState, Tone>;
@@ -91,23 +95,53 @@ const SERVICE_WORDS = { up: "Up", degraded: "Degraded", down: "Down" } as const 
 /** Down, then degraded, then the rest. */
 const RANK: Partial<Record<Tone, number>> = { crit: 0, warn: 1 };
 
+function serviceRow(name: string, s: Service): Row {
+  return {
+    key: `service:${s.address}`,
+    name,
+    tone: SERVICE_TONES[s.state],
+    detail: s.state === "up" ? "Up" : s.text,
+    brief: SERVICE_WORDS[s.state],
+    hover: `${name}'s status page · ${s.text}`,
+  };
+}
+
+/** A row added to the settings and not checked yet. */
+const checkingRow = (key: string, name: string): Row => ({
+  key,
+  name,
+  tone: "muted",
+  detail: "Checking…",
+  hover: "Checking…",
+  checking: true,
+});
+
 /**
- * Sites, then services, in the settings' order. With `problemsFirst`, what's wrong moves to the top (by `RANK`, each
- * group keeping that order), so a panel too small for every row hides rows that are fine, never one that's down.
+ * Sites, then services, as the settings list them (matched to their data by address, so a renamed one changes at
+ * once), each with its last check: an added one shows at once as "Checking…", a removed one is gone at once (its
+ * data stays until the next check, but no row asks for it). Services whose status page couldn't be read aren't rows:
+ * they're in `failed`, by name, for `FailedNote`. With `problemsFirst`, what's wrong moves to the top (by `RANK`,
+ * each group keeping that order), so a panel too small for every row hides rows that are fine, never one that's down.
  */
-function rows(data: SiteMonitorData, problemsFirst: boolean): Row[] {
+function rows(data: SiteMonitorData, settings: SiteMonitorSettings): { all: Row[]; failed: string[] } {
+  const sites = new Map(data.sites.map((site) => [site.address, site]));
+  const services = new Map(data.services.map((service) => [service.address, service]));
+  const listed = listedServices(settings);
+  const unread = listed.filter(({ address }) => data.failed.includes(address));
   const all: Row[] = [
-    ...data.sites.map(siteRow),
-    ...data.services.map((s) => ({
-      key: `service:${s.name}`,
-      name: s.name,
-      tone: SERVICE_TONES[s.state],
-      detail: s.state === "up" ? "Up" : s.text,
-      brief: SERVICE_WORDS[s.state],
-      hover: `${s.name}'s status page · ${s.text}`,
-    })),
+    ...listedSites(settings).map(({ address, name }) => {
+      const site = sites.get(address);
+      return site ? siteRow(name, site) : checkingRow(`site:${address}`, name);
+    }),
+    ...listed
+      .filter((service) => !unread.includes(service))
+      .map(({ address, name }) => {
+        const service = services.get(address);
+        return service ? serviceRow(name, service) : checkingRow(`service:${address}`, name);
+      }),
   ];
-  return problemsFirst ? all.sort((a, b) => (RANK[a.tone] ?? 2) - (RANK[b.tone] ?? 2)) : all;
+  const sorted = settings.problemsFirst ? all.sort((a, b) => (RANK[a.tone] ?? 2) - (RANK[b.tone] ?? 2)) : all;
+  return { all: sorted, failed: unread.map(({ name }) => name) };
 }
 
 /** A row's detail: muted while all is well, in the row's colour when something's wrong. */
@@ -325,19 +359,17 @@ export default defineWidget<SiteMonitorData>()({
   // tall: one column, on two lines (name, then detail) · wide: side by side · large: + each site's last hour (bars,
   // uptime, average) · full: the same, with the bars beside each line.
   Component({ data, settings, size }) {
-    const all = rows(data, settings.problemsFirst);
+    const { all, failed } = rows(data, settings);
 
     if (size.name === "small") {
-      const wrong = all.filter((row) => row.tone !== "ok");
+      const checked = all.filter((row) => !row.checking);
+      const wrong = checked.filter((row) => row.tone !== "ok");
+      const up = checked.length - wrong.length;
       const worst = wrong.some((row) => row.tone === "crit") ? "crit" : wrong.length ? "warn" : "ok";
-      return (
-        <Stat
-          fill
-          value={`${all.length - wrong.length}/${all.length}`}
-          tone={worst}
-          label={wrong.length ? `${wrong[0]!.name}${wrong.length > 1 ? ` +${wrong.length - 1}` : ""}` : "all up"}
-        />
-      );
+      const label = wrong.length
+        ? `${wrong[0]!.name}${wrong.length > 1 ? ` +${wrong.length - 1}` : ""}`
+        : checked.length < all.length ? "checking…" : "all up";
+      return <Stat fill value={`${up}/${all.length}`} tone={worst} label={label} />;
     }
 
     if (size.name === "wide") return <Strip rows={all} />;
@@ -346,7 +378,7 @@ export default defineWidget<SiteMonitorData>()({
       return (
         <div className="sdk-col" style={{ gap: 4 }}>
           <Columns rows={all} />
-          <FailedNote names={data.failed} />
+          <FailedNote names={failed} />
         </div>
       );
     }
@@ -360,7 +392,7 @@ export default defineWidget<SiteMonitorData>()({
             <li key={row.key}>{tall ? <Stacked row={row} /> : <SiteLine row={row} full={size.name === "full"} />}</li>
           ))}
         </ul>
-        <FailedNote names={data.failed} />
+        <FailedNote names={failed} />
       </div>
     );
   },

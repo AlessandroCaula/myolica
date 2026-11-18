@@ -15,7 +15,10 @@ export type { Place } from "./places";
 export interface ServerContext<S = {}, St = undefined> {
   /** Resolved settings for this instance (defaults + overrides). */
   settings: S;
-  /** Mutable per-instance state that survives between runs (e.g. history buffers). */
+  /**
+   * Mutable per-instance state that survives between runs (e.g. history buffers), and also a change of the
+   * instance's settings: drop what the new settings no longer need (the site monitor forgets removed sites).
+   */
   state: St;
   /** Aborted on timeout or when the instance is removed. Pass it to fetch/run. */
   signal: AbortSignal;
@@ -44,6 +47,7 @@ export interface ServerDefinition<D, S = {}, St = undefined> {
   minInterval?: Duration;
   /** Max time a single run may take. Defaults to 10s. */
   timeout?: Duration;
+  /** The state of a new instance (see `ServerContext.state`: it's kept when the settings change). */
   initialState?: () => St;
   /** Return only what the UI needs — the result is sent to the browser as JSON. */
   fetch(ctx: ServerContext<S, St>): Promise<D> | D;

@@ -2,12 +2,16 @@
 //
 // Footprint rules implemented here:
 // - Only widgets that an open dashboard shows run (`show()`); with no dashboard open, nothing runs.
-// - Runs are chained with setTimeout, so a slow fetch never overlaps itself.
+// - Runs are chained with setTimeout and queued one after another, so a slow fetch never overlaps itself (not even
+//   the stopped run of the same widget before its settings changed).
 // - Unchanged results are not re-sent to the browser.
 // - A failure is retried soon (an hourly widget doesn't show an error for an hour), then less and less often
 //   (never faster than the widget's minInterval), so a broken API isn't hammered.
 // - "Refresh now" runs a widget at once, but at most once a minute: one extra request is harmless, a stream of
 //   clicks isn't.
+// - A widget whose settings change runs again at once, keeping its state (history, previous readings) and its last
+//   data until then: a site added to the site monitor doesn't wipe the other sites' history. The widget drops what
+//   its new settings no longer need.
 
 import { parseDuration } from "../sdk/duration";
 import { resolveSettings } from "../sdk/settings";
@@ -44,7 +48,10 @@ class Job {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private abort: AbortController | undefined;
   private active = false;
+  /** A run is queued or in progress: another isn't scheduled meanwhile. */
   private running = false;
+  /** Counts `stop()`s: a run queued before the last one is skipped. */
+  private generation = 0;
   /** When "Refresh now" last ran it (0: never). */
   private refreshedAt = 0;
   /** When the last run started (0: never). */
@@ -53,6 +60,8 @@ class Job {
   private stale = false;
   private failures = 0;
   private lastJson: string | undefined;
+  /** The runs queued and in progress, one after another (resolves when the last ends, however it ends). */
+  private queue: Promise<void> = Promise.resolve();
   last: WidgetUpdate | undefined;
 
   constructor(
@@ -62,6 +71,8 @@ class Job {
     private readonly keys: KeyAccess,
     /** The dashboard's location, for widgets that read it. */
     private readonly location: string | undefined,
+    /** The same widget before its settings changed (already stopped): its state carries over. */
+    previous?: Job,
   ) {
     const { server, definition } = entry;
     this.key = jobKey(instance, location);
@@ -70,7 +81,20 @@ class Job {
     this.retry = Math.min(this.interval, Math.max(RETRY_MS, this.minInterval));
     this.timeout = server.timeout ? parseDuration(server.timeout) : DEFAULT_TIMEOUT_MS;
     this.settings = resolveSettings(definition.settings, instance.settings);
-    this.state = server.initialState?.();
+    // The same widget type keeps the same shape of state; the widget itself drops what its new settings no longer
+    // need (the site monitor forgets removed sites).
+    if (previous && previous.instance.type === instance.type) {
+      this.state = previous.state;
+      // Its first run waits for the stopped one, so they never use the state at once; but no longer than that run's
+      // time limit, in case it ignores being stopped.
+      this.queue = Promise.race([previous.queue, Bun.sleep(previous.timeout)]);
+      // A dashboard opened meanwhile shows the last data rather than a loader; it's out of date, so it runs at once.
+      this.last = previous.last;
+      this.lastJson = previous.lastJson;
+      this.stale = true;
+    } else {
+      this.state = server.initialState?.();
+    }
   }
 
   start() {
@@ -83,6 +107,7 @@ class Job {
 
   stop() {
     this.active = false;
+    this.generation++;
     clearTimeout(this.timer);
     this.abort?.abort();
   }
@@ -119,11 +144,16 @@ class Job {
 
   private schedule(delay: number) {
     clearTimeout(this.timer);
-    this.timer = setTimeout(() => void this.run(), delay);
+    this.timer = setTimeout(() => {
+      this.running = true;
+      const generation = this.generation;
+      this.queue = this.queue.then(() => this.run(generation));
+    }, delay);
   }
 
-  private async run() {
-    this.running = true;
+  private async run(generation: number) {
+    // Stopped while it waited its turn (and maybe started again, with its own run queued).
+    if (generation !== this.generation) return;
     this.stale = false;
     this.startedAt = Date.now();
     const stopped = new AbortController();
@@ -160,9 +190,9 @@ class Job {
       console.warn(`[${this.instance.id}] ${message}`);
       this.emit({ id: this.instance.id, error: message, updatedAt: Date.now() });
     } finally {
-      this.running = false;
+      if (generation === this.generation) this.running = false;
     }
-    if (!this.active) return;
+    if (!this.active || generation !== this.generation) return;
     if (this.stale) return this.schedule(this.soonest());
     // Slow widgets retry sooner than their interval, fast ones back off up to MAX_BACKOFF_MS.
     const retry = Math.min(Math.max(this.interval, MAX_BACKOFF_MS), this.retry * 2 ** (this.failures - 1));
@@ -207,7 +237,7 @@ export class Scheduler {
         next.set(instance.id, existing);
       } else {
         existing?.stop();
-        const job = new Job(instance, entry as Required<ServerRegistryEntry>, this.publish, this.keys, location);
+        const job = new Job(instance, entry as Required<ServerRegistryEntry>, this.publish, this.keys, location, existing);
         if (this.visible.has(instance.id)) job.start();
         next.set(instance.id, job);
       }

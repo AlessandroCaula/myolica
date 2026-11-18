@@ -1,5 +1,6 @@
 import { afterAll, expect, test } from "bun:test";
-import { answeredUp, checkService, checkSite, reasonOf, serviceState, siteUrl } from "./check";
+import { answeredUp, checkService, checkSite, reasonOf, serviceState } from "./check";
+import { siteUrl } from "./listed";
 
 // A local site that answers in every way a real one can.
 const site = Bun.serve({
@@ -77,7 +78,6 @@ test("a status page's indicator: only critical is down", () => {
 
 test("a status page's summary, read from any Statuspage address", async () => {
   expect(await checkService("My host", at("/").href, never)).toEqual({
-    name: "My host",
     state: "degraded",
     text: "Partially Degraded Service",
   });

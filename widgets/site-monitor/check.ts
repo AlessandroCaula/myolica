@@ -1,24 +1,12 @@
 // Checking one site (does its server answer, and how fast) and one service (what its status page says).
 
 import { fetchJson } from "@myolica/sdk/server";
+import { siteUrl } from "./listed";
 
 /** A site or status page that hasn't answered by then counts as down: well within the run's 10 s. */
 const TIMEOUT_MS = 8_000;
 
 export type SiteCheck = { up: true; ms: number } | { up: false; reason: string };
-
-/**
- * The address to check: "myblog.dk" → https://myblog.dk/, "http://192.168.1.20:8123" as it is. Only http(s).
- * Undefined when it isn't a web address.
- */
-export function siteUrl(text: string): URL | undefined {
-  try {
-    const url = new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(text) ? text : `https://${text}`);
-    return url.protocol === "http:" || url.protocol === "https:" ? url : undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 /**
  * A site is up when its server answers, even with a redirect or a 4xx (a login page's 401): only a 5xx says the
@@ -78,7 +66,6 @@ export async function checkService(name: string, address: string, signal: AbortS
   const { status } = await fetchJson<StatusResponse>(url, AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]));
   if (typeof status?.indicator !== "string") throw new Error(`${name}'s status page answered without a status`);
   return {
-    name,
     state: serviceState(status.indicator),
     text: typeof status.description === "string" ? status.description : "",
   };
