@@ -85,6 +85,24 @@ const server = defineServer({
       disk,
     };
   },
+
+  // An invented Mac: the real one would show this computer's name and hardware in the README's pictures.
+  demo: ({ now }) => ({
+    hostname: "My Mac",
+    hardware: {
+      osVersion: "macOS 15.5",
+      model: "MacBook Pro (14-inch)",
+      chip: "Apple M4",
+      cpuCores: 10,
+      coreKinds: "4 Performance + 6 Efficiency",
+      gpuCores: 10,
+      memory: 16 * 2 ** 30,
+      batteryHealth: { cycles: 112, maxCapacity: "96%", condition: "Normal" },
+    },
+    bootTime: Math.round((now - 3 * DAY - 4 * 3_600_000) / 60_000) * 60_000,
+    battery: { level: 0.8, charging: false, pluggedIn: true },
+    disk: { total: 1000 * 10 ** 9, used: 412 * 10 ** 9 },
+  }),
 });
 
 export default server;

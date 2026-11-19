@@ -68,7 +68,7 @@ const TIME_ZONES: Record<string, string> = {
 /** The setting's first choice: the country of this computer's time zone. */
 export const AUTO_ZONE = "auto";
 
-/** "Europe/Copenhagen" → "Denmark"; undefined outside the countries with prices. */
+/** "Europe/Warsaw" → "Poland"; undefined outside the countries with prices. */
 export const countryForTimeZone = (zone: string | undefined) => (zone && TIME_ZONES[zone] ? title(TIME_ZONES[zone]) : undefined);
 
 /** Zones besides the countries' own, so a code can be typed in any case ("it-north"). */
@@ -89,7 +89,7 @@ const OTHER_ZONES = [
   "SE4",
 ];
 
-/** "denmark" → "Denmark": the value the settings dropdown saves for a country. */
+/** "poland" → "Poland": the value the settings dropdown saves for a country. */
 const title = (name: string) => name.replace(/\b\w/g, (letter) => letter.toUpperCase());
 
 /** Every choice for the settings dropdown: automatic, then the countries (by name) and the other zones (by code), by label. */
@@ -103,7 +103,7 @@ export const ZONE_OPTIONS: readonly string[] = [
   ].sort((a, b) => zoneLabel(a).localeCompare(zoneLabel(b))),
 ];
 
-/** How a choice reads in the dropdown, so a country's zones sort together: "Denmark · DK2", "Denmark · DK1". */
+/** How a choice reads in the dropdown, so a country's zones sort together: "Sweden · SE3", "Sweden · SE1". */
 export function zoneLabel(value: string): string {
   if (value === AUTO_ZONE) return "Automatic (this computer's country)";
   const country = COUNTRIES[value.toLowerCase()];

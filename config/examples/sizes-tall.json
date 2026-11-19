@@ -26,7 +26,7 @@
       "id": "progress-tall-3",
       "type": "time-progress",
       "settings": {
-        "periods": "Year; Semester: 2026-09-01 to 2026-12-18; PhD: 2025-02-01 to 2028-01-31"
+        "periods": "Year; Quarter: 2026-10-01 to 2026-12-31; Project: 2026-01-01 to 2027-06-30"
       }
     },
     {
@@ -84,21 +84,21 @@
       "id": "todo-tall",
       "type": "todo",
       "settings": {
-        "tasks": "[ ] Buy milk\n[x] Call the dentist\n[ ] Book train tickets to Aarhus for the conference next week\n[ ] Reply to Henrik\n[x] Water the plants\n[ ] Renew passport"
+        "tasks": "[ ] Buy milk\n[x] Call the dentist\n[ ] Book train tickets for the trip next week\n[ ] Reply to the landlord\n[x] Water the plants\n[ ] Renew passport"
       }
     },
     {
       "id": "todo-large",
       "type": "todo",
       "settings": {
-        "tasks": "[ ] Buy milk\n[x] Call the dentist\n[ ] Book train tickets to Aarhus for the conference next week\n[ ] Reply to Henrik\n[x] Water the plants\n[ ] Renew passport"
+        "tasks": "[ ] Buy milk\n[x] Call the dentist\n[ ] Book train tickets for the trip next week\n[ ] Reply to the landlord\n[x] Water the plants\n[ ] Renew passport"
       }
     },
     {
       "id": "todo-wide",
       "type": "todo",
       "settings": {
-        "tasks": "[ ] Buy milk\n[x] Call the dentist\n[ ] Book train tickets to Aarhus for the conference next week\n[ ] Reply to Henrik\n[x] Water the plants\n[ ] Renew passport"
+        "tasks": "[ ] Buy milk\n[x] Call the dentist\n[ ] Book train tickets for the trip next week\n[ ] Reply to the landlord\n[x] Water the plants\n[ ] Renew passport"
       }
     }
   ],

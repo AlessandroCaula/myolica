@@ -78,6 +78,22 @@ const server = defineServer({
       history: [...state.history],
     };
   },
+
+  // For the README's pictures: a 16 GB machine about two-thirds full, steady.
+  demo: () => {
+    const total = 16 * 2 ** 30;
+    const history = Array.from({ length: HISTORY }, (_, i) => Math.round((0.66 + 0.01 * Math.sin(i / 6)) * 1000) / 1000);
+    const fraction = history.at(-1)!;
+    return {
+      total,
+      used: rounded(fraction * total),
+      cached: rounded(2.3 * 2 ** 30),
+      swapUsed: rounded(0.4 * 2 ** 30),
+      pressure: "normal" as const,
+      fraction,
+      history,
+    };
+  },
 });
 
 export default server;

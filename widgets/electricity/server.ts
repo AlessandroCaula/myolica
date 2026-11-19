@@ -6,6 +6,7 @@
 // reference rate, through the Frankfurter API (no key).
 
 import { defineServer, fetchJson, HttpError, localZone, type DataOf, type ServerContext } from "@myolica/sdk/server";
+import { demo } from "./demo";
 import type { ElectricitySettings } from "./widget";
 import { AUTO_ZONE, countryForTimeZone, currencyOf, zoneFor } from "./zones";
 
@@ -53,7 +54,7 @@ function latestRates(): Promise<Rates> {
 
 /**
  * The unit to show prices in, and how to turn EUR/MWh into it. In euro, cents/kWh (EUR/MWh ÷ 10); in another
- * currency, units/kWh ("DKK/kWh"), the way its own price sites show them. Without a rate, euro, saying why.
+ * currency, units/kWh ("PLN/kWh"), the way its own price sites show them. Without a rate, euro, saying why.
  */
 async function unitFor(zone: string, inEuro: boolean) {
   const euro = { unit: "€ cent/kWh", perMWh: 0.1 };
@@ -67,6 +68,17 @@ async function unitFor(zone: string, inEuro: boolean) {
   return { unit: `${currency}/kWh`, perMWh: rate / 1000, note: `ECB rate of ${latest.date}: 1 EUR = ${rate} ${currency}` };
 }
 
+/** What the widget shows: a zone's hourly prices. */
+export interface Result {
+  zone: { code: string; name: string };
+  /** "€ cent/kWh" or "PLN/kWh". */
+  unit: string;
+  /** Where the exchange rate came from, or why there's none ("" in euro). */
+  note: string;
+  /** From the start of today, one per hour, in `unit`, 4 decimals. */
+  hours: { time: number; price: number }[];
+}
+
 /** "2026-10-25" for a time, in this computer's time zone. */
 const localDate = (time: number) => new Date(time).toLocaleDateString("sv");
 
@@ -78,7 +90,7 @@ const server = defineServer({
   // Room to wait for the other electricity widgets' requests.
   timeout: "1m",
 
-  async fetch({ settings, signal }: ServerContext<ElectricitySettings>) {
+  async fetch({ settings, signal }: ServerContext<ElectricitySettings>): Promise<Result> {
     const chosen = settings.zone === AUTO_ZONE ? countryForTimeZone(localZone()) : settings.zone;
     if (!chosen) throw new Error("Prices are for Europe: pick a country in the widget's settings");
     const zone = zoneFor(chosen);
@@ -108,17 +120,15 @@ const server = defineServer({
     const { unit, perMWh, note } = await unitFor(zone.code, settings.currency === "euro");
     return {
       zone,
-      /** "€ cent/kWh" or "DKK/kWh". */
       unit,
-      /** Where the exchange rate came from, or why there's none ("" in euro). */
       note,
-      /** From the start of today, one per hour, in `unit`, 4 decimals. */
       hours: [...hours].map(([time, quarters]) => ({
         time,
         price: Math.round((quarters.reduce((a, b) => a + b, 0) / quarters.length) * perMWh * 10_000) / 10_000,
       })),
     };
   },
+  demo,
 });
 
 export default server;

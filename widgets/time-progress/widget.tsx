@@ -13,7 +13,13 @@ const settings = defineSettings({
       'Day, Week, Month, Year, or your own span as "start to end" (the end day included) with a name. ' +
       'Example: "2026-09-01 to 2026-12-18", named "Semester".',
   },
-  weekStart: { type: "select", default: "Monday", options: ["Monday", "Sunday"] satisfies readonly WeekStart[], label: "Week starts on" },
+  weekStart: {
+    type: "select",
+    default: "Monday",
+    options: ["Monday", "Sunday"] satisfies readonly WeekStart[],
+    label: "Week starts on",
+    description: "The day the week's progress starts from.",
+  },
 });
 
 const FULL = "var(--info)";

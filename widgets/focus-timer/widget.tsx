@@ -11,7 +11,7 @@ const settings = defineSettings({
     label: "Name",
     description: 'Shown on the widget, to tell timers apart: one per screen, or one per kind of work. Example: "Deep work".',
   },
-  focusMinutes: { type: "number", default: 25, min: 1, max: 180, label: "Focus (minutes)" },
+  focusMinutes: { type: "number", default: 25, min: 1, max: 180, label: "Focus (minutes)", description: "How long each focus lasts." },
   breakMinutes: {
     type: "number",
     default: 5,

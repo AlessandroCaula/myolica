@@ -6,6 +6,7 @@
 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { launchChrome, type Cdp } from "./cdp";
 
 const args = process.argv.slice(2);
 const flag = (name: string, fallback: string) =>
@@ -25,28 +26,9 @@ const steps = args.flatMap((a) => {
   return kind ? [{ kind, value: value! }] : [];
 });
 const KEY_CODES: Record<string, number> = { Enter: 13, Escape: 27, ArrowUp: 38, ArrowDown: 40 };
-const PORT = 9333;
-
-const CHROME_PATHS: Partial<Record<NodeJS.Platform, string>> = {
-  darwin: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-  linux: "google-chrome",
-  win32: "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
-};
-
-const chrome = Bun.spawn(
-  [
-    process.env.CHROME_PATH ?? CHROME_PATHS[process.platform] ?? "google-chrome",
-    "--headless=new",
-    `--remote-debugging-port=${PORT}`,
-    `--user-data-dir=${join(tmpdir(), "myolica-chrome-profile")}`,
-    "--hide-scrollbars",
-    "about:blank",
-  ],
-  { stdout: "ignore", stderr: "ignore" },
-);
+const { cdp, close } = await launchChrome();
 
 try {
-  const cdp = await connect();
   await cdp.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
   await cdp.send("Performance.enable");
   await cdp.send("Page.navigate", { url });
@@ -96,41 +78,10 @@ try {
   console.log(`DOM nodes      ${after.Nodes}`);
   console.log(`main thread    ${(busy * 1000).toFixed(1)} ms busy over 10 s idle`);
 } finally {
-  chrome.kill();
+  await close();
 }
 
 async function metrics(cdp: Cdp): Promise<Record<string, number>> {
   const { metrics } = await cdp.send("Performance.getMetrics");
   return Object.fromEntries(metrics.map((m: { name: string; value: number }) => [m.name, m.value]));
-}
-
-type Cdp = { send: (method: string, params?: object) => Promise<any> };
-
-async function connect(): Promise<Cdp> {
-  let targets: { type: string; webSocketDebuggerUrl: string }[] = [];
-  for (let i = 0; i < 50 && !targets.length; i++) {
-    try {
-      targets = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json();
-    } catch {
-      await Bun.sleep(200);
-    }
-  }
-  const page = targets.find((t) => t.type === "page");
-  if (!page) throw new Error("could not connect to headless Chrome");
-
-  const ws = new WebSocket(page.webSocketDebuggerUrl);
-  await new Promise((resolve) => ws.addEventListener("open", resolve));
-  let nextId = 0;
-  const pending = new Map<number, (result: any) => void>();
-  ws.addEventListener("message", (event) => {
-    const message = JSON.parse(String(event.data));
-    pending.get(message.id)?.(message.result);
-  });
-  return {
-    send: (method, params = {}) =>
-      new Promise((resolve) => {
-        pending.set(++nextId, resolve);
-        ws.send(JSON.stringify({ id: nextId, method, params }));
-      }),
-  };
 }

@@ -1,12 +1,11 @@
 import { defineServer, fetchText, loadEach, parseNamedList, type DataOf, type ServerContext } from "@myolica/sdk/server";
-import { parseFeed, type Headline } from "./feed";
+import { demo } from "./demo";
+import { hostOf, parseFeed, type Headline } from "./feed";
 import type { NewsSettings } from "./widget";
 
 /** Most headlines a panel can show; the rest isn't sent. */
 const MAX_HEADLINES = 40;
 const MAX_TITLE = 200;
-
-const hostOf = (url: string) => URL.parse(url)?.host ?? url;
 
 /**
  * Takes the newest headline of each feed in turn, so a busy feed (dozens of stories an hour) can't push the
@@ -47,6 +46,7 @@ const server = defineServer({
     });
     return { headlines: interleave(perFeed), failed };
   },
+  demo,
 });
 
 export default server;

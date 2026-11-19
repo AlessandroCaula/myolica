@@ -5,7 +5,7 @@
   "widgets": [
     {"id":"news-2x1","type":"news","title":"News 2×1"},
     {"id":"news-2x2","type":"news","title":"News 2×2"},
-    {"id":"news-4x4","type":"news","title":"News 4×4 (more rows, not bigger)","settings":{"feeds":"Hacker News: https://news.ycombinator.com/rss; ANSA: https://www.ansa.it/sito/ansait_rss.xml; BBC World: https://feeds.bbci.co.uk/news/world/rss.xml; The Local DK: https://www.thelocal.dk/feeds/rss.php; Broken: https://example.invalid/rss"}},
+    {"id":"news-4x4","type":"news","title":"News 4×4 (more rows, not bigger)","settings":{"feeds":"Hacker News: https://news.ycombinator.com/rss; ANSA: https://www.ansa.it/sito/ansait_rss.xml; BBC World: https://feeds.bbci.co.uk/news/world/rss.xml; Ars Technica: https://feeds.arstechnica.com/arstechnica/index; Broken: https://example.invalid/rss"}},
     {"id":"network-1x1","type":"network"},
     {"id":"network-2x1","type":"network","title":"Network 2×1"},
     {"id":"network-2x2","type":"network","title":"Network 2×2"},

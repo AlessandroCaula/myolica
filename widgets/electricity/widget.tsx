@@ -22,7 +22,7 @@ const settings = defineSettings({
     label: "Country or zone",
     description:
       "A European country (the price zone of its capital) or another of its zones; automatic follows this computer's " +
-      'time zone. One zone per widget: add another widget for more. Example: "Denmark · DK1".',
+      'time zone. One zone per widget: add another widget for more. Example: "Italy · IT-North".',
   },
   currency: {
     type: "select",
@@ -31,7 +31,7 @@ const settings = defineSettings({
     optionLabel: (value) => (value === "euro" ? "Euro" : "The zone's own currency"),
     label: "Show prices in",
     description:
-      "The zone's own currency (e.g. DKK for Denmark), converted at the European Central Bank's daily rate, or euro, " +
+      "The zone's own currency (e.g. PLN for Poland), converted at the European Central Bank's daily rate, or euro, " +
       'the currency prices are set in. Euro zones always show euro. Example: "Euro".',
   },
 });
@@ -50,9 +50,9 @@ const BAR_PX = 20;
 const TIME = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const HH = new Intl.DateTimeFormat(undefined, { hour: "2-digit", hourCycle: "h23" });
 const WEEKDAY = new Intl.DateTimeFormat(undefined, { weekday: "short" });
-/** A price with 3 significant digits, in any unit: "12.3" cents, "0.62" DKK, "0.05" cents, "41" HUF. */
+/** A price with 3 significant digits, in any unit: "12.3" cents, "0.62" PLN, "0.05" cents, "41" HUF. */
 const amount = (price: number) => price.toLocaleString(undefined, { maximumSignificantDigits: 3 });
-/** An hour's hover text: "15:00 · 2.1 DKK/kWh". */
+/** An hour's hover text: "15:00 · 2.1 PLN/kWh". */
 const hourTip = (h: Hour, unit: string) => tip(`${TIME.format(h.time)} · ${amount(h.price)} ${unit}`);
 
 /** The local day of a time ("2026-10-25"); a day has 23 or 25 hours when the clocks change. */

@@ -4,14 +4,14 @@
 
 ## Why
 
-<!-- The reason: what was missing or wrong, or the PLAN item it belongs to. -->
+<!-- The reason: what was missing or wrong, or the issue it fixes (#123). -->
 
 ## Worth knowing
 
-<!-- Anything risky, surprising or left for later (e.g. "a new key can take up to 5 minutes to be used"). Delete if nothing. -->
+<!-- Anything risky, surprising or left for later. Delete if nothing. -->
 
 ## Checked
 
-- [ ] `bun run typecheck` and `bun test` pass (CI shows it below)
-- [ ] Screens checked with screenshots, if anything visible changed
-- [ ] `/simplify` run; `/code-review` too for server, saving or security changes
+- [ ] `bun run check` passes (CI shows it below)
+- [ ] For anything visible: screenshots of each layout it changes
+- [ ] For a widget: it follows the rules in CONTRIBUTING.md and is in a test layout in `config/examples/`

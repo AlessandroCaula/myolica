@@ -44,6 +44,10 @@ export interface ItemGroup {
 /** The groups the settings ask for; one switched off is left out. */
 export type Groups = Partial<Record<Group, ItemGroup>>;
 
+/** The groups shown: assigned issues when they're on, merged ones when their number of days isn't 0. */
+export const shownGroups = (settings: { issues: boolean; mergedDays: number }): Group[] =>
+  GROUPS.filter((group) => (group === "assigned" ? settings.issues : group !== "merged" || settings.mergedDays > 0));
+
 /** One of your pull requests that needs you to act: its checks failed, it has conflicts, or a reviewer asked for changes. */
 export const needsFix = (item: Item) => item.checks === "fail" || item.conflicts === true || item.review === "changes";
 

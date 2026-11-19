@@ -1,5 +1,5 @@
 // The dashboard's location (Settings → General), used by widgets that need a place (weather, daylight) when they
-// don't have their own. Until one is typed, this computer's time zone ("Europe/Copenhagen"): no permission prompt,
+// don't have their own. Until one is typed, this computer's time zone ("Europe/Berlin"): no permission prompt,
 // nothing sent anywhere, and usually close. `findPlace` looks a zone up as its city, in that zone ("Perth" in
 // Australia/Perth, not Perth in Scotland).
 

@@ -3,8 +3,14 @@ import { defineSettings, defineWidget, SIZES, TextButton, useNow, type InferSett
 import { isWeekend, monthWeeks, rowWeek, sameDay, weekOf, type WeekStart } from "./dates";
 
 const settings = defineSettings({
-  weekStart: { type: "select", default: "Monday", options: ["Monday", "Sunday"] satisfies readonly WeekStart[], label: "Week starts on" },
-  weekNumbers: { type: "boolean", default: true, label: "Show week numbers" },
+  weekStart: {
+    type: "select",
+    default: "Monday",
+    options: ["Monday", "Sunday"] satisfies readonly WeekStart[],
+    label: "Week starts on",
+    description: "The first day of each week's row.",
+  },
+  weekNumbers: { type: "boolean", default: true, label: "Show week numbers", description: "Each week's number in the year, before its row." },
 });
 
 type Settings = InferSettings<typeof settings>;
