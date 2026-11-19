@@ -10,7 +10,7 @@ import {
 import { PERIODS, type Period } from "./periods";
 import type { StocksSettings } from "./widget";
 
-// Yahoo Finance's chart endpoint: no key, covers stocks, indices (^OMXC25) and currencies (EURDKK=X).
+// Yahoo Finance's chart endpoint: no key, covers stocks, indices (^GSPC) and currencies (EURUSD=X).
 // It's unofficial (fine for a personal dashboard) and answers 429 without a browser-like User-Agent.
 // One request per symbol gives the price, today's change and the chosen period's prices.
 

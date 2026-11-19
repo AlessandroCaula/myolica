@@ -7,7 +7,7 @@
     {"id":"stocks-1x4","type":"stocks","title":"Stocks 1×4","settings":{"period":"1 year"}},
     {"id":"stocks-3x1","type":"stocks","title":"Stocks 3×1"},
     {"id":"stocks-6x1","type":"stocks","title":"Stocks 6×1","settings":{"period":"1 year"}},
-    {"id":"stocks-4x1","type":"stocks","title":"Stocks 4×1","settings":{"symbols":"MSCI World: IWDA.AS; S&P 500: CSPX.AS; Apple: AAPL; Tesla: TSLA; Nvidia: NVDA; Microsoft: MSFT; Amazon: AMZN; Novo: NOVO-B.CO"}},
+    {"id":"stocks-4x1","type":"stocks","title":"Stocks 4×1","settings":{"symbols":"MSCI World: IWDA.AS; S&P 500: CSPX.AS; Apple: AAPL; Tesla: TSLA; Nvidia: NVDA; Microsoft: MSFT; Amazon: AMZN; ASML: ASML"}},
     {"id":"currency-4x1-one","type":"currency","title":"Currency 4×1, one","settings":{"currencies":"DKK"}},
     {"id":"currency-3x1","type":"currency","title":"Currency 3×1"},
     {"id":"currency-2x1","type":"currency","title":"Currency 2×1"},

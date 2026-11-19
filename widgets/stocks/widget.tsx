@@ -14,7 +14,13 @@ import { PERIOD_NAMES, PERIODS } from "./periods";
 import type { StocksData } from "./server";
 
 const settings = defineSettings({
-  period: { type: "select", default: "Today", options: PERIOD_NAMES, label: "Period" },
+  period: {
+    type: "select",
+    default: "Today",
+    options: PERIOD_NAMES,
+    label: "Period",
+    description: "What the charts and changes cover: today since the market opened, or a longer time.",
+  },
   symbols: {
     type: "list",
     item: "symbol",
@@ -23,8 +29,8 @@ const settings = defineSettings({
     default: "MSCI World: IWDA.AS; S&P 500: CSPX.AS; Apple: AAPL; Microsoft: MSFT; Nvidia: NVDA",
     label: "Symbols",
     description:
-      'Yahoo Finance symbols: stocks ("NOVO-B.CO"), funds ("IWDA.AS"), indices ("^OMXC25"), currencies ' +
-      '("EURDKK=X"). The name is shown instead of the symbol. Example: "NOVO-B.CO".',
+      'Yahoo Finance symbols: stocks ("AAPL"), funds ("IWDA.AS"), indices ("^GSPC"), currencies ("EURUSD=X"). ' +
+      'The name is shown instead of the symbol. Example: "Tesla: TSLA".',
   },
 });
 
@@ -38,7 +44,7 @@ const price = (q: Quote) =>
 export default defineWidget<StocksData>()({
   title: "Stocks",
   description: "Prices and changes of stocks, funds and currencies, today or over time.",
-  source: "Yahoo Finance",
+  source: "Yahoo Finance (unofficial)",
   sizes: SIZES.compactTallRow,
   defaultSize: "large",
   settings,

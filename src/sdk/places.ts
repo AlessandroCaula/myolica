@@ -4,11 +4,11 @@ import { fetchJson } from "./http";
 import { isPlaceZone, timeZoneCity } from "./settings";
 
 export interface Place {
-  /** The place's own name, e.g. "Copenhagen" for "copenhagen, dk". */
+  /** The place's own name, e.g. "Berlin" for "berlin, de". */
   name: string;
   latitude: number;
   longitude: number;
-  /** IANA time zone, e.g. "Europe/Copenhagen", for showing its local times. */
+  /** IANA time zone, e.g. "Europe/Berlin", for showing its local times. */
   timeZone: string;
 }
 

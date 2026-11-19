@@ -113,7 +113,7 @@ function isTimeZone(name: string): boolean {
   }
 }
 
-/** Whether a time zone is a place ("Europe/Copenhagen"), not "UTC" or "Etc/GMT+2". */
+/** Whether a time zone is a place ("Europe/Berlin"), not "UTC" or "Etc/GMT+2". */
 export const isPlaceZone = (timeZone: string) => /^[A-Za-z]+\/[\w/+-]+$/.test(timeZone) && !timeZone.startsWith("Etc/");
 
 /** "America/Argentina/Buenos_Aires" → "Buenos Aires": the city a time zone is named after. */
@@ -138,7 +138,7 @@ export function rememberedPart(schema: SettingsSchema | undefined, values: Recor
 
 /**
  * A list setting: "DR: https://…; https://…; Apple: AAPL" → [{ name: "DR", value: "https://…" }, { value: "https://…" }, …].
- * Entries are separated by ";", an optional name comes before ": " (URLs and tickers like "EURDKK=X" never contain it).
+ * Entries are separated by ";", an optional name comes before ": " (URLs and tickers like "EURUSD=X" never contain it).
  */
 export function parseNamedList(text: string): { name?: string; value: string }[] {
   return text

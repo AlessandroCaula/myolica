@@ -15,7 +15,7 @@
     {"id":"clock-2x1","type":"clock"},
     {"id":"system-1x1","type":"system","title":"Sys 1×1"},
     {"id":"system-2x1","type":"system","title":"System 2×1"},
-    {"id":"weather-4x2","type":"weather","title":"Weather 4×2","settings":{"locations":"Copenhagen; New York; Rome, IT"}},
+    {"id":"weather-4x2","type":"weather","title":"Weather 4×2","settings":{"locations":"London; New York; Rome, IT"}},
     {"id":"weather-4x3","type":"weather","title":"Weather 4×3"},
     {"id":"system-2x2","type":"system","title":"System 2×2"},
     {"id":"memory-2x2","type":"memory","title":"Memory 2×2"},

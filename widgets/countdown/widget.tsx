@@ -2,7 +2,12 @@ import { defineSettings, defineWidget, SIZES, Stat, useNow } from "@myolica/sdk"
 import { inWeeks, needsMinutes, parseTarget, remaining } from "./target";
 
 const settings = defineSettings({
-  name: { type: "string", default: "Christmas", label: "Name" },
+  name: {
+    type: "string",
+    default: "Christmas",
+    label: "Name",
+    description: 'What you\'re counting down to, shown with the days left. Example: "Summer holiday".',
+  },
   date: {
     type: "string",
     default: "12-24",

@@ -1,6 +1,6 @@
 // The European Central Bank's reference rates, through the Frankfurter API (no key): 30 currencies, published
 // once per working day around 16:00 CET. One request gives the last 30 days for every currency of the widget;
-// the page works out conversions and the other directions (DKK → EUR) itself.
+// the page works out conversions and the other directions (USD → EUR) itself.
 
 import { defineServer, fetchJson, HttpError, type DataOf, type ServerContext } from "@myolica/sdk/server";
 import type { CurrencySettings } from "./widget";

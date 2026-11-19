@@ -2,8 +2,8 @@ import { useMemo } from "react";
 import { defineSettings, defineWidget, SIZES, timeZoneCity, useNow } from "@myolica/sdk";
 
 const settings = defineSettings({
-  showSeconds: { type: "boolean", default: false, label: "Show seconds" },
-  hour12: { type: "boolean", default: false, label: "12-hour clock" },
+  showSeconds: { type: "boolean", default: false, label: "Show seconds", description: "The seconds after the minutes, ticking." },
+  hour12: { type: "boolean", default: false, label: "12-hour clock", description: 'The time as "3:45 PM" instead of "15:45".' },
   timeZone: {
     type: "timeZone",
     default: "",

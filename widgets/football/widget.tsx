@@ -165,7 +165,7 @@ const LIVE = { color: toneColor("crit"), fontWeight: 600 } as const;
 export default defineWidget<FootballData>()({
   title: "Football",
   description: "Your team's results, next matches and league table.",
-  source: "football-data.org, or ESPN",
+  source: "football-data.org, or ESPN (unofficial)",
   keys: {
     FOOTBALL_DATA_KEY: {
       service: "football-data.org",
