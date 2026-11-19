@@ -112,8 +112,9 @@ function section(type: string): string {
   const facts = [
     definition.source && `**Data:** ${definition.source}`,
     `**Sizes:** ${sizesOf(definition).map(([name, { w, h }]) => `${name} ${w}×${h}`).join(", ")}`,
-    ...Object.values(definition.keys ?? {}).map(
-      (key) => `**API key:** [${key.service}](${key.signup}), ${key.required ? "needed" : "optional"}. ${key.purpose}`,
+    ...Object.entries(definition.keys ?? {}).map(
+      ([name, key]) =>
+        `**API key:** [${key.service}](${key.signup}) (\`${name}\` in \`.env\`), ${key.required ? "needed" : "optional"}. ${key.purpose}`,
     ),
   ].filter(Boolean);
   return [

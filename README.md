@@ -233,7 +233,7 @@ Click a widget to see it at each of its sizes.
 
 **Data:** football-data.org, or ESPN (unofficial)<br>
 **Sizes:** small 1×1, tall 1×2, medium 2×1, wide 3×1, large 2×2, full 4×2<br>
-**API key:** [football-data.org](https://www.football-data.org/client/register), optional. Official results, fixtures and tables. Without it the widget uses ESPN.
+**API key:** [football-data.org](https://www.football-data.org/client/register) (`FOOTBALL_DATA_KEY` in `.env`), optional. Official results, fixtures and tables. Without it the widget uses ESPN.
 
 | Setting | What it does |
 |---|---|
@@ -317,7 +317,7 @@ Click a widget to see it at each of its sizes.
 
 **Data:** GitHub<br>
 **Sizes:** small 1×1, tall 1×2, medium 2×1, large 2×2, full 4×2<br>
-**API key:** [GitHub](https://github.com/settings/personal-access-tokens/new), needed. A fine-grained, read-only token: Pull requests, Issues, Actions and Commit statuses.
+**API key:** [GitHub](https://github.com/settings/personal-access-tokens/new) (`MYOLICA_GITHUB_TOKEN` in `.env`), needed. A fine-grained, read-only token: Pull requests, Issues, Actions and Commit statuses.
 
 | Setting | What it does |
 |---|---|

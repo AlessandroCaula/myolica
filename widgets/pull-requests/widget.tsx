@@ -36,8 +36,11 @@ const settings = defineSettings({
 
 export type PullRequestsSettings = InferSettings<typeof settings>;
 
-/** The token's name in Settings → API keys and `.env`. */
-export const GITHUB_KEY = "GITHUB_TOKEN";
+/**
+ * The token's name in Settings → API keys and `.env`. Not `GITHUB_TOKEN`: many shells and CI runs already set that,
+ * usually with far more than read access, and Myolica would use it without the user ever entering it.
+ */
+export const GITHUB_KEY = "MYOLICA_GITHUB_TOKEN";
 
 /** "just now", "3 h ago". */
 const ago = (ms: number) => {

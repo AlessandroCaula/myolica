@@ -44,8 +44,8 @@ export function KeySettings() {
 function stateLine(spec: DeclaredKey, { set, refused }: KeyStatus): { text: string; problem: boolean } {
   if (set === "env") {
     return refused
-      ? { text: `Set in .env, but refused by ${spec.service}: change it there`, problem: true }
-      : { text: "Set in .env ✓ (change it there)", problem: false };
+      ? { text: `Set in the environment or .env, but refused by ${spec.service}: change it there`, problem: true }
+      : { text: "Set in the environment or .env ✓ (change it there)", problem: false };
   }
   return refused
     ? { text: `Refused by ${spec.service}: check it or replace it`, problem: true }

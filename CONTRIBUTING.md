@@ -129,7 +129,8 @@ They keep the widgets looking and behaving alike, and the dashboard light.
   `optionLabel`; `type: "timeZone"` for time zones.
 - **A place:** turned into coordinates with `findPlace`. Leave the widget's own place empty by default, and use the
   dashboard's location (`ctx.location`) then.
-- **API keys:** declared in the widget's `keys` by name, with `service`, `purpose`, `signup` (a link) and
+- **API keys:** declared in the widget's `keys` by a name nobody has set for something else (not `GITHUB_TOKEN`,
+  which many shells already export: `MYOLICA_GITHUB_TOKEN`), with `service`, `purpose`, `signup` (a link) and
   `required` when the widget can't work without it (see `widgets/pull-requests/`). The user enters it in Settings → API
   keys. Read it with `ctx.secret(name)`, never `process.env`, and call `ctx.reportKey(name, false)` when the service
   refuses it (`true` when it works). Never send a key, or anything containing it, to the browser, and never log it.
