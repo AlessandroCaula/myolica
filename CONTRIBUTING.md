@@ -98,6 +98,7 @@ comment in `src/sdk/` saying how to use it. The main ones:
   - Commands: `run(cmd, signal)`.
   - Several sources and places: `parseNamedList`, `loadEach`, `findPlace`, `rememberSearches`.
   - Images and region: `proxyImage`, `localZone()`.
+  - Demos: `seededRandom(seed)` (see `demo` below).
 
 ## The rules
 
@@ -139,11 +140,17 @@ They keep the widgets looking and behaving alike, and the dashboard light.
 - Nothing that changes on every run without a visible effect (uptime in seconds, exact bytes): it defeats the
   "only when it changed" check. Send a fixed reference (the boot time) and count in the browser, or round.
 - Always pass `ctx.signal` to `fetchJson()`, `run()` and the like.
+- `ctx.state` lasts across runs and across changes to the widget's settings, so a history isn't lost when a site is
+  added. Drop what the new settings no longer need (the site monitor forgets removed sites).
 - Remote images go through `proxyImage(url)`: the page never loads remote files itself.
 - React to a status (a rate limit, a refused key) with `err instanceof HttpError && err.status === 429`, never by
   reading the message.
 - Pick the longest `interval` that feels right (users can shorten it). Set `minInterval` when faster would hit an
   API's limits or run a command too often.
+- **`demo` (optional):** invented sample data for the README's pictures, used instead of `fetch` only by
+  `bun run readme`. Add one when the widget needs an API key (its real data would be someone's own), when its service
+  limits requests, or when it shows a history that takes minutes to fill. Never real data; times relative to `now`;
+  `seededRandom` for noise that stays the same between runs. See `widgets/pull-requests/demo.ts` and `widgets/cpu/`.
 
 ### Look
 
@@ -192,7 +199,7 @@ They keep the widgets looking and behaving alike, and the dashboard light.
   - Switching between configured things: `useChoice` + `<NextButton>`.
 - **Dates:** a day without a time ("2026-11-03") becomes a date with `localDay`, never `new Date(…)`, which would
   read it as midnight UTC (the day before in some zones). Full timestamps are fine as they are.
-- **Hover:** data hover text with `{...tip("15:00 · 2.10 kr/kWh")}`. Hover only adds detail, because nobody touches
+- **Hover:** data hover text with `{...tip("15:00 · 12.3 € cent/kWh")}`. Hover only adds detail, because nobody touches
   the monitor: nothing may be reachable by hover alone.
 - **Downloaded content is data, never code:**
   - No `innerHTML`.
@@ -229,6 +236,10 @@ They keep the widgets looking and behaving alike, and the dashboard light.
    `--hover=<selector>` to test interaction.
 2. **Logic** (parsing, dates, what's picked) gets a `*.test.ts` next to it. Screens are checked with screenshots.
 3. **Checks:** `bun run check` passes.
+4. **The README:** a new widget, a changed title, description, source, layout or setting, or a widget that looks
+   different needs `bun run readme --images`. It rewrites the README's widget list and retakes the pictures (Chrome,
+   about 4 min); look at the new ones before committing. CI only checks that the list is current and every picture
+   exists (`bun run readme --check`), not that the pictures are.
 
 ## Changing the rest of Myolica
 

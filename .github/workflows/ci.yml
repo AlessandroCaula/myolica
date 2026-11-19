@@ -24,3 +24,5 @@ jobs:
       - run: bun run typecheck
       - run: bun test
       - run: bun run build
+      # The README's widget list and pictures match the widgets (`bun run readme` rewrites them).
+      - run: bun run readme --check

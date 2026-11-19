@@ -40,7 +40,7 @@ export const Panel = memo(function Panel({ instance }: { instance: PlacedWidget 
 
   if (!entry) {
     return (
-      <section className="panel" style={style}>
+      <section className="panel" style={style} data-widget={instance.id}>
         <div className="panel-message">Unknown widget “{instance.type}”</div>
       </section>
     );
@@ -51,7 +51,14 @@ export const Panel = memo(function Panel({ instance }: { instance: PlacedWidget 
   const waiting = entry.server && state?.data === undefined;
 
   return (
-    <section className={card ? "panel" : "panel panel-bare"} style={style}>
+    // `data-widget` and `data-state`: which widget a panel is and whether it has its data, for tools reading the page
+    // (the README's pictures).
+    <section
+      className={card ? "panel" : "panel panel-bare"}
+      style={style}
+      data-widget={instance.id}
+      data-state={!size ? "too-small" : state?.error ? "error" : waiting ? "loading" : "ready"}
+    >
       {card && (
         <header className="panel-header">
           <h2>{instance.title ?? definition.title}</h2>
