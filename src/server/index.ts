@@ -3,6 +3,7 @@ import { messageOf } from "../shared/errors";
 import { declaredKeys, isKeyValue } from "../shared/keys";
 import { EVENTS, type DashboardConfig, type KeyStatus, type LayoutError } from "../shared/protocol";
 import { CONFIG_FILE, loadConfig, saveConfig, watchConfig } from "./config";
+import { withDemos } from "./demo";
 import { EventHub } from "./events";
 import { local, readWrite, refuseWrite } from "./guard";
 import { imageResponse } from "./images";
@@ -43,7 +44,9 @@ hot.stopMyolica?.();
 
 // Run exactly the widgets the open dashboards show (none while no dashboard is open).
 const hub = new EventHub<View>((views) => scheduler.show(shownWidgets(config, views)));
-const scheduler = new Scheduler(widgets, (update) => hub.broadcast(EVENTS.update, update), secrets);
+// Demo mode (`MYOLICA_DEMO=1`, see demo.ts): only `bun run readme` sets it, for the README's pictures.
+const running = process.env.MYOLICA_DEMO === "1" ? withDemos(widgets, Date.now()) : widgets;
+const scheduler = new Scheduler(running, (update) => hub.broadcast(EVENTS.update, update), secrets);
 
 /**
  * Loads the layout file, at start and on every change: dashboards get the layout, or, while there's no good layout

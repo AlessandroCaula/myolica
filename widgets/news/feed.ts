@@ -1,6 +1,9 @@
 // A small, tolerant RSS 2.0 / Atom reader: only what a headline list needs (title, link, time),
 // so no XML library is needed. Unknown markup is ignored rather than rejected.
 
+/** A feed's host, to name it when it has no name or title. */
+export const hostOf = (url: string) => URL.parse(url)?.host ?? url;
+
 export interface Headline {
   title: string;
   link: string;

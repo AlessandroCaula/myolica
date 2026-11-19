@@ -8,7 +8,7 @@ export type { Duration } from "./duration";
 export { proxyImage } from "../server/images";
 export { BROWSER_HEADERS, fetchJson, fetchText, HttpError, postJson } from "./http";
 export { parseNamedList } from "./settings";
-/** This computer's time zone ("Europe/Copenhagen"), when it's a place: for defaults that follow the region. */
+/** This computer's time zone ("Europe/Berlin"), when it's a place: for defaults that follow the region. */
 export { localZone } from "../shared/location";
 export type { Place } from "./places";
 
@@ -35,7 +35,7 @@ export interface ServerContext<S = {}, St = undefined> {
   reportKey: (name: string, accepted: boolean) => void;
   /**
    * The dashboard's location (Settings → General), for a widget whose own place setting is empty: a place name, or
-   * this computer's time zone ("Europe/Copenhagen"), both understood by `findPlace`. Undefined when there's none.
+   * this computer's time zone ("Europe/Berlin"), both understood by `findPlace`. Undefined when there's none.
    */
   location: string | undefined;
 }
@@ -51,6 +51,20 @@ export interface ServerDefinition<D, S = {}, St = undefined> {
   initialState?: () => St;
   /** Return only what the UI needs — the result is sent to the browser as JSON. */
   fetch(ctx: ServerContext<S, St>): Promise<D> | D;
+  /**
+   * Invented sample data, used instead of `fetch` in demo mode (`MYOLICA_DEMO=1`), which only the README's pictures
+   * use (`bun run readme`): for a widget that needs an API key (its real data would be someone's own) or whose service
+   * limits requests. Never real data; times relative to `now`, so pictures don't look dated. Optional: without it, the
+   * pictures show live data. Typed as `fetch`'s result, so a change to the data that the demo misses fails the typecheck.
+   * `now` is the same on every run (when demo mode started), so the data doesn't change between runs.
+   */
+  demo?(ctx: DemoContext<S>): NoInfer<D>;
+}
+
+/** What a widget's `demo` gets: its settings, and when demo mode started. */
+export interface DemoContext<S = {}> {
+  settings: S;
+  now: number;
 }
 
 export function defineServer<D, S = {}, St = undefined>(
@@ -61,6 +75,16 @@ export function defineServer<D, S = {}, St = undefined>(
 
 /** The data type produced by a server definition: `export type Data = DataOf<typeof server>`. */
 export type DataOf<T> = T extends ServerDefinition<infer D, any, any> ? Awaited<D> : never;
+
+/**
+ * Numbers that look random but are the same on every run, from 0 up to 1: for a widget's `demo` (a history that
+ * looks real, without the README's pictures changing each time they're taken).
+ */
+export function seededRandom(seed: number): () => number {
+  // Any number works as a seed: made a whole number from 1 to 2³¹ − 2, where this generator stays.
+  let state = (Math.abs(Math.trunc(seed)) % 2147483646) + 1;
+  return () => (state = (state * 16807) % 2147483647) / 2147483647;
+}
 
 /** Run a command and return its stdout. Throws on non-zero exit. */
 export async function run(cmd: string[], signal?: AbortSignal): Promise<string> {

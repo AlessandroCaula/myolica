@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import os from "node:os";
-import { defineServer, run, type DataOf, type ServerContext } from "@myolica/sdk/server";
+import { defineServer, run, seededRandom, type DataOf, type ServerContext } from "@myolica/sdk/server";
 
 const HISTORY = 60;
 
@@ -88,6 +88,22 @@ const server = defineServer({
       up: rate(current.tx - previous.tx),
       history: [...state.down],
     };
+  },
+
+  // For the README's pictures: a quiet connection with a few downloads of different sizes, over the last 5 minutes.
+  demo: () => {
+    const random = seededRandom(11);
+    const downloads = [
+      { from: 6, to: 9, rate: 160_000 },
+      { from: 21, to: 22, rate: 60_000 },
+      { from: 37, to: 43, rate: 95_000 },
+      { from: 52, to: 52, rate: 240_000 },
+    ];
+    const history = Array.from({ length: HISTORY }, (_, i) => {
+      const download = downloads.find((d) => i >= d.from && i <= d.to);
+      return Math.round(2_000 + 6_000 * random() + (download ? download.rate * (0.7 + 0.3 * random()) : 0));
+    });
+    return { port: "Wi-Fi", address: "192.168.1.20", down: history.at(-1)!, up: 2_900, history };
   },
 });
 
