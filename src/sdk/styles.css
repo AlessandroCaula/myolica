@@ -118,8 +118,12 @@
   color: var(--muted);
 }
 
+/* A value too long for its row is cut with "…", never drawn over what's next to it. */
 .sdk-kv dd {
+  min-width: 0;
   margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
   text-align: right;
