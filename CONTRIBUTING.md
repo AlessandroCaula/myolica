@@ -234,12 +234,13 @@ They keep the widgets looking and behaving alike, and the dashboard light.
    ```
 
    Look at the image: text fits, nothing overlaps, bigger panels show more. Add `--click=<selector>` or
-   `--hover=<selector>` to test interaction.
+   `--hover=<selector>` to test interaction. Screenshots need Google Chrome; for another Chromium-based browser (Edge,
+   Brave, Chromium), put `CHROME_PATH=/path/to/browser` before the command.
 2. **Logic** (parsing, dates, what's picked) gets a `*.test.ts` next to it. Screens are checked with screenshots.
 3. **Checks:** `bun run check` passes.
 4. **The README:** a new widget, a changed title, description, source, layout or setting, or a widget that looks
-   different needs `bun run readme --images`. It rewrites the README's widget list and retakes the pictures (Chrome,
-   about 4 min); look at the new ones before committing. CI only checks that the list is current and every picture
+   different needs `bun run readme --images`. It rewrites the README's widget list and retakes the pictures (about
+   4 min); look at the new ones before committing. CI only checks that the list is current and every picture
    exists (`bun run readme --check`), not that the pictures are.
 
 ## Changing the rest of Myolica

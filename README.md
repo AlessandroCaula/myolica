@@ -431,6 +431,7 @@ Click a widget to see it at each of its sizes.
   it's on screen. Sources marked *unofficial* aren't public APIs: they may stop working and have their own terms.
   Two of them are on the first board: Stocks (Yahoo Finance) and Music charts (kworb.net, with covers from Spotify);
   remove those widgets if you'd rather not contact them. The page itself loads nothing from the internet.
+- **Found a security problem?** Please report it privately, as [SECURITY.md](SECURITY.md) explains.
 
 ## Write your own widget
 
