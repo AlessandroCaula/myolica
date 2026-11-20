@@ -11,8 +11,6 @@ export const THEMES = [
   "night",
   "dusk",
   "espresso",
-  "gipapi-lite",
-  "gipapi-dark",
 ] as const;
 export type BuiltInTheme = (typeof THEMES)[number];
 /** The theme when the layout file names none. */

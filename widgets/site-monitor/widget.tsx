@@ -30,7 +30,7 @@ const settings = defineSettings({
     label: "Sites",
     description:
       "Web addresses to check, also local ones (http://192.168.1.20:8123). The name is shown instead. " +
-      'Example: "Blog: https://myblog.dk".',
+      'Example: "Blog: https://example.com".',
   },
   services: {
     type: "list",

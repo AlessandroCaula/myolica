@@ -34,7 +34,7 @@
 - **Arrange it your way.** Press **E** (**⌘E** in the Mac app), then drag widgets to move them, drag a corner to
   resize, and add new ones from the gallery. Each widget shows more as it gets bigger.
 - **One board per screen.** A laptop, a portrait monitor and a big desk screen each get a board that fits them.
-- **Themes.** Nine built-in themes, or follow the system's light and dark mode, or make your own colours; three
+- **Themes.** Seven built-in themes, or follow the system's light and dark mode, or make your own colours; three
   text sizes.
 - **Lightweight.** Nothing runs while no dashboard is open, and a widget that isn't shown fetches nothing.
 - **Private by design.** No account and no cloud: your layout and keys stay on your computer, and only your computer
