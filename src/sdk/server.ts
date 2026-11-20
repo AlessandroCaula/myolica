@@ -118,6 +118,7 @@ export async function loadEach<T, R>(
  * Remembers each finished search, shared by all instances (two widgets with the same team search once, even at
  * the same time). A failed search is forgotten, so it's retried on the next update. Extra arguments (e.g. an API
  * key) are passed on to the search but aren't part of what's remembered: only pass ones that can't change the result.
+ * The search runs on its own 15 s timeout; a caller's `signal` only stops that caller waiting.
  */
 export function rememberSearches<T, A extends unknown[] = []>(
   search: (query: string, signal: AbortSignal, ...extra: A) => Promise<T>,
@@ -127,12 +128,25 @@ export function rememberSearches<T, A extends unknown[] = []>(
     const key = query.trim().toLowerCase();
     let pending = searches.get(key);
     if (!pending) {
-      pending = search(key, signal, ...extra);
+      // Its own timeout, not the caller's signal: other widgets may be waiting on the same search.
+      pending = search(key, AbortSignal.timeout(SEARCH_TIMEOUT_MS), ...extra);
       searches.set(key, pending);
       pending.catch(() => searches.delete(key));
     }
-    return pending;
+    return untilAborted(pending, signal);
   };
+}
+
+const SEARCH_TIMEOUT_MS = 15_000;
+
+/** `promise`, or a rejection as soon as `signal` aborts: the caller stops waiting, the work goes on for the others. */
+function untilAborted<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
+  if (signal.aborted) return Promise.reject(signal.reason);
+  return new Promise((resolve, reject) => {
+    const stop = () => reject(signal.reason);
+    signal.addEventListener("abort", stop, { once: true });
+    promise.then(resolve, reject).finally(() => signal.removeEventListener("abort", stop));
+  });
 }
 
 /** "Rome, IT" → its coordinates and time zone (Open-Meteo's place search), looked up once and shared by all widgets. */

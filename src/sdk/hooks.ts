@@ -6,12 +6,13 @@ import { readStored, store } from "./storage";
 export type { BoxSize } from "./resize";
 
 /**
- * Current time, re-rendering every `stepMs`, aligned to the step boundary in local time
+ * The current time, re-rendering every `stepMs`, aligned to the step boundary in local time
  * (e.g. 60_000 re-renders exactly when the minute changes, 3_600_000 on the hour).
  * Prefer the largest step that still looks right — every tick is a re-render.
+ * Read fresh on every render, so it's right even just after the step changed or another update re-rendered.
  */
 export function useNow(stepMs: number): Date {
-  const [now, setNow] = useState(() => new Date());
+  const [, tick] = useState(0);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     const schedule = () => {
@@ -20,7 +21,7 @@ export function useNow(stepMs: number): Date {
       const local = Date.now() - new Date().getTimezoneOffset() * 60_000;
       timer = setTimeout(
         () => {
-          setNow(new Date());
+          tick((n) => n + 1);
           schedule();
         },
         stepMs - (local % stepMs),
@@ -29,7 +30,7 @@ export function useNow(stepMs: number): Date {
     schedule();
     return () => clearTimeout(timer);
   }, [stepMs]);
-  return now;
+  return new Date();
 }
 
 /**

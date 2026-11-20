@@ -21,7 +21,7 @@ function text(raw: string): string {
     .replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (match, entity: string) => {
       if (entity[0] !== "#") return ENTITIES[entity.toLowerCase()] ?? match;
       const code = entity[1] === "x" || entity[1] === "X" ? parseInt(entity.slice(2), 16) : Number(entity.slice(1));
-      return Number.isFinite(code) ? String.fromCodePoint(code) : match;
+      return code <= 0x10ffff ? String.fromCodePoint(code) : match; // the highest code point there is
     })
     .replace(/\s+/g, " ")
     .trim();

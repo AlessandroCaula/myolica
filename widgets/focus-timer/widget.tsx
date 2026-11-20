@@ -122,10 +122,8 @@ export default defineWidget()({
     // Each screen has its own timer: remembered in this browser, so a reload doesn't lose it.
     const [timer, setTimer] = useStoredState<Timer>("timer", IDLE);
     const [count, setCount] = useStoredState<Count>("count", { day: "", count: 0 });
-    // Every second only while running; hourly otherwise, so "today" turns over at midnight. `useNow` keeps its last
-    // time when the step changes, so the time shown is read fresh.
-    useNow(running(timer) ? 1000 : 3_600_000);
-    const now = Date.now();
+    // Every second only while running; hourly otherwise, so "today" turns over at midnight.
+    const now = useNow(running(timer) ? 1000 : 3_600_000).getTime();
     const day = new Date(now).toDateString();
     // Who this timer is to the sound (one page can show several timers).
     const self = useRef({}).current;
