@@ -176,7 +176,7 @@ function HourRows(props: { hours: Hour[]; unit: string; cheap?: { from: number }
 export default defineWidget<ElectricityData>()({
   title: "Electricity",
   description: "Hourly European electricity prices before taxes, cheapest hours.",
-  source: "Energy-Charts (SMARD.de, CC BY 4.0); exchange rates: ECB via Frankfurter",
+  source: "Energy-Charts (licence depends on the zone); exchange rates: ECB via Frankfurter",
   // small → the price now · medium → + the cheapest hours · tall → one row per upcoming hour, the cheapest
   // tinted · wide → the price now beside a bar per upcoming hour · large → + highest · full → + today's and
   // tomorrow's average

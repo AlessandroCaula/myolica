@@ -1,7 +1,8 @@
 // Energy-Charts (Fraunhofer ISE), no key: day-ahead spot prices for every European bidding zone, in 15-minute
 // steps. Tomorrow's prices are published around 13:00. The spot price is what the electricity itself costs;
 // grid tariffs, taxes and VAT come on top and differ by country and company, so they're left out.
-// Some zones' data is for private use only (see api.energy-charts.info): fine for a personal dashboard.
+// The licence depends on the zone (see api.energy-charts.info): SMARD's German zones are CC BY 4.0, the others are
+// for private and internal use only.
 // Prices are in euro for every zone; the zone's own currency comes from the European Central Bank's daily
 // reference rate, through the Frankfurter API (no key).
 
