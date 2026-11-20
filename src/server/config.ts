@@ -78,9 +78,6 @@ export function watchConfig(onChange: () => void): () => void {
  */
 export function validateConfig(raw: unknown, knownTypes: ReadonlySet<string>): DashboardConfig {
   const { cell, gap, settings, widgets, boards, lastSettings } = (raw ?? {}) as Partial<DashboardConfig>;
-  if (raw && typeof raw === "object" && "grid" in raw && !boards) {
-    throw new Error("old format (one `grid`, positions on each widget). Move positions into `boards` like config/default.json");
-  }
   if (!cell || !isPositiveInt(cell.w) || !isPositiveInt(cell.h)) throw new Error("`cell` needs positive integer `w`/`h` (px)");
   if (!isNonNegativeInt(gap)) throw new Error("`gap` must be an integer >= 0");
   const cleanSettings = validateSettings(settings);

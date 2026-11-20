@@ -164,7 +164,6 @@ class Job {
         settings: this.settings,
         state: this.state,
         signal,
-        instanceId: this.instance.id,
         // Only the keys the widget declares.
         secret: (name) => (this.uses(name) ? this.keys.get(name) : undefined),
         reportKey: (name, accepted) => {

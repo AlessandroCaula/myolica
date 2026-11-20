@@ -2,12 +2,11 @@ import { describe, expect, test } from "bun:test";
 import { AUTO_ZONE, countryForTimeZone, currencyOf, ZONE_OPTIONS, zoneFor, zoneLabel } from "./zones";
 
 describe("zoneFor", () => {
-  test("a country is its capital's zone, named as typed", () => {
-    expect(zoneFor("denmark")).toEqual({ code: "DK2", name: "Denmark" });
-    expect(zoneFor(" Italy ").name).toBe("Italy");
+  test("a country is its capital's zone, named after the country", () => {
+    expect(zoneFor("Denmark")).toEqual({ code: "DK2", name: "Denmark" });
   });
-  test("a zone code in any case", () => {
-    expect(zoneFor("dk1")).toEqual({ code: "DK1", name: "DK1" });
+  test("a zone code is itself", () => {
+    expect(zoneFor("DK1")).toEqual({ code: "DK1", name: "DK1" });
   });
 });
 

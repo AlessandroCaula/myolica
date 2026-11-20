@@ -60,7 +60,6 @@ describe("validateConfig", () => {
     ["no cell size", withPart({ cell: undefined }), "`cell`"],
     ["a negative gap", withPart({ gap: -1 }), "`gap`"],
     ["no boards", withPart({ boards: [] }), "`boards`"],
-    ["the old format", { cell: valid.cell, gap: 10, grid: {}, widgets: [] }, "old format"],
     ["a widget without an id", withPart({ widgets: [{ type: "clock" }] }), "string `id`"],
     ["the same id twice", withPart({ widgets: [valid.widgets[0], valid.widgets[0]] }), "duplicate id"],
     ["an interval that isn't a duration", withPart({ widgets: [{ ...valid.widgets[0], interval: "often" }, valid.widgets[1]] }), "`interval`"],

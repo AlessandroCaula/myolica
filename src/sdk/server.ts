@@ -22,7 +22,6 @@ export interface ServerContext<S = {}, St = undefined> {
   state: St;
   /** Aborted on timeout or when the instance is removed. Pass it to fetch/run. */
   signal: AbortSignal;
-  instanceId: string;
   /**
    * An API key the widget declares in `keys` (e.g. "FOOTBALL_DATA_KEY"): from `.env`, or as entered in Settings →
    * API keys. Undefined when it isn't set (or not declared). Never send it, or anything containing it, to the page.
