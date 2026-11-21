@@ -100,6 +100,8 @@ const server = defineServer({
     const params = new URLSearchParams({ bzn: zone.code, start: localDate(now), end: localDate(now + 2 * DAY) });
     const url = `https://api.energy-charts.info/price?${params}`;
     const prices = await oneAtATime(() => fetchJson<Prices>(url, signal)).catch((err) => {
+      // A zone Energy-Charts no longer serves is a 400.
+      if (err instanceof HttpError && err.status === 400) throw new Error(`No prices for ${chosen}`);
       if (err instanceof HttpError && err.status === 429) throw new Error("Energy-Charts is busy, trying again soon");
       throw err;
     });

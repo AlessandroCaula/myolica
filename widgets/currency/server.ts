@@ -21,7 +21,7 @@ const server = defineServer({
   async fetch({ settings, signal }: ServerContext<CurrencySettings>) {
     const base = settings.from;
     const wanted = parseNamedList(settings.currencies)
-      .map(({ value }) => value)
+      .map(({ value }) => value.toUpperCase())
       .filter((code) => code !== base);
     if (wanted.length === 0) throw new Error("No currencies set");
     // A layout file edited by hand can list codes the dropdown doesn't offer.

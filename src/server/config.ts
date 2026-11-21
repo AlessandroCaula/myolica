@@ -16,7 +16,6 @@ import {
   isCustomColors,
   isCustomThemeId,
   MAX_THEME_NAME,
-  THEMES,
   type CustomColors,
   type CustomTheme,
 } from "../shared/themes";
@@ -160,16 +159,16 @@ function validateSettings(settings: unknown): DashboardSettings | undefined {
   if (typeof settings !== "object" || settings === null || Array.isArray(settings)) throw new Error("`settings` must be an object");
   const { theme, themes, textSize, location } = settings as DashboardSettings;
   const custom = themes === undefined ? [] : validateThemes(themes);
-  if (theme !== undefined && !isBuiltInTheme(theme) && !custom.some((own) => own.id === theme)) {
-    throw new Error(`\`settings.theme\` must be one of ${THEMES.join(", ")} or the id of one of \`settings.themes\``);
-  }
+  // A theme that no longer exists (a built-in one removed by an update) shows the default, as on the page: a
+  // dashboard never stops loading over its colours.
+  const known = isBuiltInTheme(theme) || custom.some((own) => own.id === theme);
   if (textSize !== undefined && !isTextSize(textSize)) throw new Error(`\`settings.textSize\` must be one of ${TEXT_SIZES.join(", ")}`);
   const place = typeof location === "string" ? location.trim() : location;
   if (place !== undefined && (typeof place !== "string" || place.length > MAX_LOCATION)) {
     throw new Error(`\`settings.location\` must be a place name of at most ${MAX_LOCATION} characters`);
   }
   const clean: DashboardSettings = {
-    ...(theme !== undefined && { theme }),
+    ...(known && { theme }),
     ...(custom.length > 0 && { themes: custom }),
     ...(textSize !== undefined && { textSize }),
     ...(place && { location: place }),
