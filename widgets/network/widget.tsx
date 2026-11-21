@@ -1,4 +1,4 @@
-import { defineWidget, formatBytes, MetricView, SIZES } from "@myolica/sdk";
+import { defineWidget, formatBytes, growingSize, MetricView, SIZES } from "@myolica/sdk";
 import type { NetworkData } from "./server";
 
 /**
@@ -25,8 +25,9 @@ export default defineWidget<NetworkData>()({
   // small: both speeds · medium: download + chart, upload under it · large: + connection and peak
   Component({ data, size }) {
     if (size.name === "small") {
+      // Floor `base`, not `lg`: a speed with its unit ("↑ 124.7 KB/s") must fit the width with Large text.
       return (
-        <div className="sdk-col" style={{ justifyContent: "center", fontSize: "min(22cqh, 15cqw)", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
+        <div className="sdk-col" style={{ justifyContent: "center", fontSize: growingSize("base", 22, 15), fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
           <span>↓ {rate(data.down)}</span>
           <span className="sdk-muted">↑ {rate(data.up)}</span>
         </div>

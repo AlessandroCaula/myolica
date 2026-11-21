@@ -89,7 +89,7 @@ comment in `src/sdk/` saying how to use it. The main ones:
   - Problems: `FailedNote`.
 - **Hooks:** `useNow(step)`, `useElementSize()`, `useStoredState`, `useChoice`.
 - **Helpers:** `formatBytes` / `formatPercent` / `formatChange` / `formatDuration` / `formatAge`, `localDay`,
-  `tip(text)`, `parseNamedList`, `toneFor`.
+  `tip(text)`, `parseNamedList`, `toneFor`, `growingSize`.
 - **CSS classes:** `sdk-text-xs` … `sdk-text-2xl`, `sdk-muted`, `sdk-faint`, `sdk-row`, `sdk-col`, `sdk-spread`,
   `sdk-fill`, `sdk-list-fill`, `sdk-ellipsis`, `sdk-hover` + `sdk-hover-only`.
 - **Server:**
@@ -189,7 +189,11 @@ They keep the widgets looking and behaving alike, and the dashboard light.
 - **A bigger panel gets more room, never bigger text.**
   - Extra room shows more content first: `<List fill>` / `sdk-list-fill` show as many whole rows as fit.
   - Otherwise the rows spread over it (`sdk-spread`).
-  - Only a single big number grows (`<Stat fill>`).
+  - Only a layout's single big number grows: `<Stat>`, or `fontSize: growingSize("lg", 30, 20)`. That's 30 % of
+    the panel's height or 20 % of its width, whichever is smaller, never below `lg` from the type scale. Pick the
+    floor so the content still fits with Large text: usually `lg` in a layout one cell tall, `xl` in a taller one.
+    Text beside the number can use `em` to follow it. A test fails on a growing size written by hand.
+  - Clock and Calendar are the exception: the time and the month are the whole panel, so all their text grows.
 - **Fill with information, not decoration:** don't stretch a chart to fill room.
 
 ### Interaction

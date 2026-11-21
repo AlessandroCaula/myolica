@@ -3,6 +3,7 @@ import {
   defineSettings,
   defineWidget,
   FailedNote,
+  growingSize,
   QuoteColumn,
   QuoteRow,
   SIZES,
@@ -62,7 +63,7 @@ export default defineWidget<StocksData>()({
       return (
         <div className="sdk-col" style={{ justifyContent: "center", gap: 2, whiteSpace: "nowrap" }}>
           <span className="sdk-muted sdk-ellipsis sdk-text-xs">{q.name}</span>
-          <span style={{ fontSize: "min(30cqh, 20cqw)", fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>{price(q)}</span>
+          <span style={{ fontSize: growingSize("lg", 30, 20), fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>{price(q)}</span>
           <Change change={q.change} />
           {periodChange(q)}
         </div>

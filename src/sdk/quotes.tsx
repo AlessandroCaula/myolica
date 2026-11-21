@@ -62,8 +62,9 @@ export function QuoteRow({ items }: { items: readonly QuoteItem[] }) {
   const lines = items.length >= TWO_LINES_FROM ? 2 : 1;
   const perLine = Math.ceil(items.length / lines);
   const em = perLine * Math.max(...items.map(widthOf));
-  // As wide as the items allow, as tall as the lines allow (an item is about 3 of its em tall), and never huge.
-  const fontSize = `min(36px, ${(100 / em).toFixed(2)}cqw, ${(100 / (lines * 3)).toFixed(2)}cqh)`;
+  // As wide as the items allow and as tall as the lines allow (an item is about 3 of its em tall), never above the
+  // type scale's largest size. Not growingSize: the items must all fit, so there's no floor.
+  const fontSize = `min(var(--text-2xl), ${(100 / em).toFixed(2)}cqw, ${(100 / (lines * 3)).toFixed(2)}cqh)`;
   return (
     <div style={{ containerType: "size", height: "100%" }}>
       <div

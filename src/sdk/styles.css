@@ -35,8 +35,9 @@
 }
 
 .sdk-stat-value {
-  /* Grows with the panel, so a bigger panel shows the number bigger (the rest of the text keeps its size). */
-  font-size: max(18px, min(34cqh, 20cqw));
+  /* Grows with the panel, so a bigger panel shows the number bigger (the rest of the text keeps its size): what
+     growingSize("xl", 34, 20) returns (src/sdk/grow.ts). */
+  font-size: max(var(--text-xl), min(34cqh, 20cqw));
   font-weight: 500;
   /* One number, one line: a value too long for its panel is a widget's to shorten, never to wrap. */
   white-space: nowrap;
@@ -52,7 +53,7 @@
 }
 
 .sdk-stat-fill .sdk-stat-value {
-  font-size: max(18px, min(60cqh, 34cqw));
+  font-size: max(var(--text-xl), min(60cqh, 34cqw));
 }
 
 .sdk-stat-unit {

@@ -1,6 +1,7 @@
 import {
   defineSettings,
   defineWidget,
+  growingSize,
   KeyValue,
   SIZES,
   tip,
@@ -201,7 +202,7 @@ export default defineWidget<ElectricityData>()({
         </span>
         <div style={{ color: toneColor(toneOf(current)), lineHeight: 1, whiteSpace: "nowrap" }}>
           <span
-            style={{ fontSize: size.name === "small" ? "min(34cqh, 24cqw)" : "var(--text-2xl)", fontWeight: 500, fontVariantNumeric: "tabular-nums" }}
+            style={{ fontSize: size.name === "small" ? growingSize("lg", 34, 24) : "var(--text-2xl)", fontWeight: 500, fontVariantNumeric: "tabular-nums" }}
           >
             {amount(current.price)}
           </span>

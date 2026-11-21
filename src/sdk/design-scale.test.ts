@@ -1,9 +1,9 @@
 // Widgets look alike because they share one design scale (src/sdk/styles.css): text sizes from the type scale, and
-// gaps, margins and paddings from the spacing scale. This catches a value typed outside them. Sizes that grow with
-// the panel (cqh, cqw) or follow the text (em) are allowed, px bounds included (`min(36px, 8cqw)`): they're fitted
-// to one layout's content.
+// gaps, margins and paddings from the spacing scale. This catches a value typed outside them. A big number that grows
+// with the panel does it one way, `growingSize` (src/sdk/grow.ts); sizes that follow the text (em) are fine.
 
 import { expect, test } from "bun:test";
+import { growingSize } from "./grow";
 
 /** The spacing scale, in px (described at the top of src/sdk/styles.css). */
 const SPACING = new Set([0, 2, 4, 6, 8, 12, 16, 24]);
@@ -42,6 +42,29 @@ test("text is sized with the type scale", () => {
   // Use className="sdk-text-sm" instead.
   expect(failing(tsx, (line) => TSX_PIXEL_SIZE.test(line))).toEqual([]);
   expect(failing([...sdkCss, ...pageCss], (line) => CSS_PIXEL_SIZE.test(line))).toEqual([]);
+});
+
+/** A size computed from the panel's size (`min(30cqh, 20cqw)`, `clamp(…cqh…)`), typed by hand. */
+const PANEL_SIZE = /\b(min|max|clamp)\([^"'`]*cq[hw]/;
+/** In CSS, the form growingSize returns: `max(var(--text-xl), min(34cqh, 20cqw))`. */
+const CSS_GROWING = /^\s*font-size: max\(var\(--text-[a-z0-9]+\), min\([\d.]+cqh, [\d.]+cqw\)\);/;
+/** Sizes from the panel that aren't a big number growing, and why. */
+const NOT_GROWING: { file: string; line?: string }[] = [
+  { file: "widgets/clock/widget.tsx" }, // the time is the whole panel: all its text fits the panel
+  { file: "widgets/calendar/widget.tsx" }, // the month is the whole panel, the same way
+  { file: "src/sdk/quotes.tsx" }, // QuoteRow fits all its items side by side, so it has no floor
+  { file: "widgets/music-charts/widget.tsx", line: "<Cover" }, // a picture's size, not text
+];
+const allowed = (at: string) =>
+  NOT_GROWING.some((rule) => at.startsWith(`${rule.file}:`) && (rule.line === undefined || at.includes(rule.line)));
+
+test("a size that grows with the panel uses growingSize", () => {
+  // fontSize: growingSize("lg", 30, 20) instead of "min(30cqh, 20cqw)".
+  expect(failing(tsx, (line) => PANEL_SIZE.test(line)).filter((at) => !allowed(at))).toEqual([]);
+  expect(failing(sdkCss, (line) => /font-size:.*cq[hw]/.test(line) && !CSS_GROWING.test(line))).toEqual([]);
+  // The CSS form is the helper's: they stay one formula.
+  expect(`font-size: ${growingSize("xl", 34, 20)};`).toMatch(CSS_GROWING);
+  expect(growingSize("lg", 26, 140 / 6)).toBe("max(var(--text-lg), min(26cqh, 23.33cqw))");
 });
 
 test("gaps, margins and paddings use the spacing scale", () => {

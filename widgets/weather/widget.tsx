@@ -1,6 +1,7 @@
 import {
   defineSettings,
   defineWidget,
+  growingSize,
   localDay,
   NextButton,
   SIZES,
@@ -252,8 +253,8 @@ export default defineWidget<WeatherData>()({
             {location}
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span style={{ fontSize: "min(38cqh, 24cqw)", lineHeight: 1 }}>{now.icon}</span>
-            <span style={{ fontSize: "min(38cqh, 24cqw)", fontWeight: 500, lineHeight: 1 }}>{place.temperature}°</span>
+            <span style={{ fontSize: growingSize("lg", 38, 24), lineHeight: 1 }}>{now.icon}</span>
+            <span style={{ fontSize: growingSize("lg", 38, 24), fontWeight: 500, lineHeight: 1 }}>{place.temperature}°</span>
           </div>
         </div>
       );
@@ -263,10 +264,10 @@ export default defineWidget<WeatherData>()({
     // also has a line above and one below them).
     const [iconSize, temperatureSize] =
       size.name === "medium"
-        ? ["min(34cqh, 16cqw)", "min(28cqh, 14cqw)"]
+        ? [growingSize("lg", 34, 16), growingSize("lg", 28, 14)]
         : size.name === "wide"
-          ? ["min(48cqh, 16cqw)", "min(40cqh, 14cqw)"]
-          : ["clamp(28px, 20cqh, 64px)", "clamp(24px, 17cqh, 56px)"];
+          ? [growingSize("lg", 48, 16), growingSize("lg", 40, 14)]
+          : [growingSize("xl", 20, 31), growingSize("xl", 17, 27)];
     const current = (
       <div style={{ display: "flex", alignItems: "center", gap: 12, flex: "none" }}>
         <span style={{ fontSize: iconSize, lineHeight: 1 }}>{now.icon}</span>

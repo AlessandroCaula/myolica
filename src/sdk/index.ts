@@ -7,6 +7,7 @@ import type { PanelSize, SizeMap } from "./size";
 
 export * from "./components";
 export * from "./format";
+export * from "./grow";
 export * from "./hooks";
 export * from "./metric";
 export * from "./quotes";
