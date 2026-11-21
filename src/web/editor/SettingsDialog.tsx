@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { KeySpec, SettingSpec, SettingsSchema } from "../../sdk";
 import { parseDuration, type Duration } from "../../sdk/duration";
 import { resolveSettings, settingsOverrides } from "../../sdk/settings";
@@ -119,22 +119,41 @@ function KeyNote(props: { keys: Record<string, KeySpec>; onOpen: () => void }) {
   );
 }
 
-/** Fetches the widget's data now, with its saved settings; the panel shows it when it arrives. */
+/** How the last "Refresh now" went: waiting for it, done, still running past its time limit, or why not. */
+type RefreshStatus = { state: "waiting" } | { state: "done" } | { state: "running" } | { state: "failed"; why: string };
+
+/** How long "Updated" stays before it goes; a failure stays, so it can be read. */
+const DONE_SHOWN_MS = 3000;
+
+/** Fetches the widget's data now, with its saved settings, and says how it went; the panel shows the new data. */
 function RefreshButton({ id }: { id: string }) {
-  const [status, setStatus] = useState<string>();
+  const [status, setStatus] = useState<RefreshStatus>();
+  useEffect(() => {
+    if (status?.state !== "done") return;
+    const timer = setTimeout(() => setStatus(undefined), DONE_SHOWN_MS);
+    return () => clearTimeout(timer);
+  }, [status]);
   const refresh = () => {
-    setStatus("Refreshing…");
+    setStatus({ state: "waiting" });
     refreshWidget(id).then(
-      () => setStatus("Updating now"),
-      (err: unknown) => setStatus(messageOf(err)),
+      (end) => setStatus({ state: end }),
+      (err: unknown) => setStatus({ state: "failed", why: messageOf(err) }),
     );
+  };
+  const text = {
+    waiting: "Refreshing…",
+    done: "Updated ✓",
+    running: "Still running: the data shows when it arrives",
+    failed: status?.state === "failed" ? status.why : "",
   };
   return (
     <>
-      <button type="button" onClick={refresh}>
+      <button type="button" onClick={refresh} disabled={status?.state === "waiting"}>
         Refresh now
       </button>
-      <small className="edit-help edit-status">{status}</small>
+      <small className={`edit-help edit-status${status ? ` edit-status-${status.state}` : ""}`} role="status">
+        {status && text[status.state]}
+      </small>
     </>
   );
 }
