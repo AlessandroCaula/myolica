@@ -329,20 +329,50 @@ async function shot(cdp: Cdp, layoutFile: string, layout: DashboardConfig, size:
     await Bun.sleep(15_000); // the service asked us to slow down
     for (const id of waiting) {
       await Bun.sleep(1000);
+      // It answers when the run ends: refused (409) or failed (502) with why in JSON; a guard refuses in plain text.
       const response = await fetch(`http://127.0.0.1:${PORT}/api/widgets/${encodeURIComponent(id)}/refresh`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: "{}",
-      });
-      if (!response.ok) console.warn(`  refresh of ${id} refused: ${response.status}`);
+      }).catch(() => undefined);
+      if (!response?.ok) {
+        const why = (await response?.json().catch(() => undefined)) as { error?: string } | undefined;
+        console.warn(`  refresh of ${id}: ${why?.error ?? response?.status ?? "no answer"}`);
+      }
     }
   }
+  // The data names its pictures (covers) before they've downloaded: wait for them, and say which never came.
+  const missing = await picturesShown(cdp);
+  if (missing.length > 0) console.warn(`  pictures missing in: ${missing.join(", ")}`);
   await Bun.sleep(1500);
   await cdp.send("Runtime.evaluate", {
     expression: `document.head.insertAdjacentHTML("beforeend", "<style>.edit-corner { display: none !important }</style>")`,
   });
   const { data } = await cdp.send("Page.captureScreenshot", { format: "webp", quality: 80 });
   return data as string;
+}
+
+/**
+ * Waits until every picture shown has loaded (or 15 s); the widgets with one that has no address or failed. Only
+ * pictures inside their panel count: rows past its edge are never shown, and lazy images there never load.
+ */
+async function picturesShown(cdp: Cdp): Promise<string[]> {
+  const shown = `[...document.images].filter((img) => {
+    const panel = img.closest(".panel-body")?.getBoundingClientRect(), box = img.getBoundingClientRect();
+    return panel && box.width > 0 && box.top < panel.bottom && box.bottom > panel.top && box.left < panel.right && box.right > panel.left;
+  })`;
+  for (let i = 0; i < 60; i++) {
+    const { result } = await cdp.send("Runtime.evaluate", { expression: `${shown}.every((img) => img.complete)`, returnByValue: true });
+    if (result.value) break;
+    await Bun.sleep(250);
+  }
+  const { result } = await cdp.send("Runtime.evaluate", {
+    expression: `[...new Set(${shown}
+      .filter((img) => !img.getAttribute("src") || img.naturalWidth === 0)
+      .map((img) => img.closest(".panel")?.dataset.widget))]`,
+    returnByValue: true,
+  });
+  return result.value as string[];
 }
 
 /** Waits until no panel is loading (or 20 s). */
