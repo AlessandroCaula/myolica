@@ -2,6 +2,7 @@
 // Keep these dumb and cheap: no internal state, no timers, SVG/CSS only.
 
 import type { CSSProperties, ReactNode } from "react";
+import { isWebAddress } from "../shared/web-address";
 import { formatChange } from "./format";
 
 export type Tone = "ok" | "warn" | "crit" | "info" | "muted";
@@ -172,7 +173,7 @@ export interface ListItem {
  */
 export function WebLink(props: { href?: string; className?: string; style?: CSSProperties; children: ReactNode }) {
   const { href, className, style, children } = props;
-  if (!href || !/^https?:\/\//i.test(href)) return <span className={className} style={style}>{children}</span>;
+  if (!href || !isWebAddress(href)) return <span className={className} style={style}>{children}</span>;
   return (
     <a className={className} style={style} href={href} target="_blank" rel="noreferrer noopener">
       {children}

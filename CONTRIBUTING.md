@@ -143,7 +143,8 @@ They keep the widgets looking and behaving alike, and the dashboard light.
 - Always pass `ctx.signal` to `fetchJson()`, `run()` and the like.
 - `ctx.state` lasts across runs and across changes to the widget's settings, so a history isn't lost when a site is
   added. Drop what the new settings no longer need (the site monitor forgets removed sites).
-- Remote images go through `proxyImage(url)`: the page never loads remote files itself.
+- Remote images go through `proxyImage(url)` (web addresses only; anything else gives no picture): the page never
+  loads remote files itself.
 - React to a status (a rate limit, a refused key) with `err instanceof HttpError && err.status === 429`, never by
   reading the message.
 - Pick the longest `interval` that feels right (users can shorten it). Set `minInterval` when faster would hit an

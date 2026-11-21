@@ -2,6 +2,8 @@
 
 /** The biggest answer we read: real ones are a few hundred KB; a broken or hostile site could send gigabytes. */
 const MAX_RESPONSE_BYTES = 5 * 1024 * 1024;
+/** An error's explanation is a sentence or two: more isn't read. */
+const MAX_ERROR_BYTES = 64 * 1024;
 
 /** For sites that refuse unknown clients (Yahoo, ESPN, image CDNs): looks enough like a browser. */
 export const BROWSER_HEADERS = { "User-Agent": "Mozilla/5.0 (Macintosh) Myolica" };
@@ -24,7 +26,10 @@ async function request(url: string | URL, init: RequestInit): Promise<Response> 
     // A 5xx is the service's own trouble (down, overloaded, maintenance), and the scheduler retries by itself.
     if (res.status >= 500) throw new HttpError(`${host} is unavailable right now, trying again soon`, res.status);
     // Many APIs explain the error in a JSON "message" (e.g. "Your API token is invalid."): show it, briefly.
-    const message = await res.json().then((body: { message?: unknown }) => body.message, () => undefined);
+    const message = await readBody(res, MAX_ERROR_BYTES).then(
+      (body) => (JSON.parse(new TextDecoder().decode(body)) as { message?: unknown }).message,
+      () => undefined,
+    );
     const detail = typeof message === "string" ? `: ${message.slice(0, 80)}` : "";
     throw new HttpError(`${host} responded ${res.status}${detail}`, res.status);
   }
