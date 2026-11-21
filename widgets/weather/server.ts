@@ -102,7 +102,8 @@ const server = defineServer({
       temperature_unit: UNIT_SYSTEMS[units].temperatureApi,
       wind_speed_unit: UNIT_SYSTEMS[units].windApi,
       timezone: "auto",
-      forecast_days: "4",
+      // Today and the next 7 days (the widget shows as many as fit); further out, forecasts get unreliable.
+      forecast_days: "8",
     }).toString();
 
     // A single location comes back as an object, several as an array.

@@ -175,13 +175,31 @@ function DayRows({ days }: { days: Day[] }) {
   );
 }
 
+/**
+ * One row of as many days as fit: columns at least `width` wide (in em, so it follows the text size), the days that
+ * don't fit wrap onto rows of no height. CSS only, like `sdk-list-fill` for rows.
+ */
+const dayColumns = (width: string, stretch: boolean) =>
+  ({
+    flex: "none",
+    display: "grid",
+    gridTemplateColumns: `repeat(auto-fit, ${stretch ? `minmax(${width}, 1fr)` : width})`,
+    gridTemplateRows: "auto",
+    gridAutoRows: 0,
+    overflow: "hidden",
+    justifyContent: "space-between",
+    // From the top of its row: a day on a hidden row then starts below the strip, out of sight.
+    alignItems: "start",
+  }) as const;
+
 /** The next days: one compact line (the rain under each day's icon), or (`big`) a column per day. */
 function DayStrip({ days, big, units }: { days: Day[]; big: boolean; units: Units }) {
   if (!big) {
     // The rain line only takes space when some day has rain.
     const anyRain = days.some((day) => day.rain >= WET_DAY_MM);
     return (
-      <div className="sdk-row sdk-text-sm" style={{ flex: "none", justifyContent: "space-between", whiteSpace: "nowrap" }}>
+      // 8em: the widest day ("Wed ☁️ -10°/-15°") with room to spare.
+      <div className="sdk-text-sm" style={{ ...dayColumns("8em", false), justifyItems: "start", whiteSpace: "nowrap" }}>
         {days.map((day) => {
           const d = describe(day.code);
           return (
@@ -204,11 +222,11 @@ function DayStrip({ days, big, units }: { days: Day[]; big: boolean; units: Unit
     );
   }
   return (
-    <div className="sdk-row sdk-text-sm" style={{ flex: "none", alignItems: "center", gap: 12 }}>
+    <div className="sdk-text-sm" style={{ ...dayColumns("4.5em", true), columnGap: 12 }}>
       {days.map((day) => {
         const d = describe(day.code);
         return (
-          <div key={day.date} style={{ textAlign: "center", flex: 1, minWidth: 52 }} {...tip(d.text)}>
+          <div key={day.date} style={{ textAlign: "center" }} {...tip(d.text)}>
             <div className="sdk-muted">{weekday.format(localDay(day.date))}</div>
             <div className="sdk-text-lg" style={{ margin: "2px 0" }}>{d.icon}</div>
             <div>
