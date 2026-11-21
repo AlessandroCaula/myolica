@@ -313,3 +313,15 @@ test("Refresh now on a widget that never ends still answers: still running, not 
   expect(await scheduler.refresh("x")).toEqual({ running: true });
   scheduler.show(new Set());
 });
+
+test("Two refreshes at the same moment (two dashboards) both join one run", async () => {
+  const before = runs;
+  const scheduler = new Scheduler({ steady }, () => {});
+  scheduler.sync({ widgets: [{ id: "s", type: "steady" }] } as never);
+  scheduler.show(new Set(["s"]));
+  const [first, second] = [scheduler.refresh("s"), scheduler.refresh("s")];
+  expect(await first).toEqual({ done: true });
+  expect(await second).toEqual({ done: true });
+  expect(runs).toBe(before + 1);
+  scheduler.show(new Set());
+});

@@ -46,6 +46,8 @@ test("text is sized with the type scale", () => {
 
 /** A size computed from the panel's size (`min(30cqh, 20cqw)`, `clamp(…cqh…)`), typed by hand. */
 const PANEL_SIZE = /\b(min|max|clamp)\([^"'`]*cq[hw]/;
+/** A font size in panel units not given by growingSize (`fontSize: "30cqh"`). */
+const PANEL_FONT_SIZE = /fontSize: (?!growingSize\()[^,}]*cq[hw]/;
 /** In CSS, the form growingSize returns: `max(var(--text-xl), min(34cqh, 20cqw))`. */
 const CSS_GROWING = /^\s*font-size: max\(var\(--text-[a-z0-9]+\), min\([\d.]+cqh, [\d.]+cqw\)\);/;
 /** Sizes from the panel that aren't a big number growing, and why. */
@@ -60,7 +62,7 @@ const allowed = (at: string) =>
 
 test("a size that grows with the panel uses growingSize", () => {
   // fontSize: growingSize("lg", 30, 20) instead of "min(30cqh, 20cqw)".
-  expect(failing(tsx, (line) => PANEL_SIZE.test(line)).filter((at) => !allowed(at))).toEqual([]);
+  expect(failing(tsx, (line) => PANEL_SIZE.test(line) || PANEL_FONT_SIZE.test(line)).filter((at) => !allowed(at))).toEqual([]);
   expect(failing(sdkCss, (line) => /font-size:.*cq[hw]/.test(line) && !CSS_GROWING.test(line))).toEqual([]);
   // The CSS form is the helper's: they stay one formula.
   expect(`font-size: ${growingSize("xl", 34, 20)};`).toMatch(CSS_GROWING);

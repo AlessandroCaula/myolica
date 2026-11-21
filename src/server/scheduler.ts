@@ -27,6 +27,8 @@ const MAX_BACKOFF_MS = 10 * 60_000;
 const RETRY_MS = 60_000;
 /** The shortest time between two "Refresh now" of one widget. */
 const REFRESH_GAP_MS = 60_000;
+/** The longest "Refresh now" waits for its run before answering "still running": well under WebKit's ~60 s. */
+const MAX_REFRESH_WAIT_MS = 30_000;
 
 type Publish = (update: WidgetUpdate) => void;
 /** The API keys (see secrets.ts): read one, and record whether its service accepted it. */
@@ -129,18 +131,23 @@ class Job {
       if (wait > 0) return `Refreshed just now: try again in ${Math.ceil(wait / 1000)} s`;
       this.refreshedAt = Date.now();
       this.schedule(0);
+      // Counts as under way from now, not from when the timer fires: a second refresh meanwhile joins this run.
+      this.running = true;
     }
     return new Promise((resolve) => {
       const answer = (end: RefreshEnd) => {
         clearTimeout(timer);
         resolve(end);
       };
-      // Its time limit, plus as long again for the stopped run it may wait behind (after a settings change): a widget
-      // that ignores its limit still gets an answer.
-      const timer = setTimeout(() => {
-        this.waiting = this.waiting.filter((waiting) => waiting !== answer);
-        resolve({ running: true });
-      }, 2 * this.timeout + 1000);
+      // Its time limit, plus as long again for the stopped run it may wait behind (after a settings change), but never
+      // more than the page's browser lets a request wait for an answer (WebKit gives up after about 60 s).
+      const timer = setTimeout(
+        () => {
+          this.waiting = this.waiting.filter((waiting) => waiting !== answer);
+          resolve({ running: true });
+        },
+        Math.min(2 * this.timeout + 1000, MAX_REFRESH_WAIT_MS),
+      );
       this.waiting.push(answer);
     });
   }
