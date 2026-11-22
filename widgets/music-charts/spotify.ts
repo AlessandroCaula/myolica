@@ -30,7 +30,9 @@ const findCountry = rememberSearches(async (query, signal) => {
   const wanted = ALIASES[query] ?? query;
   const index = await fetchText(`${SITE}/`, signal);
   // One row per country: its name, then links to its pages ("country/it_daily.html").
-  const rows = index.matchAll(/<td class="mp text">([^<]+)<\/td>\s*<td class="mp text"><a href="country\/(\w+)_daily\.html">/g);
+  const rows = index.matchAll(
+    /<td class="mp text">([^<]+)<\/td>\s*<td class="mp text"><a href="country\/(\w+)_daily\.html">/g,
+  );
   for (const [, name, code] of rows) {
     if (code === wanted || name!.trim().toLowerCase() === wanted) return code!;
   }
@@ -39,7 +41,10 @@ const findCountry = rememberSearches(async (query, signal) => {
 
 /** The few entities kworb's text could carry; titles are mostly plain UTF-8. */
 const decode = (text: string) =>
-  text.replace(/&(amp|lt|gt|quot|#39);/g, (_, name: string) => ({ amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" })[name]!);
+  text.replace(
+    /&(amp|lt|gt|quot|#39);/g,
+    (_, name: string) => ({ amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" })[name]!,
+  );
 
 /** The inner HTML of each cell of a table row. */
 const cellsOf = (row: string) => [...row.matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/g)].map((m) => m[1]!);

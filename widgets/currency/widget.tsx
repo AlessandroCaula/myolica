@@ -4,6 +4,7 @@ import {
   defineWidget,
   FailedNote,
   growingSize,
+  type InferSettings,
   localDay,
   NextButton,
   QuoteColumn,
@@ -13,14 +14,41 @@ import {
   toneOfChange,
   useChoice,
   useStoredState,
-  type InferSettings,
 } from "@myolica/sdk";
 import type { CurrencyData } from "./server";
 
 /** The currencies the European Central Bank publishes rates for (via Frankfurter), the euro included. */
 const CURRENCIES = [
-  "AUD", "BRL", "CAD", "CHF", "CNY", "CZK", "DKK", "EUR", "GBP", "HKD", "HUF", "IDR", "ILS", "INR", "ISK",
-  "JPY", "KRW", "MXN", "MYR", "NOK", "NZD", "PHP", "PLN", "RON", "SEK", "SGD", "THB", "TRY", "USD", "ZAR",
+  "AUD",
+  "BRL",
+  "CAD",
+  "CHF",
+  "CNY",
+  "CZK",
+  "DKK",
+  "EUR",
+  "GBP",
+  "HKD",
+  "HUF",
+  "IDR",
+  "ILS",
+  "INR",
+  "ISK",
+  "JPY",
+  "KRW",
+  "MXN",
+  "MYR",
+  "NOK",
+  "NZD",
+  "PHP",
+  "PLN",
+  "RON",
+  "SEK",
+  "SGD",
+  "THB",
+  "TRY",
+  "USD",
+  "ZAR",
 ] as const;
 
 /** "USD" → "USD · US Dollar", named in the browser's language. */
@@ -143,7 +171,10 @@ export default defineWidget<CurrencyData>()({
     // no room for the switch's position; only the side-by-side wide layout leads to its results with "=".
     const narrow = size.name === "small" || size.name === "tall";
     const from = (
-      <div className="sdk-text-base" style={{ display: "flex", alignItems: "baseline", gap: narrow ? 4 : 6, flex: "none", whiteSpace: "nowrap" }}>
+      <div
+        className="sdk-text-base"
+        style={{ display: "flex", alignItems: "baseline", gap: narrow ? 4 : 6, flex: "none", whiteSpace: "nowrap" }}
+      >
         <AmountInput value={amountText} onChange={setAmountText} width={narrow ? undefined : "6em"} />
         <NextButton names={codes} selected={index} onSelect={setIndex} compact={narrow} />
         {size.name === "wide" && "="}
@@ -160,7 +191,13 @@ export default defineWidget<CurrencyData>()({
           <div style={{ marginBottom: 12 }}>{from}</div>
           {/* Shrinks for long amounts so the number fits the width (a digit is about 0.6em wide): floor `sm`, not
               `lg`, so even a 12-digit amount fits with Large text. */}
-          <span style={{ fontSize: growingSize("sm", 26, Math.min(18, 140 / value.length)), fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>
+          <span
+            style={{
+              fontSize: growingSize("sm", 26, Math.min(18, 140 / value.length)),
+              fontWeight: 500,
+              fontVariantNumeric: "tabular-nums",
+            }}
+          >
             {value}
           </span>
           <span className="sdk-text-sm">
@@ -200,16 +237,23 @@ export default defineWidget<CurrencyData>()({
     const converter = (
       <div style={{ display: "flex", alignItems: "baseline", gap: 8, flex: "none", marginBottom: chart ? 6 : 0 }}>
         {from}
-        <span className="sdk-faint sdk-text-xs" style={{ marginLeft: "auto", whiteSpace: "nowrap" }}>30 days</span>
+        <span className="sdk-faint sdk-text-xs" style={{ marginLeft: "auto", whiteSpace: "nowrap" }}>
+          30 days
+        </span>
       </div>
     );
     const list = (
       // The short layout's rows use slightly bigger text and are centred, with room for the first ones only.
-      <ul className={chart ? "sdk-list sdk-list-fill sdk-text-md" : "sdk-list sdk-text-base"} style={{ rowGap: chart ? 8 : 4 }}>
+      <ul
+        className={chart ? "sdk-list sdk-list-fill sdk-text-md" : "sdk-list sdk-text-base"}
+        style={{ rowGap: chart ? 8 : 4 }}
+      >
         {(chart ? rows : rows.slice(0, MEDIUM_ROWS)).map((row) => (
           <li key={row.code} style={{ gap: 4 }}>
             <div style={{ display: "flex", alignItems: "baseline", gap: 12 }}>
-              <span className="sdk-muted" style={{ flex: 1 }}>{row.code}</span>
+              <span className="sdk-muted" style={{ flex: 1 }}>
+                {row.code}
+              </span>
               <span style={{ fontVariantNumeric: "tabular-nums" }}>{converted(row)}</span>
               <span style={{ minWidth: "4.6em", textAlign: "right" }}>
                 <Change change={row.change} />

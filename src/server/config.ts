@@ -1,24 +1,24 @@
 import { existsSync, watch } from "node:fs";
 import { copyFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
-import { parseDuration, type Duration } from "../sdk/duration";
+// Part of the program, not read from disk: the compiled app has no project folder to copy it from.
+import DEFAULT_LAYOUT from "../../config/default.json";
+import { type Duration, parseDuration } from "../sdk/duration";
 import { formatConfig } from "../shared/config-file";
 import { insideGrid, overlaps } from "../shared/layout";
 import { MAX_LOCATION } from "../shared/location";
-import { isTextSize, TEXT_SIZES } from "../shared/text-size";
 import type { Board, DashboardConfig, DashboardSettings, Placement, WidgetInstance } from "../shared/protocol";
-import { CONFIG_VERSION, upgradeConfig } from "./upgrade";
-// Part of the program, not read from disk: the compiled app has no project folder to copy it from.
-import DEFAULT_LAYOUT from "../../config/default.json";
+import { isTextSize, TEXT_SIZES } from "../shared/text-size";
 import {
   CUSTOM_COLORS,
+  type CustomColors,
+  type CustomTheme,
   isBuiltInTheme,
   isCustomColors,
   isCustomThemeId,
   MAX_THEME_NAME,
-  type CustomColors,
-  type CustomTheme,
 } from "../shared/themes";
+import { CONFIG_VERSION, upgradeConfig } from "./upgrade";
 
 /**
  * The folder with the user's files (layout, API keys): the project's config/ folder, or `MYOLICA_DATA` (the app's
@@ -30,7 +30,9 @@ const DATA_DIR = process.env.MYOLICA_DATA ?? join(import.meta.dir, "../../config
  * `MYOLICA_CONFIG=path/to/layout.json` uses another file instead (it must exist), e.g. for testing; the API keys
  * file then sits next to it too (see Secrets.besideLayout).
  */
-export const CONFIG_FILE = process.env.MYOLICA_CONFIG ? resolve(process.env.MYOLICA_CONFIG) : join(DATA_DIR, "dashboard.json");
+export const CONFIG_FILE = process.env.MYOLICA_CONFIG
+  ? resolve(process.env.MYOLICA_CONFIG)
+  : join(DATA_DIR, "dashboard.json");
 
 export async function loadConfig(knownTypes: ReadonlySet<string>): Promise<DashboardConfig> {
   if (!existsSync(CONFIG_FILE)) {
@@ -77,7 +79,8 @@ export function watchConfig(onChange: () => void): () => void {
  */
 export function validateConfig(raw: unknown, knownTypes: ReadonlySet<string>): DashboardConfig {
   const { cell, gap, settings, widgets, boards, lastSettings } = (raw ?? {}) as Partial<DashboardConfig>;
-  if (!cell || !isPositiveInt(cell.w) || !isPositiveInt(cell.h)) throw new Error("`cell` needs positive integer `w`/`h` (px)");
+  if (!cell || !isPositiveInt(cell.w) || !isPositiveInt(cell.h))
+    throw new Error("`cell` needs positive integer `w`/`h` (px)");
   if (!isNonNegativeInt(gap)) throw new Error("`gap` must be an integer >= 0");
   const cleanSettings = validateSettings(settings);
   if (!Array.isArray(widgets)) throw new Error("`widgets` must be an array");
@@ -90,11 +93,15 @@ export function validateConfig(raw: unknown, knownTypes: ReadonlySet<string>): D
     if (typeof w.type !== "string") throw new Error(`${where}: \`type\` must be a string`);
     if (instances.has(w.id)) throw new Error(`${where}: duplicate id`);
     if (w.title !== undefined && typeof w.title !== "string") throw new Error(`${where}: \`title\` must be a string`);
-    if (w.card !== undefined && typeof w.card !== "boolean") throw new Error(`${where}: \`card\` must be true or false`);
+    if (w.card !== undefined && typeof w.card !== "boolean")
+      throw new Error(`${where}: \`card\` must be true or false`);
     if (w.interval !== undefined && !isDuration(w.interval)) {
       throw new Error(`${where}: \`interval\` must be a duration like "30s", "5m" or "1h"`);
     }
-    if (w.settings !== undefined && (typeof w.settings !== "object" || w.settings === null || Array.isArray(w.settings))) {
+    if (
+      w.settings !== undefined &&
+      (typeof w.settings !== "object" || w.settings === null || Array.isArray(w.settings))
+    ) {
       throw new Error(`${where}: \`settings\` must be an object`);
     }
     if (!knownTypes.has(w.type)) console.warn(`${where}: unknown type "${w.type}" (no folder in widgets/)`);
@@ -111,8 +118,10 @@ export function validateConfig(raw: unknown, knownTypes: ReadonlySet<string>): D
   const cleanBoards: Board[] = [];
   for (const b of boards as Board[]) {
     const where = `board ${b?.columns}×${b?.rows}`;
-    if (!isPositiveInt(b?.columns) || !isPositiveInt(b.rows)) throw new Error("every board needs positive integer `columns`/`rows`");
-    if (cleanBoards.some((other) => other.columns === b.columns && other.rows === b.rows)) throw new Error(`${where}: duplicate board size`);
+    if (!isPositiveInt(b?.columns) || !isPositiveInt(b.rows))
+      throw new Error("every board needs positive integer `columns`/`rows`");
+    if (cleanBoards.some((other) => other.columns === b.columns && other.rows === b.rows))
+      throw new Error(`${where}: duplicate board size`);
     if (!Array.isArray(b.widgets)) throw new Error(`${where}: \`widgets\` must be an array`);
     const placed: Placement[] = [];
     for (const p of b.widgets) {
@@ -156,13 +165,15 @@ function validateLastSettings(lastSettings: unknown): DashboardConfig["lastSetti
 /** The dashboard's own settings, without unknown fields; undefined when none is set. */
 function validateSettings(settings: unknown): DashboardSettings | undefined {
   if (settings === undefined) return undefined;
-  if (typeof settings !== "object" || settings === null || Array.isArray(settings)) throw new Error("`settings` must be an object");
+  if (typeof settings !== "object" || settings === null || Array.isArray(settings))
+    throw new Error("`settings` must be an object");
   const { theme, themes, textSize, location } = settings as DashboardSettings;
   const custom = themes === undefined ? [] : validateThemes(themes);
   // A theme that no longer exists (a built-in one removed by an update) shows the default, as on the page: a
   // dashboard never stops loading over its colours.
   const known = isBuiltInTheme(theme) || custom.some((own) => own.id === theme);
-  if (textSize !== undefined && !isTextSize(textSize)) throw new Error(`\`settings.textSize\` must be one of ${TEXT_SIZES.join(", ")}`);
+  if (textSize !== undefined && !isTextSize(textSize))
+    throw new Error(`\`settings.textSize\` must be one of ${TEXT_SIZES.join(", ")}`);
   const place = typeof location === "string" ? location.trim() : location;
   if (place !== undefined && (typeof place !== "string" || place.length > MAX_LOCATION)) {
     throw new Error(`\`settings.location\` must be a place name of at most ${MAX_LOCATION} characters`);
@@ -181,10 +192,12 @@ function validateThemes(themes: unknown): CustomTheme[] {
   if (!Array.isArray(themes)) throw new Error("`settings.themes` must be an array");
   const ids = new Set<string>();
   return themes.map((own: Partial<CustomTheme> | null) => {
-    if (!isCustomThemeId(own?.id) || ids.has(own.id)) throw new Error('every theme needs a unique `id` like "custom-1"');
+    if (!isCustomThemeId(own?.id) || ids.has(own.id))
+      throw new Error('every theme needs a unique `id` like "custom-1"');
     ids.add(own.id);
     const name = typeof own.name === "string" ? own.name.trim() : "";
-    if (!name || name.length > MAX_THEME_NAME) throw new Error(`theme "${own.id}" needs a \`name\` of 1–${MAX_THEME_NAME} characters`);
+    if (!name || name.length > MAX_THEME_NAME)
+      throw new Error(`theme "${own.id}" needs a \`name\` of 1–${MAX_THEME_NAME} characters`);
     const given = own.colors;
     if (!isCustomColors(given)) {
       throw new Error(`theme "${own.id}": \`colors\` needs ${CUSTOM_COLORS.join(", ")}, each like "#1e1a2b"`);

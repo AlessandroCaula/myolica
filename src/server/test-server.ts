@@ -36,7 +36,9 @@ async function start(dir: string, file: string, settings: Record<string, string>
   // Without the developer's API keys (from their .env) or Myolica settings: run in the temporary folder, where there's
   // no .env, and drop the ones this process already has, so tests don't depend on whose computer they run on.
   const keys = new Set(declaredKeys(widgets).map((key) => key.name));
-  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !keys.has(name) && !name.startsWith("MYOLICA_")));
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([name]) => !keys.has(name) && !name.startsWith("MYOLICA_")),
+  );
   // PORT=0: any free port; the server prints which.
   const server = Bun.spawn(["bun", join(import.meta.dir, "index.ts")], {
     cwd: dir,
@@ -46,11 +48,12 @@ async function start(dir: string, file: string, settings: Record<string, string>
   });
   const reader = (server.stdout as ReadableStream<Uint8Array>).getReader();
   let output = "";
-  let started: RegExpExecArray | null;
-  while (!(started = /running at (\S+)/.exec(output))) {
+  let started = /running at (\S+)/.exec(output);
+  while (!started) {
     const { value, done } = await reader.read();
     if (done) throw new Error(`The server didn't start: ${output}`);
     output += new TextDecoder().decode(value);
+    started = /running at (\S+)/.exec(output);
   }
   return {
     base: started[1]!.replace(/\/$/, ""),

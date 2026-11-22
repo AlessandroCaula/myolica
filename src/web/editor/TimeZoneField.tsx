@@ -1,11 +1,18 @@
-import { useMemo, type ReactNode } from "react";
+import { type ReactNode, useMemo } from "react";
 import { timeZoneCity } from "../../sdk/settings";
-import { Select, type Choice } from "./Select";
+import { type Choice, Select } from "./Select";
 
 /** A time zone setting: every zone this browser knows, grouped by region and shown as "Rome · UTC+1", searchable. */
-export function TimeZoneField(props: { label: string; help: ReactNode; value: string; onChange: (value: string) => void }) {
+export function TimeZoneField(props: {
+  label: string;
+  help: ReactNode;
+  value: string;
+  onChange: (value: string) => void;
+}) {
   const choices = useMemo(zoneChoices, []);
-  return <Select label={props.label} help={props.help} value={props.value} choices={choices} onChange={props.onChange} />;
+  return (
+    <Select label={props.label} help={props.help} value={props.value} choices={choices} onChange={props.onChange} />
+  );
 }
 
 /** This computer's zone first, then each region's zones by city. The offsets are today's (summer time included). */

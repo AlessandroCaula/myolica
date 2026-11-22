@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { WebLink } from "../../sdk/components";
 import { messageOf } from "../../shared/errors";
-import { declaredKeys, type DeclaredKey } from "../../shared/keys";
+import { type DeclaredKey, declaredKeys } from "../../shared/keys";
 import type { KeyStatus } from "../../shared/protocol";
 import { loadKeyStatus, saveKey } from "../api";
 import { widgets } from "../registry";
@@ -76,7 +76,12 @@ function KeyRow({ spec, status, onChange }: { spec: DeclaredKey; status: KeyStat
   };
   const save = () => value.trim() && void change(value.trim());
   const remove = () => {
-    if (window.confirm(`Remove your ${spec.service} key? Widgets using it go back to working without it, or stop if they need it.`)) void change(null);
+    if (
+      window.confirm(
+        `Remove your ${spec.service} key? Widgets using it go back to working without it, or stop if they need it.`,
+      )
+    )
+      void change(null);
   };
 
   const help = (

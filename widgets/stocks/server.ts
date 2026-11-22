@@ -1,10 +1,10 @@
 import {
   BROWSER_HEADERS,
+  type DataOf,
   defineServer,
   fetchJson,
   loadEach,
   parseNamedList,
-  type DataOf,
   type ServerContext,
 } from "@myolica/sdk/server";
 import { PERIODS, type Period } from "./periods";
@@ -65,7 +65,9 @@ async function quote(symbol: string, period: Period, signal: AbortSignal) {
     price: round(meta.regularMarketPrice),
     /** Today's change, as a fraction. */
     change:
-      meta.regularMarketChangePercent === undefined ? sincePeriodStart : Number((meta.regularMarketChangePercent / 100).toFixed(4)),
+      meta.regularMarketChangePercent === undefined
+        ? sincePeriodStart
+        : Number((meta.regularMarketChangePercent / 100).toFixed(4)),
     /** Change over the whole period, as a fraction (the same as `change` for Today). */
     periodChange: sincePeriodStart,
     /** The period's prices, oldest first. */

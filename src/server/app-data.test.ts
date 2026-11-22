@@ -38,5 +38,7 @@ test("keeps entered API keys in the data folder", async () => {
     body: JSON.stringify({ value: "test-key-7f3a9c" }),
   });
   expect(saved.status).toBe(204);
-  expect(await Bun.file(join(dirname(server.file), "secrets.json")).json()).toEqual({ FOOTBALL_DATA_KEY: "test-key-7f3a9c" });
+  expect(await Bun.file(join(dirname(server.file), "secrets.json")).json()).toEqual({
+    FOOTBALL_DATA_KEY: "test-key-7f3a9c",
+  });
 });

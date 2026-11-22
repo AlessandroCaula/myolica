@@ -37,7 +37,9 @@ export function remaining(target: Target, now: Date): { value: string; unit: str
   if (days < 0 || (target.timed && ms <= 0)) return { value: "Done", unit: "" };
   if (target.timed && ms < DAY_MS) {
     const minutes = Math.ceil(ms / 60_000);
-    return minutes < 60 ? { value: String(minutes), unit: "min" } : { value: `${Math.floor(minutes / 60)}h`, unit: `${minutes % 60}m` };
+    return minutes < 60
+      ? { value: String(minutes), unit: "min" }
+      : { value: `${Math.floor(minutes / 60)}h`, unit: `${minutes % 60}m` };
   }
   if (days === 0) return { value: "Today", unit: "" };
   return { value: String(days), unit: days === 1 ? "day" : "days" };
@@ -53,4 +55,5 @@ export function inWeeks(target: Target, now: Date): string | undefined {
 }
 
 /** Whether the display changes within the minute (a timed target less than a day away). */
-export const needsMinutes = (target: Target, now: Date) => target.timed && target.date.getTime() - now.getTime() < DAY_MS;
+export const needsMinutes = (target: Target, now: Date) =>
+  target.timed && target.date.getTime() - now.getTime() < DAY_MS;

@@ -64,7 +64,10 @@ export const SIZES = {
  * The layout a panel of `cells` shows: the largest declared size that fits (by area; on a tie the
  * one declared later wins). Undefined when the panel is smaller than every layout.
  */
-export function sizeFor<Name extends string>(sizes: Readonly<Record<Name, GridSize>>, cells: GridSize): Name | undefined {
+export function sizeFor<Name extends string>(
+  sizes: Readonly<Record<Name, GridSize>>,
+  cells: GridSize,
+): Name | undefined {
   let best: Name | undefined;
   for (const name of Object.keys(sizes) as Name[]) {
     const size = sizes[name];

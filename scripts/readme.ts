@@ -8,17 +8,17 @@
 //
 // usage: bun run readme [--images] [--check]
 
-import { $ } from "bun";
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { $ } from "bun";
 import DEFAULT_LAYOUT from "../config/default.json";
-import type { DashboardConfig, Placement, WidgetInstance } from "../src/shared/protocol";
 import type { SettingSpec } from "../src/sdk/settings";
-import { DEFAULT_THEME, type BuiltInTheme } from "../src/shared/themes";
 import { widgets } from "../src/server/registry";
-import { launchChrome, type Cdp } from "./cdp";
+import type { DashboardConfig, Placement, WidgetInstance } from "../src/shared/protocol";
+import { type BuiltInTheme, DEFAULT_THEME } from "../src/shared/themes";
+import { type Cdp, launchChrome } from "./cdp";
 
 const ROOT = join(import.meta.dir, "..");
 const README = join(ROOT, "README.md");
@@ -81,10 +81,13 @@ const args = process.argv.slice(2);
 const checkOnly = args.includes("--check");
 
 type Definition = (typeof widgets)[string]["definition"];
-const types = Object.keys(widgets).sort((a, b) => widgets[a]!.definition.title.localeCompare(widgets[b]!.definition.title, "en"));
+const types = Object.keys(widgets).sort((a, b) =>
+  widgets[a]!.definition.title.localeCompare(widgets[b]!.definition.title, "en"),
+);
 const area = ({ w, h }: { w: number; h: number }) => w * h;
 /** A widget's layouts, smallest first. */
-const sizesOf = (definition: Definition) => Object.entries(definition.sizes).sort(([, a], [, b]) => area(a) - area(b) || a.w - b.w);
+const sizesOf = (definition: Definition) =>
+  Object.entries(definition.sizes).sort(([, a], [, b]) => area(a) - area(b) || a.w - b.w);
 const widgetImage = (type: string) => `${IMAGES}/widgets/${type}.webp`;
 /**
  * A widget with no picture: it can't work without an API key and has no demo (the pictures use no keys; a real one
@@ -108,10 +111,14 @@ function firstSentence(description = ""): string {
 /** One widget's section: a collapsible line, with its picture, facts and settings inside. */
 function section(type: string): string {
   const definition = widgets[type]!.definition;
-  const settings = Object.values((definition.settings ?? {}) as Record<string, SettingSpec>).filter((spec) => !spec.hidden && spec.label);
+  const settings = Object.values((definition.settings ?? {}) as Record<string, SettingSpec>).filter(
+    (spec) => !spec.hidden && spec.label,
+  );
   const facts = [
     definition.source && `**Data:** ${definition.source}`,
-    `**Sizes:** ${sizesOf(definition).map(([name, { w, h }]) => `${name} ${w}×${h}`).join(", ")}`,
+    `**Sizes:** ${sizesOf(definition)
+      .map(([name, { w, h }]) => `${name} ${w}×${h}`)
+      .join(", ")}`,
     ...Object.entries(definition.keys ?? {}).map(
       ([name, key]) =>
         `**API key:** [${key.service}](${key.signup}) (\`${name}\` in \`.env\`), ${key.required ? "needed" : "optional"}. ${key.purpose}`,
@@ -127,7 +134,12 @@ function section(type: string): string {
     "",
     facts.join("<br>\n"),
     ...(settings.length > 0
-      ? ["", "| Setting | What it does |", "|---|---|", ...settings.map((spec) => `| ${spec.label} | ${firstSentence(spec.description)} |`)]
+      ? [
+          "",
+          "| Setting | What it does |",
+          "|---|---|",
+          ...settings.map((spec) => `| ${spec.label} | ${firstSentence(spec.description)} |`),
+        ]
       : []),
     "",
     "</details>",
@@ -145,9 +157,7 @@ const updated = readme.slice(0, start) + generated + readme.slice(end + END.leng
 
 if (checkOnly) {
   const widgetPictures = types.filter((type) => !noPicture(type)).map(widgetImage);
-  const missing = [...widgetPictures, ...Object.values(PAGE_IMAGES)].filter(
-    (path) => !existsSync(join(ROOT, path)),
-  );
+  const missing = [...widgetPictures, ...Object.values(PAGE_IMAGES)].filter((path) => !existsSync(join(ROOT, path)));
   if (updated !== readme) console.error("README.md's widget list is out of date: run `bun run readme`");
   if (missing.length) console.error(`Missing pictures (run \`bun run readme --images\`): ${missing.join(", ")}`);
   const folder = join(ROOT, IMAGES, "widgets");
@@ -168,7 +178,11 @@ if (args.includes("--images")) await takeImages();
 /** The first-run board, with the demo's location, settings and theme. */
 function firstRunLayout(theme: BuiltInTheme = DEFAULT_THEME): DashboardConfig {
   const layout = structuredClone(DEFAULT_LAYOUT) as DashboardConfig;
-  return { ...layout, settings: { theme, location: DEMO_LOCATION }, widgets: withDemoSettings(layout.widgets, layout.boards[0]!.widgets) };
+  return {
+    ...layout,
+    settings: { theme, location: DEMO_LOCATION },
+    widgets: withDemoSettings(layout.widgets, layout.boards[0]!.widgets),
+  };
 }
 
 /** A layout of `placed` widgets on one board of `columns` × `rows`, with the demo's settings. */
@@ -233,7 +247,14 @@ async function takeImages() {
   await Bun.write(layoutFile, JSON.stringify(firstRunLayout()));
   const server = Bun.spawn(["bun", join(ROOT, "src/server/index.ts")], {
     cwd: dir,
-    env: { PATH: process.env.PATH ?? "", HOME: dir, NODE_ENV: "production", PORT: String(PORT), MYOLICA_CONFIG: layoutFile, MYOLICA_DEMO: "1" },
+    env: {
+      PATH: process.env.PATH ?? "",
+      HOME: dir,
+      NODE_ENV: "production",
+      PORT: String(PORT),
+      MYOLICA_CONFIG: layoutFile,
+      MYOLICA_DEMO: "1",
+    },
     stdout: "ignore",
     stderr: "inherit",
   });
@@ -264,10 +285,22 @@ async function takeImages() {
     }
     await save(
       PAGE_IMAGES.themes,
-      themes.length === DEMO_THEMES.length ? await composite(cdp, themes.map((data, i) => ({ data, caption: DEMO_THEMES[i]! })), 2, board.width) : undefined,
+      themes.length === DEMO_THEMES.length
+        ? await composite(
+            cdp,
+            themes.map((data, i) => ({ data, caption: DEMO_THEMES[i]! })),
+            2,
+            board.width,
+          )
+        : undefined,
     );
 
-    const instances = SIZES_PICTURE.map(({ id, type, w, h }) => ({ id, type, title: `${widgets[type]!.definition.title} · ${w}×${h}`, card: true }));
+    const instances = SIZES_PICTURE.map(({ id, type, w, h }) => ({
+      id,
+      type,
+      title: `${widgets[type]!.definition.title} · ${w}×${h}`,
+      card: true,
+    }));
     const placed = SIZES_PICTURE.map(({ id, x, y, w, h }) => ({ id, x, y, w, h }));
     await save(PAGE_IMAGES.sizes, await shoot(boardLayout(instances, placed, 11, 4), naturalSize(11, 4), "11x4"));
 
@@ -291,8 +324,15 @@ function warn(why: string): undefined {
 /** Waits until the test server answers; throws if it exited (port taken, a broken build) or never does. */
 async function serverReady(server: Bun.Subprocess) {
   for (let i = 0; i < 50; i++) {
-    if (server.exitCode !== null) throw new Error(`the test server exited (code ${server.exitCode}): is port ${PORT} taken?`);
-    if (await fetch(`http://127.0.0.1:${PORT}/`).then((r) => r.ok, () => false)) return;
+    if (server.exitCode !== null)
+      throw new Error(`the test server exited (code ${server.exitCode}): is port ${PORT} taken?`);
+    if (
+      await fetch(`http://127.0.0.1:${PORT}/`).then(
+        (r) => r.ok,
+        () => false,
+      )
+    )
+      return;
     await Bun.sleep(200);
   }
   throw new Error("the test server didn't answer in 10 s");
@@ -302,7 +342,13 @@ async function serverReady(server: Bun.Subprocess) {
  * Loads `layout` into the test server and screenshots the page at `size`, once every panel has its data. Undefined
  * when a panel still has none (or an error) after a few tries: the caller keeps the old picture.
  */
-async function shot(cdp: Cdp, layoutFile: string, layout: DashboardConfig, size: { width: number; height: number }, grid: string) {
+async function shot(
+  cdp: Cdp,
+  layoutFile: string,
+  layout: DashboardConfig,
+  size: { width: number; height: number },
+  grid: string,
+) {
   await Bun.write(layoutFile, JSON.stringify(layout));
   await cdp.send("Emulation.setDeviceMetricsOverride", { ...size, deviceScaleFactor: 1, mobile: false });
   // The server's file watcher reloads the layout a moment after it's written: reload the page until it shows this
@@ -362,7 +408,10 @@ async function picturesShown(cdp: Cdp): Promise<string[]> {
     return panel && box.width > 0 && box.top < panel.bottom && box.bottom > panel.top && box.left < panel.right && box.right > panel.left;
   })`;
   for (let i = 0; i < 60; i++) {
-    const { result } = await cdp.send("Runtime.evaluate", { expression: `${shown}.every((img) => img.complete)`, returnByValue: true });
+    const { result } = await cdp.send("Runtime.evaluate", {
+      expression: `${shown}.every((img) => img.complete)`,
+      returnByValue: true,
+    });
     if (result.value) break;
     await Bun.sleep(250);
   }
@@ -415,8 +464,16 @@ ${pictures.map((p) => `<figure style="margin:0"><img src="data:image/webp;base64
   const { frameTree } = await cdp.send("Page.getFrameTree");
   await cdp.send("Page.setDocumentContent", { frameId: frameTree.frame.id, html });
   await Bun.sleep(500);
-  const { result } = await cdp.send("Runtime.evaluate", { expression: "document.body.scrollHeight", returnByValue: true });
-  await cdp.send("Emulation.setDeviceMetricsOverride", { width, height: result.value, deviceScaleFactor: 1, mobile: false });
+  const { result } = await cdp.send("Runtime.evaluate", {
+    expression: "document.body.scrollHeight",
+    returnByValue: true,
+  });
+  await cdp.send("Emulation.setDeviceMetricsOverride", {
+    width,
+    height: result.value,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
   await cdp.send("Emulation.setDefaultBackgroundColorOverride", { color: { r: 0, g: 0, b: 0, a: 0 } });
   const { data } = await cdp.send("Page.captureScreenshot", { format: "webp", quality: 85 });
   await cdp.send("Emulation.setDefaultBackgroundColorOverride", {});

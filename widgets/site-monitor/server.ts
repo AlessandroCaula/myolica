@@ -1,4 +1,4 @@
-import { defineServer, loadEach, type DataOf, type ServerContext } from "@myolica/sdk/server";
+import { type DataOf, defineServer, loadEach, type ServerContext } from "@myolica/sdk/server";
 import { checkService, checkSite } from "./check";
 import { record, type Track } from "./history";
 import { listedServices, listedSites } from "./listed";
@@ -21,8 +21,14 @@ const server = defineServer({
     // Sites and services all at once: a slow one never holds up the others. A status page that can't be read is
     // listed as failed; even all of them failing (offline) leaves the sites shown, unlike loadEach's own throw.
     const [checks, statuses] = await Promise.all([
-      Promise.all(sites.map(({ url }) => (url ? checkSite(url, signal) : { up: false as const, reason: "Not a web address" }))),
-      loadEach(services, ({ name, address }) => checkService(name, address, signal), ({ address }) => address).catch(() => ({
+      Promise.all(
+        sites.map(({ url }) => (url ? checkSite(url, signal) : { up: false as const, reason: "Not a web address" })),
+      ),
+      loadEach(
+        services,
+        ({ name, address }) => checkService(name, address, signal),
+        ({ address }) => address,
+      ).catch(() => ({
         loaded: [],
         failed: services.map(({ address }) => address),
       })),

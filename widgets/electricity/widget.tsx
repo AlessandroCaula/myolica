@@ -2,14 +2,14 @@ import {
   defineSettings,
   defineWidget,
   growingSize,
+  type InferSettings,
   KeyValue,
   SIZES,
+  type Tone,
   tip,
   toneColor,
   useElementSize,
   useNow,
-  type InferSettings,
-  type Tone,
 } from "@myolica/sdk";
 import type { ElectricityData } from "./server";
 import { AUTO_ZONE, ZONE_OPTIONS, zoneLabel } from "./zones";
@@ -67,7 +67,10 @@ function tonesByDay(hours: Hour[]): (hour: Hour) => Tone {
   const ranges = new Map<string, { low: number; high: number }>();
   for (const { time, price } of hours) {
     const range = ranges.get(dayOf(time));
-    ranges.set(dayOf(time), range ? { low: Math.min(range.low, price), high: Math.max(range.high, price) } : { low: price, high: price });
+    ranges.set(
+      dayOf(time),
+      range ? { low: Math.min(range.low, price), high: Math.max(range.high, price) } : { low: price, high: price },
+    );
   }
   return ({ time, price }) => {
     const { low, high } = ranges.get(dayOf(time))!;
@@ -90,7 +93,8 @@ function cheapest(hours: Hour[]) {
 function hourLabel(time: number, index: number, every: number) {
   const date = new Date(time);
   const midnight = date.getHours() === 0;
-  const text = index === 0 ? "Now" : midnight ? WEEKDAY.format(date) : date.getHours() % every === 0 ? HH.format(date) : "";
+  const text =
+    index === 0 ? "Now" : midnight ? WEEKDAY.format(date) : date.getHours() % every === 0 ? HH.format(date) : "";
   return { text, midnight };
 }
 
@@ -112,7 +116,14 @@ function Bars(props: { hours: Hour[]; unit: string; low: number; high: number; t
           <div
             key={h.time}
             {...hourTip(h, unit)}
-            style={{ flex: "1 1 0", minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}
+            style={{
+              flex: "1 1 0",
+              minWidth: 0,
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: 4,
+            }}
           >
             <div style={{ flex: 1, width: "70%", display: "flex", alignItems: "flex-end" }}>
               <div
@@ -163,7 +174,10 @@ function HourRows(props: { hours: Hour[]; unit: string; cheap?: { from: number }
               background: inCheap(h.time) ? "color-mix(in srgb, var(--ok) 18%, transparent)" : undefined,
             }}
           >
-            <span className={label.midnight ? undefined : "sdk-muted"} style={{ fontWeight: label.midnight ? 600 : undefined }}>
+            <span
+              className={label.midnight ? undefined : "sdk-muted"}
+              style={{ fontWeight: label.midnight ? 600 : undefined }}
+            >
               {label.text}
             </span>
             <span style={{ color: toneColor(toneOf(h)) }}>{amount(h.price)}</span>
@@ -202,29 +216,50 @@ export default defineWidget<ElectricityData>()({
         </span>
         <div style={{ color: toneColor(toneOf(current)), lineHeight: 1, whiteSpace: "nowrap" }}>
           <span
-            style={{ fontSize: size.name === "small" ? growingSize("lg", 34, 24) : "var(--text-2xl)", fontWeight: 500, fontVariantNumeric: "tabular-nums" }}
+            style={{
+              fontSize: size.name === "small" ? growingSize("lg", 34, 24) : "var(--text-2xl)",
+              fontWeight: 500,
+              fontVariantNumeric: "tabular-nums",
+            }}
           >
             {amount(current.price)}
           </span>
           {narrow ? (
-            <div className="sdk-muted sdk-text-xs" style={{ marginTop: 4 }} {...tip(data.note)}>{data.unit}</div>
+            <div className="sdk-muted sdk-text-xs" style={{ marginTop: 4 }} {...tip(data.note)}>
+              {data.unit}
+            </div>
           ) : (
-            <span className="sdk-muted sdk-text-sm" {...tip(data.note)}> {data.unit}</span>
+            <span className="sdk-muted sdk-text-sm" {...tip(data.note)}>
+              {" "}
+              {data.unit}
+            </span>
           )}
         </div>
       </div>
     );
-    if (size.name === "small") return <div className="sdk-col" style={{ justifyContent: "center" }}>{price}</div>;
+    if (size.name === "small")
+      return (
+        <div className="sdk-col" style={{ justifyContent: "center" }}>
+          {price}
+        </div>
+      );
 
     const best = cheapest(upcoming);
     const cheapestRow =
       best &&
-      ([`Cheapest ${WINDOW} h`, `${HH.format(best.from)}–${HH.format(best.from + WINDOW * HOUR)} · ${amount(best.average)}`] as const);
+      ([
+        `Cheapest ${WINDOW} h`,
+        `${HH.format(best.from)}–${HH.format(best.from + WINDOW * HOUR)} · ${amount(best.average)}`,
+      ] as const);
     if (size.name === "medium") {
       return (
         <div className="sdk-col" style={{ justifyContent: "center", gap: 8 }}>
           {price}
-          {cheapestRow && <div className="sdk-text-sm"><KeyValue items={[cheapestRow]} /></div>}
+          {cheapestRow && (
+            <div className="sdk-text-sm">
+              <KeyValue items={[cheapestRow]} />
+            </div>
+          )}
         </div>
       );
     }
@@ -252,11 +287,7 @@ export default defineWidget<ElectricityData>()({
         <div className="sdk-row" style={{ alignItems: "stretch", gap: 16, height: "100%" }}>
           <div className="sdk-col" style={{ flex: "none", justifyContent: "center", gap: 6 }}>
             {price}
-            {cheapestRow && (
-              <span className="sdk-muted sdk-text-sm">
-                {cheapestRow.join(" ")}
-              </span>
-            )}
+            {cheapestRow && <span className="sdk-muted sdk-text-sm">{cheapestRow.join(" ")}</span>}
           </div>
           {bars}
         </div>
@@ -280,13 +311,22 @@ export default defineWidget<ElectricityData>()({
         ["Tomorrow", tomorrow.length > 0 ? `average ${average(tomorrow)}` : "after 13:00"],
       );
     }
-    const details = <div className="sdk-text-sm" style={{ flex: 1, minWidth: 0 }}><KeyValue items={items} /></div>;
+    const details = (
+      <div className="sdk-text-sm" style={{ flex: 1, minWidth: 0 }}>
+        <KeyValue items={items} />
+      </div>
+    );
 
     return (
       <div className="sdk-col" style={{ gap: 12 }}>
         {/* Side by side only where there's room; the 2-cell-wide layout stacks them. */}
         <div
-          style={{ display: "flex", flexDirection: full ? "row" : "column", alignItems: full ? "center" : "stretch", gap: full ? 24 : 8 }}
+          style={{
+            display: "flex",
+            flexDirection: full ? "row" : "column",
+            alignItems: full ? "center" : "stretch",
+            gap: full ? 24 : 8,
+          }}
         >
           {price}
           {details}

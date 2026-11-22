@@ -1,20 +1,20 @@
 import {
+  DOT_INDENT,
+  Dot,
   defineSettings,
   defineWidget,
-  Dot,
-  DOT_INDENT,
   FailedNote,
   formatAge,
+  type InferSettings,
   SIZES,
   Stat,
+  type Tone,
   tip,
   toneColor,
   useNow,
   WebLink,
-  type InferSettings,
-  type Tone,
 } from "@myolica/sdk";
-import { GROUP_NAMES, GROUPS, needsFix, waiting, type Group, type Groups, type Item } from "./items";
+import { GROUP_NAMES, GROUPS, type Group, type Groups, type Item, needsFix, waiting } from "./items";
 import type { PullRequestsData } from "./server";
 
 const settings = defineSettings({
@@ -78,7 +78,13 @@ function ownState(item: Item): Pick<Row, "tone" | "state" | "says"> {
 function row(item: Item, group: Group, now: number): Row {
   switch (group) {
     case "review":
-      return { item, group, tone: "info", state: "review", says: `Your review is requested${item.author ? ` by ${item.author}` : ""}` };
+      return {
+        item,
+        group,
+        tone: "info",
+        state: "review",
+        says: `Your review is requested${item.author ? ` by ${item.author}` : ""}`,
+      };
     case "mine":
       return { item, group, ...ownState(item) };
     case "assigned":
@@ -98,7 +104,9 @@ interface Section {
 function sections(groups: Groups, now: number): Section[] {
   return GROUPS.flatMap((group) => {
     const found = groups[group];
-    return found?.items.length ? [{ group, total: found.total, rows: found.items.map((item) => row(item, group, now)) }] : [];
+    return found?.items.length
+      ? [{ group, total: found.total, rows: found.items.map((item) => row(item, group, now)) }]
+      : [];
   });
 }
 
@@ -120,7 +128,10 @@ const hover = (r: Row, now: number) =>
 function State({ row: r }: { row: Row }) {
   const loud = r.tone === "crit" || r.tone === "warn";
   return (
-    <span className={loud ? "sdk-ellipsis" : "sdk-ellipsis sdk-muted"} style={{ flex: "none", color: loud ? toneColor(r.tone) : undefined }}>
+    <span
+      className={loud ? "sdk-ellipsis" : "sdk-ellipsis sdk-muted"}
+      style={{ flex: "none", color: loud ? toneColor(r.tone) : undefined }}
+    >
       {r.state}
     </span>
   );
@@ -128,7 +139,11 @@ function State({ row: r }: { row: Row }) {
 
 function Title({ item }: { item: Item }) {
   return (
-    <WebLink href={item.url} className="sdk-ellipsis" style={{ flex: 1, minWidth: 0, color: "inherit", textDecoration: "none" }}>
+    <WebLink
+      href={item.url}
+      className="sdk-ellipsis"
+      style={{ flex: 1, minWidth: 0, color: "inherit", textDecoration: "none" }}
+    >
       {item.title}
     </WebLink>
   );
@@ -151,7 +166,9 @@ function Line({ row: r, now }: { row: Row; now: number }) {
  */
 function TwoLines({ row: r, now }: { row: Row; now: number }) {
   const { item } = r;
-  const meta = [`${repoName(item.repo)} #${item.number}`, formatAge(now - item.at), item.author].filter(Boolean).join(" · ");
+  const meta = [`${repoName(item.repo)} #${item.number}`, formatAge(now - item.at), item.author]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <div {...tip(hover(r, now))} style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
@@ -160,7 +177,9 @@ function TwoLines({ row: r, now }: { row: Row; now: number }) {
       </div>
       {/* Under the title, past the dot. */}
       <div className="sdk-text-xs" style={{ display: "flex", gap: 8, minWidth: 0, paddingLeft: DOT_INDENT }}>
-        <span className="sdk-list-meta" style={{ flex: 1 }}>{meta}</span>
+        <span className="sdk-list-meta" style={{ flex: 1 }}>
+          {meta}
+        </span>
         {r.group === "mine" && <State row={r} />}
       </div>
     </div>
@@ -202,11 +221,22 @@ function Stacked({ shown, now }: { shown: Section[]; now: number }) {
 /** Each group in its own column, as many rows as fit in each, from the top (columns of different lengths line up). */
 function Columns({ shown, now }: { shown: Section[]; now: number }) {
   return (
-    <div style={{ display: "grid", gridTemplateColumns: `repeat(${shown.length}, minmax(0, 1fr))`, gap: 24, flex: 1, minHeight: 0 }}>
+    <div
+      style={{
+        display: "grid",
+        gridTemplateColumns: `repeat(${shown.length}, minmax(0, 1fr))`,
+        gap: 24,
+        flex: 1,
+        minHeight: 0,
+      }}
+    >
       {shown.map(({ group, total, rows }) => (
         <div key={group} className="sdk-col" style={{ gap: 8 }}>
           <Header group={group} total={total} />
-          <ul className="sdk-list sdk-list-fill sdk-text-md" style={{ flex: 1, minHeight: 0, height: "auto", justifyContent: "flex-start" }}>
+          <ul
+            className="sdk-list sdk-list-fill sdk-text-md"
+            style={{ flex: 1, minHeight: 0, height: "auto", justifyContent: "flex-start" }}
+          >
             {rows.map((r) => (
               <li key={`${group}:${r.item.url}`}>
                 <TwoLines row={r} now={now} />
@@ -221,7 +251,10 @@ function Columns({ shown, now }: { shown: Section[]; now: number }) {
 
 function Message({ text, tone = "muted" }: { text: string; tone?: Tone }) {
   return (
-    <div className="sdk-text-sm" style={{ display: "grid", placeItems: "center", height: "100%", textAlign: "center", color: toneColor(tone) }}>
+    <div
+      className="sdk-text-sm"
+      style={{ display: "grid", placeItems: "center", height: "100%", textAlign: "center", color: toneColor(tone) }}
+    >
       {text}
     </div>
   );
@@ -259,7 +292,8 @@ export default defineWidget<PullRequestsData>()({
     const now = useNow(60_000).getTime();
     // The same words as the widget's settings.
     if (data.token === "missing") return <Message text="Needs a GitHub key: add it in Settings → API keys" />;
-    if (data.token === "refused") return <Message tone="crit" text="GitHub refused your key: check it in Settings → API keys" />;
+    if (data.token === "refused")
+      return <Message tone="crit" text="GitHub refused your key: check it in Settings → API keys" />;
     if (size.name === "small") return <Waiting groups={data.groups} />;
 
     const shown = sections(data.groups, now);

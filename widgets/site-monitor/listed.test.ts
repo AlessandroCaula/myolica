@@ -21,7 +21,9 @@ test("a site is known by its address as typed, and named by its name, else its h
 });
 
 test("services from the list come first, then the status pages typed in; unknown services are left out", () => {
-  const services = listedServices(settings({ services: "GitHub; Nope", statusPages: "My host: status.myhost.com; status.other.com" }));
+  const services = listedServices(
+    settings({ services: "GitHub; Nope", statusPages: "My host: status.myhost.com; status.other.com" }),
+  );
   expect(services).toEqual([
     { name: "GitHub", address: "www.githubstatus.com" },
     { name: "My host", address: "status.myhost.com" },

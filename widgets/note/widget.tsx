@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
 import { defineSettings, defineWidget } from "@myolica/sdk";
+import { useEffect, useRef, useState } from "react";
 
 const settings = defineSettings({
   text: { type: "string", default: "", hidden: true },

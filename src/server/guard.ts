@@ -26,8 +26,10 @@ export function local<A extends [Request, ...unknown[]]>(handler: (...args: A) =
 export function refuseWrite(request: Request): Response | undefined {
   const origin = request.headers.get("origin");
   if (origin && origin !== new URL(request.url).origin) return new Response("Forbidden", { status: 403 });
-  if (!request.headers.get("content-type")?.startsWith("application/json")) return new Response("Expected JSON", { status: 415 });
-  if (Number(request.headers.get("content-length")) > MAX_WRITE_BYTES) return new Response("Too large", { status: 413 });
+  if (!request.headers.get("content-type")?.startsWith("application/json"))
+    return new Response("Expected JSON", { status: 415 });
+  if (Number(request.headers.get("content-length")) > MAX_WRITE_BYTES)
+    return new Response("Too large", { status: 413 });
   return undefined;
 }
 

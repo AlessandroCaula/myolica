@@ -1,9 +1,9 @@
-import { useRef, type PointerEvent, type RefObject } from "react";
+import { type PointerEvent, type RefObject, useRef } from "react";
 import { sizeFor } from "../../sdk/size";
 import { arrange, type Layout, type PlacedWidget, type Rect } from "../../shared/layout";
 import { gridArea } from "../Panel";
 import { widgets } from "../registry";
-import { cellAt, cellPitch, resize, sameRect, type Cell } from "./geometry";
+import { type Cell, cellAt, cellPitch, resize, sameRect } from "./geometry";
 
 /** The smallest a frame gets while resizing, so its title bar and corner stay usable. */
 const MIN_FRAME_PX = 48;
@@ -141,7 +141,13 @@ export function EditOverlay(props: {
             {definition && ` · ${sizeFor(definition.sizes, instance)}`}
           </span>
         </span>
-        <button type="button" className="edit-icon" title="Settings" onPointerDown={keepClick} onClick={props.onSettings}>
+        <button
+          type="button"
+          className="edit-icon"
+          title="Settings"
+          onPointerDown={keepClick}
+          onClick={props.onSettings}
+        >
           ⚙
         </button>
         <button type="button" className="edit-icon" title="Remove" onPointerDown={keepClick} onClick={props.onRemove}>

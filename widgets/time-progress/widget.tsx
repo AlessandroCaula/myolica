@@ -1,5 +1,17 @@
-import { defineSettings, defineWidget, formatPercent, KeyValue, Meter, SIZES, Stat, tip, useElementSize, useNow } from "@myolica/sdk";
-import { readPeriods, type Progress, type WeekStart } from "./progress";
+import {
+  defineSettings,
+  defineWidget,
+  formatPercent,
+  KeyValue,
+  Meter,
+  SIZES,
+  Stat,
+  tip,
+  useElementSize,
+  useNow,
+} from "@myolica/sdk";
+import type { ReactNode } from "react";
+import { type Progress, readPeriods, type WeekStart } from "./progress";
 
 const settings = defineSettings({
   periods: {
@@ -96,13 +108,22 @@ export default defineWidget()({
     }
     const percent = (p: Progress) => formatPercent(p.fraction);
 
-    let rows;
+    let rows: ReactNode;
     if (size.name === "small") {
       if (periods.length === 1) return <Stat fill value={percent(periods[0]!)} label={periods[0]!.name} />;
-      rows = <div className="sdk-text-md"><KeyValue items={periods.map((p) => [p.name, percent(p)] as const)} /></div>;
+      rows = (
+        <div className="sdk-text-md">
+          <KeyValue items={periods.map((p) => [p.name, percent(p)] as const)} />
+        </div>
+      );
     } else if (size.name === "medium") {
       rows = periods.map((p) => (
-        <div key={p.name} className="sdk-text-sm" {...tip(p.left)} style={{ display: "grid", gridTemplateColumns: "4em 1fr 2.6em", alignItems: "center", gap: 8 }}>
+        <div
+          key={p.name}
+          className="sdk-text-sm"
+          {...tip(p.left)}
+          style={{ display: "grid", gridTemplateColumns: "4em 1fr 2.6em", alignItems: "center", gap: 8 }}
+        >
           <span className="sdk-ellipsis">{p.name}</span>
           <Meter value={p.fraction} tone="info" />
           <span style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{percent(p)}</span>
@@ -114,7 +135,12 @@ export default defineWidget()({
       const noteHeight = note ? LEFT_LINE + BETWEEN : 0;
       // Before the first measurement (it comes before the first paint), small squares that fit any panel.
       const fit = box
-        ? fitSquares(periods.map((p) => p.squares), box.width, box.height - noteHeight, showLeft)
+        ? fitSquares(
+            periods.map((p) => p.squares),
+            box.width,
+            box.height - noteHeight,
+            showLeft,
+          )
         : { square: 4, columns: 13, sideBySide: 1 };
       return (
         <div
@@ -129,7 +155,9 @@ export default defineWidget()({
             overflow: "hidden",
           }}
         >
-          {periods.map((p) => <Block key={p.name} progress={p} fit={fit} showLeft={showLeft} />)}
+          {periods.map((p) => (
+            <Block key={p.name} progress={p} fit={fit} showLeft={showLeft} />
+          ))}
           {note && <div style={{ gridColumn: "1 / -1", lineHeight: `${LEFT_LINE}px` }}>{note}</div>}
         </div>
       );
@@ -147,14 +175,27 @@ export default defineWidget()({
 function Block({ progress, fit, showLeft }: { progress: Progress; fit: Fit; showLeft: boolean }) {
   return (
     // As wide as the longest row of squares, so in a wide panel the percentage stays next to them.
-    <div style={{ display: "flex", flexDirection: "column", gap: LINE_GAP, width: fit.columns * (fit.square + GAP) - GAP, maxWidth: "100%" }} {...tip(progress.left)}>
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: LINE_GAP,
+        width: fit.columns * (fit.square + GAP) - GAP,
+        maxWidth: "100%",
+      }}
+      {...tip(progress.left)}
+    >
       <div className="sdk-row sdk-text-sm" style={{ lineHeight: `${NAME_LINE}px`, gap: 6 }}>
-        <span className="sdk-ellipsis" style={{ fontWeight: 600 }}>{progress.name}</span>
+        <span className="sdk-ellipsis" style={{ fontWeight: 600 }}>
+          {progress.name}
+        </span>
         <span style={{ fontVariantNumeric: "tabular-nums" }}>{formatPercent(progress.fraction)}</span>
       </div>
       <Squares fraction={progress.fraction} count={progress.squares} fit={fit} />
       {showLeft && (
-        <span className="sdk-muted sdk-ellipsis sdk-text-xs" style={{ lineHeight: `${LEFT_LINE}px` }}>{progress.left}</span>
+        <span className="sdk-muted sdk-ellipsis sdk-text-xs" style={{ lineHeight: `${LEFT_LINE}px` }}>
+          {progress.left}
+        </span>
       )}
     </div>
   );
@@ -170,9 +211,18 @@ function Squares({ fraction, count, fit }: { fraction: number; count: number; fi
       {Array.from({ length: count }, (_, i) => {
         const fill = Math.min(1, Math.max(0, done - i));
         const background =
-          fill >= 1 ? FULL : fill <= 0 ? EMPTY : `linear-gradient(to right, ${FULL} ${fill * 100}%, ${EMPTY} ${fill * 100}%)`;
+          fill >= 1
+            ? FULL
+            : fill <= 0
+              ? EMPTY
+              : `linear-gradient(to right, ${FULL} ${fill * 100}%, ${EMPTY} ${fill * 100}%)`;
         const place = { gridColumn: (i % columns) + 1, gridRow: Math.floor(i / columns) + 1 };
-        return <span key={i} style={{ ...place, height: fit.square, borderRadius: Math.min(4, fit.square / 3), background }} />;
+        return (
+          <span
+            key={i}
+            style={{ ...place, height: fit.square, borderRadius: Math.min(4, fit.square / 3), background }}
+          />
+        );
       })}
     </div>
   );

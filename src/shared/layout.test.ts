@@ -68,9 +68,15 @@ describe("arrange", () => {
   });
 
   test("keeps the order of the board and every widget's other fields", () => {
-    const board = [{ ...at("a", 0, 0), type: "clock" }, { ...at("b", 1, 0), type: "note" }];
+    const board = [
+      { ...at("a", 0, 0), type: "clock" },
+      { ...at("b", 1, 0), type: "note" },
+    ];
     const result = arrange(board, "a", at("a", 1, 0), grid)!;
-    expect(result.map((w) => [w.id, w.type])).toEqual([["a", "clock"], ["b", "note"]]);
+    expect(result.map((w) => [w.id, w.type])).toEqual([
+      ["a", "clock"],
+      ["b", "note"],
+    ]);
   });
 
   test("is undefined off the grid, or when a widget in the way fits nowhere", () => {

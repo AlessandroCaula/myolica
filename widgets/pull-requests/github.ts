@@ -81,12 +81,24 @@ type LastCommit<Fields> = { nodes?: ({ commit?: Fields } | null)[] };
 const last = <Fields>(commits: LastCommit<Fields> | undefined) => commits?.nodes?.[0];
 
 export interface Answer {
-  data?: { viewer?: { login?: string } } & Partial<Record<Group, { issueCount?: number; nodes?: (Node | null)[] } | null>>;
+  data?: { viewer?: { login?: string } } & Partial<
+    Record<Group, { issueCount?: number; nodes?: (Node | null)[] } | null>
+  >;
   errors?: { message?: string }[];
 }
 
-const CHECKS: Record<string, Checks> = { SUCCESS: "pass", PENDING: "pending", EXPECTED: "pending", FAILURE: "fail", ERROR: "fail" };
-const REVIEWS: Record<string, Review> = { APPROVED: "approved", CHANGES_REQUESTED: "changes", REVIEW_REQUIRED: "waiting" };
+const CHECKS: Record<string, Checks> = {
+  SUCCESS: "pass",
+  PENDING: "pending",
+  EXPECTED: "pending",
+  FAILURE: "fail",
+  ERROR: "fail",
+};
+const REVIEWS: Record<string, Review> = {
+  APPROVED: "approved",
+  CHANGES_REQUESTED: "changes",
+  REVIEW_REQUIRED: "waiting",
+};
 
 /** Several results as one: failed if any failed, else running if any still runs, else passed. */
 export function combine(results: readonly (Checks | undefined)[]): Checks | undefined {
@@ -124,9 +136,17 @@ function checksOf(node: Node): Checks | undefined {
 function item(node: Node, group: Group, viewer: string | undefined): Item | undefined {
   const { title, url, number, repository } = node;
   const at = Date.parse((group === "merged" && node.mergedAt) || node.updatedAt || "");
-  if (!title || !url?.startsWith("https://") || number === undefined || !repository?.nameWithOwner || Number.isNaN(at)) return undefined;
+  if (!title || !url?.startsWith("https://") || number === undefined || !repository?.nameWithOwner || Number.isNaN(at))
+    return undefined;
   const author = node.author?.login;
-  const base = { url, title, repo: repository.nameWithOwner, number, at, ...(author && author !== viewer && { author }) };
+  const base = {
+    url,
+    title,
+    repo: repository.nameWithOwner,
+    number,
+    at,
+    ...(author && author !== viewer && { author }),
+  };
   if (group !== "mine") return base;
   const checks = checksOf(node);
   return {
@@ -152,7 +172,9 @@ export function groupsOf(answer: Answer, groups: readonly Group[]): { groups: Gr
       failed.push(group);
       continue;
     }
-    const items = (result.nodes ?? []).flatMap((node) => (node && item(node, group, viewer)) || []).sort((a, b) => b.at - a.at);
+    const items = (result.nodes ?? [])
+      .flatMap((node) => (node && item(node, group, viewer)) || [])
+      .sort((a, b) => b.at - a.at);
     found[group] = { total: result.issueCount ?? items.length, items: items.slice(0, PER_GROUP) };
   }
   return { groups: found, failed };
@@ -175,7 +197,12 @@ export type PassedCommits = Set<string>;
  * small request each (at most `PER_GROUP`), except commits known to have passed. Without the token's "Actions"
  * permission they're refused, and the checks stay unknown.
  */
-async function addActions(nodes: readonly Node[], passed: PassedCommits, headers: Record<string, string>, signal: AbortSignal) {
+async function addActions(
+  nodes: readonly Node[],
+  passed: PassedCommits,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+) {
   const heads = new Set<string>();
   await Promise.all(
     nodes.map(async (node) => {
@@ -198,7 +225,13 @@ async function addActions(nodes: readonly Node[], passed: PassedCommits, headers
   for (const sha of passed) if (!heads.has(sha)) passed.delete(sha);
 }
 
-export async function loadGitHub(token: string, groups: readonly Group[], mergedSince: Date, passed: PassedCommits, signal: AbortSignal) {
+export async function loadGitHub(
+  token: string,
+  groups: readonly Group[],
+  mergedSince: Date,
+  passed: PassedCommits,
+  signal: AbortSignal,
+) {
   const headers = { Authorization: `bearer ${token}`, "User-Agent": "Myolica" };
   let answer: Answer;
   try {
@@ -210,6 +243,11 @@ export async function loadGitHub(token: string, groups: readonly Group[], merged
   }
   // GraphQL reports a failed search inside a normal answer.
   if (!answer.data) throw new Error(`GitHub: ${answer.errors?.[0]?.message?.slice(0, 80) ?? "no answer"}`);
-  await addActions((answer.data.mine?.nodes ?? []).filter((node) => node !== null), passed, headers, signal);
+  await addActions(
+    (answer.data.mine?.nodes ?? []).filter((node) => node !== null),
+    passed,
+    headers,
+    signal,
+  );
   return groupsOf(answer, groups);
 }

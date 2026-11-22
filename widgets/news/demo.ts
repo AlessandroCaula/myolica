@@ -1,7 +1,7 @@
 // Invented headlines for the README's pictures (demo mode): real ones change on every run and can be about anything.
 // Credited to the feeds in the settings, in turn, as the real interleaved list is.
 
-import { parseNamedList, type DemoContext } from "@myolica/sdk/server";
+import { type DemoContext, parseNamedList } from "@myolica/sdk/server";
 import { hostOf } from "./feed";
 import type { NewsSettings } from "./widget";
 

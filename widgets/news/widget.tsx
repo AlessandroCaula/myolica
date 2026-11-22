@@ -1,4 +1,4 @@
-import { defineSettings, defineWidget, FailedNote, formatAge, List, useNow, type InferSettings } from "@myolica/sdk";
+import { defineSettings, defineWidget, FailedNote, formatAge, type InferSettings, List, useNow } from "@myolica/sdk";
 import type { NewsData } from "./server";
 
 const settings = defineSettings({
@@ -12,7 +12,7 @@ const settings = defineSettings({
       "The Guardian: https://www.theguardian.com/world/rss",
     label: "Feeds",
     description:
-      'RSS or Atom feed addresses; the name is shown on the feed\'s headlines. ' +
+      "RSS or Atom feed addresses; the name is shown on the feed's headlines. " +
       'Example: "https://feeds.bbci.co.uk/news/world/rss.xml".',
   },
 });

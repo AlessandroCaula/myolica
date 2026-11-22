@@ -10,6 +10,7 @@ const CHROME_PATHS: Partial<Record<NodeJS.Platform, string>> = {
   win32: "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
 };
 
+// biome-ignore lint/suspicious/noExplicitAny: DevTools answers have a different shape per method; callers read what they asked for
 export type Cdp = { send: (method: string, params?: object) => Promise<any> };
 
 /**
@@ -57,6 +58,7 @@ async function connect(port: number): Promise<Cdp> {
   const ws = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((resolve) => ws.addEventListener("open", resolve));
   let nextId = 0;
+  // biome-ignore lint/suspicious/noExplicitAny: the same untyped DevTools answers as `Cdp.send`
   const pending = new Map<number, (result: any) => void>();
   ws.addEventListener("message", (event) => {
     const message = JSON.parse(String(event.data));

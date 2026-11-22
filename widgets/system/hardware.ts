@@ -32,7 +32,10 @@ async function readCoreKinds(signal: AbortSignal): Promise<string | undefined> {
   const out = await run(["sysctl", "-n", "hw.nperflevels"], signal).catch(() => "");
   const levels = Number(out);
   if (!(levels > 1)) return undefined;
-  const keys = Array.from({ length: levels }, (_, i) => [`hw.perflevel${i}.physicalcpu`, `hw.perflevel${i}.name`]).flat();
+  const keys = Array.from({ length: levels }, (_, i) => [
+    `hw.perflevel${i}.physicalcpu`,
+    `hw.perflevel${i}.name`,
+  ]).flat();
   const values = (await run(["sysctl", "-n", ...keys], signal)).trim().split("\n");
   return Array.from({ length: levels }, (_, i) => `${values[i * 2]} ${values[i * 2 + 1]}`).join(" + ");
 }
@@ -51,15 +54,20 @@ interface Profile {
 
 /** GPU cores and battery health from one system_profiler call. */
 async function readProfile(signal: AbortSignal) {
-  const profile = JSON.parse(await run(["system_profiler", "-json", "SPDisplaysDataType", "SPPowerDataType"], signal)) as Profile;
+  const profile = JSON.parse(
+    await run(["system_profiler", "-json", "SPDisplaysDataType", "SPPowerDataType"], signal),
+  ) as Profile;
   const gpuCores = Number(profile.SPDisplaysDataType?.[0]?.sppci_cores) || undefined;
   const health = profile.SPPowerDataType?.find((p) => p._name === "spbattery_information")?.sppower_battery_health_info;
-  const batteryHealth = health?.sppower_battery_cycle_count === undefined ? undefined : {
-    cycles: health.sppower_battery_cycle_count,
-    // "100 %" with a no-break space → "100%"
-    maxCapacity: (health.sppower_battery_health_maximum_capacity ?? "").replace(/\s/g, ""),
-    condition: health.sppower_battery_health ?? "",
-  };
+  const batteryHealth =
+    health?.sppower_battery_cycle_count === undefined
+      ? undefined
+      : {
+          cycles: health.sppower_battery_cycle_count,
+          // "100 %" with a no-break space → "100%"
+          maxCapacity: (health.sppower_battery_health_maximum_capacity ?? "").replace(/\s/g, ""),
+          condition: health.sppower_battery_health ?? "",
+        };
   return { gpuCores, batteryHealth };
 }
 

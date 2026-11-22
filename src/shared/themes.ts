@@ -2,16 +2,7 @@
 // in the layout file. Shared by the server (validating the file) and the page (showing a theme, the Settings form).
 
 /** Built-in themes, in the order Settings lists them. "system" shows Light or Dark, as the system's appearance is. */
-export const THEMES = [
-  "system",
-  "dark",
-  "light",
-  "sand",
-  "clay",
-  "night",
-  "dusk",
-  "espresso",
-] as const;
+export const THEMES = ["system", "dark", "light", "sand", "clay", "night", "dusk", "espresso"] as const;
 export type BuiltInTheme = (typeof THEMES)[number];
 /** The theme when the layout file names none. */
 export const DEFAULT_THEME: BuiltInTheme = "dark";

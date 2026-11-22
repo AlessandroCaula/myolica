@@ -125,13 +125,19 @@ export function timeZoneCity(name: string): string {
  * The settings worth storing: only values that differ from the defaults, so the layout file stays short
  * and a widget's improved defaults reach everyone who never changed that setting.
  */
-export function settingsOverrides(schema: SettingsSchema, values: Record<string, unknown>): Record<string, unknown> | undefined {
+export function settingsOverrides(
+  schema: SettingsSchema,
+  values: Record<string, unknown>,
+): Record<string, unknown> | undefined {
   const overrides = Object.fromEntries(Object.entries(values).filter(([key, value]) => value !== schema[key]?.default));
   return Object.keys(overrides).length > 0 ? overrides : undefined;
 }
 
 /** The settings a removed widget leaves for the next one of its type: all but its content (`hidden` ones). */
-export function rememberedPart(schema: SettingsSchema | undefined, values: Record<string, unknown>): Record<string, unknown> | undefined {
+export function rememberedPart(
+  schema: SettingsSchema | undefined,
+  values: Record<string, unknown>,
+): Record<string, unknown> | undefined {
   const kept = Object.fromEntries(Object.entries(values).filter(([key]) => !schema?.[key]?.hidden));
   return Object.keys(kept).length > 0 ? kept : undefined;
 }

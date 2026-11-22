@@ -1,9 +1,19 @@
-import { useMemo } from "react";
 import { defineSettings, defineWidget, SIZES, timeZoneCity, useNow } from "@myolica/sdk";
+import { useMemo } from "react";
 
 const settings = defineSettings({
-  showSeconds: { type: "boolean", default: false, label: "Show seconds", description: "The seconds after the minutes, ticking." },
-  hour12: { type: "boolean", default: false, label: "12-hour clock", description: 'The time as "3:45 PM" instead of "15:45".' },
+  showSeconds: {
+    type: "boolean",
+    default: false,
+    label: "Show seconds",
+    description: "The seconds after the minutes, ticking.",
+  },
+  hour12: {
+    type: "boolean",
+    default: false,
+    label: "12-hour clock",
+    description: 'The time as "3:45 PM" instead of "15:45".',
+  },
   timeZone: {
     type: "timeZone",
     default: "",
@@ -16,7 +26,11 @@ const settings = defineSettings({
 function splitTime(formatter: Intl.DateTimeFormat, date: Date): { time: string; period?: string } {
   const parts = formatter.formatToParts(date);
   return {
-    time: parts.filter((part) => part.type !== "dayPeriod").map((part) => part.value).join("").trim(),
+    time: parts
+      .filter((part) => part.type !== "dayPeriod")
+      .map((part) => part.value)
+      .join("")
+      .trim(),
     period: parts.find((part) => part.type === "dayPeriod")?.value,
   };
 }
@@ -80,13 +94,17 @@ export default defineWidget()({
       >
         {clock}
         {period && (
-          <span className="sdk-muted" style={{ marginLeft: "0.15em", fontSize: "0.4em", fontWeight: 400, letterSpacing: 0 }}>
+          <span
+            className="sdk-muted"
+            style={{ marginLeft: "0.15em", fontSize: "0.4em", fontWeight: 400, letterSpacing: 0 }}
+          >
             {period}
           </span>
         )}
       </div>
     );
-    if (size.name === "small") return <div style={{ display: "grid", placeItems: "center", height: "100%" }}>{timeText}</div>;
+    if (size.name === "small")
+      return <div style={{ display: "grid", placeItems: "center", height: "100%" }}>{timeText}</div>;
 
     return (
       <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: "4cqh", height: "100%" }}>

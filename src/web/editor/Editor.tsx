@@ -8,22 +8,23 @@ import { withLayout } from "../../shared/boards";
 import { messageOf } from "../../shared/errors";
 import { arrange, type Layout, type PlacedWidget } from "../../shared/layout";
 import type { DashboardConfig } from "../../shared/protocol";
+import { saveLayout } from "../api";
 import { isTyping } from "../dom";
-import { ADD_EVENT } from "../menu";
 import { Grid } from "../Grid";
+import { ADD_EVENT } from "../menu";
 import { gridArea } from "../Panel";
 import { widgets } from "../registry";
 import { showConfig } from "../store";
-import { saveLayout } from "../api";
+import type { SettingsSection } from "./DashboardSettingsDialog";
 import { addWidget, moveWidgets, placementFor, rememberedSettings, removeWidget, updateWidget } from "./draft";
 import { EditOverlay } from "./EditOverlay";
-import { cellAt, clamp } from "./geometry";
 import { Gallery } from "./Gallery";
-import type { SettingsSection } from "./DashboardSettingsDialog";
+import { cellAt, clamp } from "./geometry";
 import { SettingsDialog } from "./SettingsDialog";
 
 /** What a removed widget's settings leave for the next one of its type: not its content (a note's text). */
-const remember = (type: string, settings: Record<string, unknown>) => rememberedPart(widgets[type]?.definition.settings, settings);
+const remember = (type: string, settings: Record<string, unknown>) =>
+  rememberedPart(widgets[type]?.definition.settings, settings);
 
 type OpenDialog = { kind: "gallery" } | { kind: "settings"; id: string };
 
@@ -152,7 +153,11 @@ export function Editor(props: {
       <Grid layout={draft} className={placing ? "grid-editing grid-placing" : "grid-editing"} gridRef={gridRef}>
         {/* Empty cells, so you can see where widgets can go. */}
         {Array.from({ length: columns * rows }, (_, i) => (
-          <div key={`cell-${i}`} className="edit-cell" style={gridArea({ x: i % columns, y: Math.floor(i / columns), w: 1, h: 1 })} />
+          <div
+            key={`cell-${i}`}
+            className="edit-cell"
+            style={gridArea({ x: i % columns, y: Math.floor(i / columns), w: 1, h: 1 })}
+          />
         ))}
         {draft.widgets.map((instance) => (
           <EditOverlay

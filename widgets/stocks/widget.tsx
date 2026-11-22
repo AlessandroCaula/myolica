@@ -4,12 +4,12 @@ import {
   defineWidget,
   FailedNote,
   growingSize,
+  type InferSettings,
   QuoteColumn,
   QuoteRow,
   SIZES,
   Sparkline,
   toneOfChange,
-  type InferSettings,
 } from "@myolica/sdk";
 import { PERIOD_NAMES, PERIODS } from "./periods";
 import type { StocksData } from "./server";
@@ -63,7 +63,9 @@ export default defineWidget<StocksData>()({
       return (
         <div className="sdk-col" style={{ justifyContent: "center", gap: 2, whiteSpace: "nowrap" }}>
           <span className="sdk-muted sdk-ellipsis sdk-text-xs">{q.name}</span>
-          <span style={{ fontSize: growingSize("lg", 30, 20), fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>{price(q)}</span>
+          <span style={{ fontSize: growingSize("lg", 30, 20), fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>
+            {price(q)}
+          </span>
           <Change change={q.change} />
           {periodChange(q)}
         </div>

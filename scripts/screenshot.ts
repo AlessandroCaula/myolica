@@ -6,7 +6,7 @@
 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { launchChrome, type Cdp } from "./cdp";
+import { type Cdp, launchChrome } from "./cdp";
 
 const args = process.argv.slice(2);
 const flag = (name: string, fallback: string) =>
@@ -38,7 +38,12 @@ try {
       const code = KEY_CODES[step.value];
       if (code === undefined) throw new Error(`--key: use one of ${Object.keys(KEY_CODES).join(", ")}`);
       for (const type of ["keyDown", "keyUp"]) {
-        await cdp.send("Input.dispatchKeyEvent", { type, key: step.value, code: step.value, windowsVirtualKeyCode: code });
+        await cdp.send("Input.dispatchKeyEvent", {
+          type,
+          key: step.value,
+          code: step.value,
+          windowsVirtualKeyCode: code,
+        });
       }
       console.log(`pressed        ${step.value}`);
     } else if (step.kind === "hover") {

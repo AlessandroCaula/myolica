@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { gridFor, boardFor, withLayout } from "./boards";
+import { boardFor, gridFor, withLayout } from "./boards";
 import type { DashboardConfig } from "./protocol";
 
 const config: DashboardConfig = {
@@ -11,7 +11,14 @@ const config: DashboardConfig = {
     { id: "note", type: "note", settings: { text: "hi" } },
   ],
   boards: [
-    { columns: 6, rows: 4, widgets: [{ id: "clock", x: 0, y: 0, w: 2, h: 1 }, { id: "note", x: 4, y: 2, w: 2, h: 2 }] },
+    {
+      columns: 6,
+      rows: 4,
+      widgets: [
+        { id: "clock", x: 0, y: 0, w: 2, h: 1 },
+        { id: "note", x: 4, y: 2, w: 2, h: 2 },
+      ],
+    },
     { columns: 12, rows: 6, widgets: [{ id: "clock", x: 10, y: 0, w: 2, h: 1 }] },
   ],
 };
@@ -44,7 +51,10 @@ describe("boardFor", () => {
     // Closest to 5×4 is the 6×4 board: the clock fits as is, the note (x 4–5) is past the edge and moves.
     const layout = boardFor(config, { columns: 5, rows: 4, gap: 10 });
     expect(layout.saved).toBe(false);
-    expect(layout.widgets.map(({ id, x, y }) => [id, x, y])).toEqual([["clock", 0, 0], ["note", 2, 0]]);
+    expect(layout.widgets.map(({ id, x, y }) => [id, x, y])).toEqual([
+      ["clock", 0, 0],
+      ["note", 2, 0],
+    ]);
   });
 
   test("leaves out widgets that fit nowhere", () => {
@@ -65,7 +75,10 @@ describe("withLayout", () => {
 
   test("saves a new grid as a new board, and stores edited settings without positions", () => {
     const layout = boardFor(config, { columns: 8, rows: 5, gap: 10 });
-    const edited = { ...layout, widgets: layout.widgets.map((w) => (w.id === "note" ? { ...w, settings: { text: "bye" } } : w)) };
+    const edited = {
+      ...layout,
+      widgets: layout.widgets.map((w) => (w.id === "note" ? { ...w, settings: { text: "bye" } } : w)),
+    };
     const next = withLayout(config, edited);
     expect(next.boards.map((b) => `${b.columns}×${b.rows}`)).toEqual(["6×4", "12×6", "8×5"]);
     expect(next.widgets.find((w) => w.id === "note")).toEqual({ id: "note", type: "note", settings: { text: "bye" } });
@@ -92,7 +105,10 @@ describe("withLayout", () => {
 
   test("adds new widgets at the end", () => {
     const layout = boardFor(config, { columns: 6, rows: 4, gap: 10 });
-    const next = withLayout(config, { ...layout, widgets: [...layout.widgets, { id: "cpu", type: "cpu", x: 0, y: 3, w: 1, h: 1 }] });
+    const next = withLayout(config, {
+      ...layout,
+      widgets: [...layout.widgets, { id: "cpu", type: "cpu", x: 0, y: 3, w: 1, h: 1 }],
+    });
     expect(next.widgets.map((w) => w.id)).toEqual(["clock", "note", "cpu"]);
   });
 });

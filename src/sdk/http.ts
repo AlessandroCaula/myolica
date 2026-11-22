@@ -73,8 +73,15 @@ export async function fetchJson<T>(url: string | URL, signal?: AbortSignal, head
 }
 
 /** POSTs `body` as JSON and parses the JSON answer (e.g. a GraphQL API). Throws a short `HttpError` on HTTP errors. */
-export async function postJson<T>(url: string | URL, body: unknown, signal?: AbortSignal, headers?: HeadersInit): Promise<T> {
+export async function postJson<T>(
+  url: string | URL,
+  body: unknown,
+  signal?: AbortSignal,
+  headers?: HeadersInit,
+): Promise<T> {
   const sent = new Headers(headers);
   sent.set("Content-Type", "application/json");
-  return JSON.parse(await text(await request(url, { method: "POST", signal, headers: sent, body: JSON.stringify(body) }))) as T;
+  return JSON.parse(
+    await text(await request(url, { method: "POST", signal, headers: sent, body: JSON.stringify(body) })),
+  ) as T;
 }

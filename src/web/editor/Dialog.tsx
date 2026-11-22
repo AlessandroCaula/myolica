@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { type ReactNode, useLayoutEffect, useRef } from "react";
 
 /**
  * A modal on the native <dialog> element: the browser provides the backdrop and focus trapping. `onClose` runs
@@ -43,7 +43,12 @@ export function Dialog(props: { title: string; onClose: () => void; children: Re
 }
 
 /** Whether a mouse event on the dialog element is on its backdrop (outside its box), not on its contents. */
-function outside(event: { target: EventTarget | null; currentTarget: HTMLDialogElement; clientX: number; clientY: number }) {
+function outside(event: {
+  target: EventTarget | null;
+  currentTarget: HTMLDialogElement;
+  clientX: number;
+  clientY: number;
+}) {
   if (event.target !== event.currentTarget) return false;
   const box = event.currentTarget.getBoundingClientRect();
   return event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;

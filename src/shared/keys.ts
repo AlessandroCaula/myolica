@@ -23,4 +23,5 @@ export function declaredKeys(widgets: Readonly<Record<string, { definition: AnyW
 }
 
 /** A valid key: 1–512 visible characters, no spaces or line breaks (what a pasted key looks like, trimmed). */
-export const isKeyValue = (value: unknown): value is string => typeof value === "string" && /^[\x21-\x7e]{1,512}$/.test(value);
+export const isKeyValue = (value: unknown): value is string =>
+  typeof value === "string" && /^[\x21-\x7e]{1,512}$/.test(value);

@@ -12,7 +12,9 @@
     "new": "bun scripts/new-widget.ts",
     "typecheck": "bun run gen && tsc --noEmit",
     "test": "bun test",
-    "check": "bun run typecheck && bun test",
+    "check": "bun run typecheck && bun run lint && bun test",
+    "lint": "biome ci",
+    "format": "biome check --write",
     "screenshot": "bun scripts/screenshot.ts",
     "app": "bun scripts/build-app.ts",
     "readme": "bun scripts/readme.ts"
@@ -23,6 +25,7 @@
     "react-dom": "npm:@preact/compat@^18.3.2"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.8",
     "@types/bun": "^1.4.4",
     "typescript": "^7.0.2"
   }

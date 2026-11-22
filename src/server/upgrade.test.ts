@@ -16,7 +16,10 @@ describe("upgradeConfig", () => {
   test("runs every missing step in order", () => {
     const { gap: _, ...rest } = layout;
     expect(upgradeConfig(layout, steps)).toEqual({ layout: { ...rest, spacing: 20, version: 3 }, from: 1 });
-    expect(upgradeConfig({ ...rest, spacing: 10, version: 2 }, steps)).toEqual({ layout: { ...rest, spacing: 20, version: 3 }, from: 2 });
+    expect(upgradeConfig({ ...rest, spacing: 10, version: 2 }, steps)).toEqual({
+      layout: { ...rest, spacing: 20, version: 3 },
+      from: 2,
+    });
   });
 
   test("leaves a current layout as it is", () => {

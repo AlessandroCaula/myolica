@@ -1,17 +1,17 @@
 // Shows the dashboard's theme. A built-in theme is a `data-theme` value that src/web/styles.css has colours for;
 // a user's theme sets its colours on <html> itself, and data-theme="custom" mixes the rest from them.
 
+import { readStored, store } from "../sdk/storage";
+import type { DashboardSettings } from "../shared/protocol";
 import {
+  type BuiltInTheme,
   CUSTOM_COLORS,
+  type CustomColors,
   DEFAULT_THEME,
   isBuiltInTheme,
   isCustomColors,
-  type BuiltInTheme,
-  type CustomColors,
 } from "../shared/themes";
-import type { DashboardSettings } from "../shared/protocol";
 import { isDark, parseHex } from "./colors";
-import { readStored, store } from "../sdk/storage";
 
 /** What's on screen: a built-in theme, or a user's theme's colours. */
 type Look = BuiltInTheme | CustomColors;

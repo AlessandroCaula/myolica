@@ -20,7 +20,8 @@ interface Match {
 }
 
 /** Of the matches, the one in `zone` when looking up a time zone's city; else the first. */
-export const pickMatch = (matches: readonly Match[], zone?: string) => matches.find((m) => m.timezone === zone) ?? matches[0];
+export const pickMatch = (matches: readonly Match[], zone?: string) =>
+  matches.find((m) => m.timezone === zone) ?? matches[0];
 
 /**
  * "Rome, IT" → the first match for "Rome" in Italy; a time zone ("Australia/Perth") → its city in that zone. From

@@ -13,7 +13,11 @@ const service = Bun.serve({
 });
 afterAll(() => service.stop(true));
 
-const failure = (path: string) => fetchJson(`${service.url}${path.slice(1)}`).then(() => undefined, (err: unknown) => err);
+const failure = (path: string) =>
+  fetchJson(`${service.url}${path.slice(1)}`).then(
+    () => undefined,
+    (err: unknown) => err,
+  );
 
 test("a refused request shows the service's short explanation", async () => {
   const err = await failure("/short");

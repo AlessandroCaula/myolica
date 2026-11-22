@@ -1,4 +1,4 @@
-import { Component, memo, useCallback, useMemo, type CSSProperties, type ReactNode } from "react";
+import { Component, type CSSProperties, memo, type ReactNode, useCallback, useMemo } from "react";
 import { InstanceContext } from "../sdk/context";
 import { resolveSettings } from "../sdk/settings";
 import { sizeFor } from "../sdk/size";
@@ -35,7 +35,10 @@ export const Panel = memo(function Panel({ instance }: { instance: PlacedWidget 
     return name === undefined ? undefined : { name, cells };
   }, [entry, instance.w, instance.h]);
 
-  const updateSettings = useCallback((patch: Record<string, unknown>) => saveSettings(instance.id, patch), [instance.id]);
+  const updateSettings = useCallback(
+    (patch: Record<string, unknown>) => saveSettings(instance.id, patch),
+    [instance.id],
+  );
   const style = gridArea(instance);
 
   if (!entry) {
@@ -76,7 +79,12 @@ export const Panel = memo(function Panel({ instance }: { instance: PlacedWidget 
           <div className="panel-layout">
             <WidgetBoundary resetKey={state?.updatedAt}>
               <InstanceContext.Provider value={instance.id}>
-                <definition.Component data={state?.data} settings={settings} size={size} updateSettings={updateSettings} />
+                <definition.Component
+                  data={state?.data}
+                  settings={settings}
+                  size={size}
+                  updateSettings={updateSettings}
+                />
               </InstanceContext.Provider>
             </WidgetBoundary>
           </div>

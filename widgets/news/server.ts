@@ -1,6 +1,13 @@
-import { defineServer, fetchText, loadEach, parseNamedList, type DataOf, type ServerContext } from "@myolica/sdk/server";
+import {
+  type DataOf,
+  defineServer,
+  fetchText,
+  loadEach,
+  parseNamedList,
+  type ServerContext,
+} from "@myolica/sdk/server";
 import { demo } from "./demo";
-import { hostOf, parseFeed, type Headline } from "./feed";
+import { type Headline, hostOf, parseFeed } from "./feed";
 import type { NewsSettings } from "./widget";
 
 /** Most headlines a panel can show; the rest isn't sent. */

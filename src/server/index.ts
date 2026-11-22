@@ -1,7 +1,7 @@
 import { isValidSetting, resolveSettings, settingsOverrides } from "../sdk/settings";
 import { messageOf } from "../shared/errors";
 import { declaredKeys, isKeyValue } from "../shared/keys";
-import { EVENTS, type DashboardConfig, type KeyStatus, type LayoutError } from "../shared/protocol";
+import { type DashboardConfig, EVENTS, type KeyStatus, type LayoutError } from "../shared/protocol";
 import { CONFIG_FILE, loadConfig, saveConfig, watchConfig } from "./config";
 import { withDemos } from "./demo";
 import { EventHub } from "./events";
@@ -10,9 +10,9 @@ import { imageResponse } from "./images";
 import { widgets } from "./registry";
 import { Scheduler } from "./scheduler";
 import { Secrets } from "./secrets";
-import { staticRoutes, type PageRoute } from "./static";
+import { type PageRoute, staticRoutes } from "./static";
 import { CONFIG_VERSION } from "./upgrade";
-import { shownWidgets, viewOf, type View } from "./views";
+import { shownWidgets, type View, viewOf } from "./views";
 
 const PORT = Number(process.env.PORT ?? 7777);
 const isProduction = process.env.NODE_ENV === "production";
@@ -104,7 +104,8 @@ function save(write: () => Promise<DashboardConfig>): Promise<Response> {
 }
 
 async function saveNow(write: () => Promise<DashboardConfig>): Promise<Response> {
-  if (layoutError) return Response.json({ error: "The layout file can't be read: fix or replace it first" }, { status: 409 });
+  if (layoutError)
+    return Response.json({ error: "The layout file can't be read: fix or replace it first" }, { status: 409 });
   try {
     config = await write();
     return new Response(null, { status: 204 });
@@ -166,7 +167,9 @@ const server = Bun.serve({
     // Whether each API key is set (never the keys themselves), for Settings → API keys.
     "/api/keys": {
       GET: local(() => {
-        const status: Record<string, KeyStatus> = Object.fromEntries([...keyNames].map((name) => [name, secrets.status(name)]));
+        const status: Record<string, KeyStatus> = Object.fromEntries(
+          [...keyNames].map((name) => [name, secrets.status(name)]),
+        );
         return Response.json(status);
       }),
     },
@@ -176,11 +179,15 @@ const server = Bun.serve({
         const read = await readWrite(request);
         if (read instanceof Response) return read;
         const { name } = request.params;
-        if (!keyNames.has(name)) return Response.json({ error: `No widget uses a key called "${name}"` }, { status: 404 });
+        if (!keyNames.has(name))
+          return Response.json({ error: `No widget uses a key called "${name}"` }, { status: 404 });
         const body = read.body as { value?: unknown } | null;
         const key = typeof body?.value === "string" ? body.value.trim() : body?.value;
         if (key !== null && !isKeyValue(key)) {
-          return Response.json({ error: "That doesn't look like a key: paste it without spaces or line breaks" }, { status: 400 });
+          return Response.json(
+            { error: "That doesn't look like a key: paste it without spaces or line breaks" },
+            { status: 400 },
+          );
         }
         try {
           await secrets.set(name, key);

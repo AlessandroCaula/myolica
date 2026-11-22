@@ -1,4 +1,14 @@
-import { defineWidget, formatBytes, formatDuration, formatPercent, KeyValue, Meter, SIZES, toneFor, useNow } from "@myolica/sdk";
+import {
+  defineWidget,
+  formatBytes,
+  formatDuration,
+  formatPercent,
+  KeyValue,
+  Meter,
+  SIZES,
+  toneFor,
+  useNow,
+} from "@myolica/sdk";
 import type { SystemData } from "./server";
 
 /** Low battery is bad, so the scale is inverted compared to "usage" meters. */
@@ -73,7 +83,12 @@ export default defineWidget<SystemData>()({
               [data.hostname, hardware.osVersion],
               ...(hardware.model ? [["Model", hardware.model] as const] : []),
               ["Chip", hardware.chip],
-              ["CPU", hardware.coreKinds ? `${hardware.cpuCores} cores (${hardware.coreKinds})` : `${hardware.cpuCores} cores`],
+              [
+                "CPU",
+                hardware.coreKinds
+                  ? `${hardware.cpuCores} cores (${hardware.coreKinds})`
+                  : `${hardware.cpuCores} cores`,
+              ],
               ...(hardware.gpuCores ? [["GPU", `${hardware.gpuCores} cores`] as const] : []),
               ["Memory", formatBytes(hardware.memory, 0)],
               uptime,

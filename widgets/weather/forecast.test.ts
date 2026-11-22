@@ -1,9 +1,17 @@
 import { describe, expect, test } from "bun:test";
-import { describe as weatherCode, hourLabels, rainAmount, rainSummary, unitsForZone, type Hour } from "./forecast";
+import { type Hour, hourLabels, rainAmount, rainSummary, unitsForZone, describe as weatherCode } from "./forecast";
 
 /** Hours from 12:00 on, with the given rain in mm. */
 const hours = (rain: number[]): Hour[] =>
-  rain.map((amount, i) => ({ hour: (12 + i) % 24, rain: amount, code: 0, isDay: true, temperature: 10, chance: 0, wind: 3 }));
+  rain.map((amount, i) => ({
+    hour: (12 + i) % 24,
+    rain: amount,
+    code: 0,
+    isDay: true,
+    temperature: 10,
+    chance: 0,
+    wind: 3,
+  }));
 
 describe("rainSummary", () => {
   test("no rain", () => {
@@ -15,7 +23,10 @@ describe("rainSummary", () => {
   });
 
   test("rain now, and when it comes back", () => {
-    expect(rainSummary(hours([0.5, 0.5, 0, 0, 0, 2]), "metric")).toEqual({ text: "Rain now · 1.0 mm · again 17:00", wet: true });
+    expect(rainSummary(hours([0.5, 0.5, 0, 0, 0, 2]), "metric")).toEqual({
+      text: "Rain now · 1.0 mm · again 17:00",
+      wet: true,
+    });
   });
 
   test("a single dry hour inside a shower doesn't split it", () => {

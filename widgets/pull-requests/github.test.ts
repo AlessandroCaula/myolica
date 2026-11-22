@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { combine, groupsOf, PER_GROUP, query, runResult, searches, type Answer } from "./github";
+import { type Answer, combine, groupsOf, PER_GROUP, query, runResult, searches } from "./github";
 import { waiting } from "./items";
 
 const pr = (fields: Record<string, unknown> = {}) => ({
@@ -42,7 +42,12 @@ describe("groupsOf", () => {
           issueCount: 12,
           nodes: [
             pr({ number: 1, updatedAt: "2026-11-13T10:00:00Z", reviewDecision: "CHANGES_REQUESTED" }),
-            pr({ number: 2, isDraft: true, mergeable: "CONFLICTING", rollup: { nodes: [{ commit: { statusCheckRollup: { state: "FAILURE" } } }] } }),
+            pr({
+              number: 2,
+              isDraft: true,
+              mergeable: "CONFLICTING",
+              rollup: { nodes: [{ commit: { statusCheckRollup: { state: "FAILURE" } } }] },
+            }),
           ],
         },
       },
@@ -58,7 +63,12 @@ describe("groupsOf", () => {
 
   test("a merged one is dated when it was merged, without checks, reviews or conflicts", () => {
     const answer: Answer = {
-      data: { merged: { issueCount: 1, nodes: [pr({ mergedAt: "2026-11-10T08:00:00Z", reviewDecision: "APPROVED", mergeable: "CONFLICTING" })] } },
+      data: {
+        merged: {
+          issueCount: 1,
+          nodes: [pr({ mergedAt: "2026-11-10T08:00:00Z", reviewDecision: "APPROVED", mergeable: "CONFLICTING" })],
+        },
+      },
     };
     const item = groupsOf(answer, ["merged"]).groups.merged?.items[0];
     expect(item?.at).toBe(Date.parse("2026-11-10T08:00:00Z"));
@@ -81,14 +91,19 @@ describe("groupsOf", () => {
 });
 
 test("a search that failed is said, not shown as an empty group", () => {
-  const { groups, failed } = groupsOf({ data: { mine: { issueCount: 0, nodes: [] }, assigned: null } }, ["mine", "assigned"]);
+  const { groups, failed } = groupsOf({ data: { mine: { issueCount: 0, nodes: [] }, assigned: null } }, [
+    "mine",
+    "assigned",
+  ]);
   expect(groups.mine?.total).toBe(0);
   expect(groups.assigned).toBeUndefined();
   expect(failed).toEqual(["assigned"]);
 });
 
 test("merged ones: the most recently merged first, at most PER_GROUP of the more fetched", () => {
-  const nodes = Array.from({ length: 30 }, (_, i) => pr({ number: i, mergedAt: new Date(Date.UTC(2026, 10, 1, i)).toISOString() }));
+  const nodes = Array.from({ length: 30 }, (_, i) =>
+    pr({ number: i, mergedAt: new Date(Date.UTC(2026, 10, 1, i)).toISOString() }),
+  );
   const { merged } = groupsOf({ data: { merged: { issueCount: 30, nodes } } }, ["merged"]).groups;
   expect(merged?.items.map((item) => item.number)).toEqual(Array.from({ length: PER_GROUP }, (_, i) => 29 - i));
   expect(merged?.total).toBe(30);
@@ -128,7 +143,11 @@ describe("checks without the rollup (a fine-grained token)", () => {
       },
     };
     const checks = groupsOf(answer, ["mine"]).groups.mine?.items.map((item) => [item.number, item.checks]);
-    expect(checks).toEqual([[1, "fail"], [2, "pending"], [3, undefined]]);
+    expect(checks).toEqual([
+      [1, "fail"],
+      [2, "pending"],
+      [3, undefined],
+    ]);
   });
 });
 
@@ -139,7 +158,12 @@ test("waiting for you: every review request, and your pull requests that need a 
       review: { total: 4, items: [] },
       mine: {
         total: 4,
-        items: [{ ...item, checks: "fail" }, { ...item, review: "changes" }, { ...item, conflicts: true }, { ...item, review: "approved" }],
+        items: [
+          { ...item, checks: "fail" },
+          { ...item, review: "changes" },
+          { ...item, conflicts: true },
+          { ...item, review: "approved" },
+        ],
       },
     }),
   ).toEqual({ reviews: 4, toFix: 3 });

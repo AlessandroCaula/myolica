@@ -116,7 +116,10 @@ const counting = {
   server: {
     interval: "1h",
     initialState: () => ({ runs: 0 }),
-    fetch: ({ state, settings }: { state: { runs: number }; settings: { n?: number } }) => ({ runs: ++state.runs, n: settings.n }),
+    fetch: ({ state, settings }: { state: { runs: number }; settings: { n?: number } }) => ({
+      runs: ++state.runs,
+      n: settings.n,
+    }),
   },
 } as unknown as ServerRegistryEntry;
 
@@ -132,7 +135,10 @@ test("a widget whose settings change runs again at once, keeping its state and, 
   expect(scheduler.snapshot().map((u) => u.data)).toEqual([{ runs: 1, n: 1 }]);
   await until(() => updates.length === 2);
   scheduler.show(new Set());
-  expect(updates.map((u) => u.data)).toEqual([{ runs: 1, n: 1 }, { runs: 2, n: 2 }]);
+  expect(updates.map((u) => u.data)).toEqual([
+    { runs: 1, n: 1 },
+    { runs: 2, n: 2 },
+  ]);
 });
 
 test("the restarted widget's first run waits for the stopped one, so they never share its state at once", async () => {

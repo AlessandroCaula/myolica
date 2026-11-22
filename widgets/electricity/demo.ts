@@ -8,8 +8,10 @@ import type { ElectricitySettings } from "./widget";
 import { AUTO_ZONE, currencyOf, zoneFor } from "./zones";
 
 /** € cent/kWh by hour of the day. */
-const DAY_SHAPE = [9.8, 9.1, 8.7, 8.5, 8.9, 10.4, 14.2, 18.6, 21.3, 17.9, 13.5, 11.2,
-  10.1, 10.6, 12.3, 15.8, 19.9, 24.6, 26.1, 22.4, 17.3, 14.1, 12.2, 10.9];
+const DAY_SHAPE = [
+  9.8, 9.1, 8.7, 8.5, 8.9, 10.4, 14.2, 18.6, 21.3, 17.9, 13.5, 11.2, 10.1, 10.6, 12.3, 15.8, 19.9, 24.6, 26.1, 22.4,
+  17.3, 14.1, 12.2, 10.9,
+];
 
 export function demo({ settings, now }: DemoContext<ElectricitySettings>): Result {
   const today = new Date(now);

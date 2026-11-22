@@ -1,4 +1,4 @@
-import { defineServer, findPlace, type DataOf, type ServerContext } from "@myolica/sdk/server";
+import { type DataOf, defineServer, findPlace, type ServerContext } from "@myolica/sdk/server";
 import { sunDay } from "./sun";
 import type { DaylightSettings } from "./widget";
 

@@ -22,7 +22,11 @@ const { version } = (await Bun.file(join(ROOT, "package.json")).json()) as { ver
 /** Runs a command (from the project folder, or `cwd`), stopping the build with its output if it fails. */
 async function run(cmd: string[], cwd = ROOT) {
   const proc = Bun.spawn(cmd, { cwd, stdout: "pipe", stderr: "pipe" });
-  const [out, err, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
+  const [out, err, code] = await Promise.all([
+    new Response(proc.stdout).text(),
+    new Response(proc.stderr).text(),
+    proc.exited,
+  ]);
   if (code !== 0) {
     console.error(`${cmd[0]} failed:\n${out}${err}`);
     process.exit(1);
@@ -36,7 +40,17 @@ await mkdir(join(CONTENTS, "Resources"), { recursive: true });
 // An explicit target: without one, swiftc targets the computer's own macOS and can get it wrong (it picked
 // macOS 28 on macOS 27, and the app then refused to open from Finder).
 const target = `${process.arch === "x64" ? "x86_64" : "arm64"}-apple-macos${MIN_MACOS}`;
-await run(["swiftc", "-O", "-swift-version", "5", "-target", target, "-o", join(CONTENTS, "MacOS/Myolica"), join(ROOT, "app/macos/main.swift")]);
+await run([
+  "swiftc",
+  "-O",
+  "-swift-version",
+  "5",
+  "-target",
+  target,
+  "-o",
+  join(CONTENTS, "MacOS/Myolica"),
+  join(ROOT, "app/macos/main.swift"),
+]);
 
 // The page, and the server as one program. Production is fixed at compile time, so the development-only page
 // bundler (an import in src/server/index.ts) is left out. Executables go in MacOS/, where signing expects them.
@@ -46,8 +60,15 @@ await cp(join(ROOT, "dist"), join(CONTENTS, "Resources/page"), { recursive: true
 const compiling = await mkdtemp(join(tmpdir(), "myolica-compile-"));
 await run(
   [
-    process.execPath, "build", join(ROOT, "src/server/index.ts"), "--compile", "--minify",
-    "--define", 'process.env.NODE_ENV="production"', "--outfile", join(CONTENTS, "MacOS/myolica-server"),
+    process.execPath,
+    "build",
+    join(ROOT, "src/server/index.ts"),
+    "--compile",
+    "--minify",
+    "--define",
+    'process.env.NODE_ENV="production"',
+    "--outfile",
+    join(CONTENTS, "MacOS/myolica-server"),
   ],
   compiling,
 );
@@ -57,13 +78,32 @@ await rm(compiling, { recursive: true, force: true });
 const work = await mkdtemp(join(tmpdir(), "myolica-icon-"));
 const logo = await Bun.file(join(ROOT, "src/web/logo.svg")).text();
 const margin = (64 * 1024) / 824;
-await Bun.write(join(work, "icon.svg"), logo.replace('viewBox="0 0 64 64"', `viewBox="${(64 - margin) / 2} ${(64 - margin) / 2} ${margin} ${margin}"`));
+await Bun.write(
+  join(work, "icon.svg"),
+  logo.replace('viewBox="0 0 64 64"', `viewBox="${(64 - margin) / 2} ${(64 - margin) / 2} ${margin} ${margin}"`),
+);
 await run(["swift", join(ROOT, "app/macos/render-icon.swift"), join(work, "icon.svg"), join(work, "icon.svg.png")]);
 const iconset = join(work, "Myolica.iconset");
 await mkdir(iconset);
 for (const size of [16, 32, 128, 256, 512]) {
-  await run(["sips", "-z", `${size}`, `${size}`, join(work, "icon.svg.png"), "--out", join(iconset, `icon_${size}x${size}.png`)]);
-  await run(["sips", "-z", `${size * 2}`, `${size * 2}`, join(work, "icon.svg.png"), "--out", join(iconset, `icon_${size}x${size}@2x.png`)]);
+  await run([
+    "sips",
+    "-z",
+    `${size}`,
+    `${size}`,
+    join(work, "icon.svg.png"),
+    "--out",
+    join(iconset, `icon_${size}x${size}.png`),
+  ]);
+  await run([
+    "sips",
+    "-z",
+    `${size * 2}`,
+    `${size * 2}`,
+    join(work, "icon.svg.png"),
+    "--out",
+    join(iconset, `icon_${size}x${size}@2x.png`),
+  ]);
 }
 await run(["iconutil", "-c", "icns", iconset, "-o", join(CONTENTS, "Resources/Myolica.icns")]);
 await rm(work, { recursive: true, force: true });

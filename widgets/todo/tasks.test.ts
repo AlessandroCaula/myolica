@@ -31,7 +31,12 @@ describe("parseTasks", () => {
 
 describe("formatTasks", () => {
   test("writes every task with its box, one per line", () => {
-    expect(formatTasks([{ text: "Buy milk", done: false }, { text: "Call", done: true }])).toBe("[ ] Buy milk\n[x] Call");
+    expect(
+      formatTasks([
+        { text: "Buy milk", done: false },
+        { text: "Call", done: true },
+      ]),
+    ).toBe("[ ] Buy milk\n[x] Call");
   });
 
   test("a task stays on one line", () => {
@@ -39,7 +44,10 @@ describe("formatTasks", () => {
   });
 
   test("written tasks are read back the same", () => {
-    const tasks = [{ text: "[x] looks done", done: false }, { text: "Done", done: true }];
+    const tasks = [
+      { text: "[x] looks done", done: false },
+      { text: "Done", done: true },
+    ];
     expect(parseTasks(formatTasks(tasks))).toEqual(tasks);
   });
 });

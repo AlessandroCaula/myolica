@@ -1,0 +1,35 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  // The project's code only: the private notes and the built app stay out, and the layouts in config/ keep the
+  // compact style Myolica writes them in (one widget per line).
+  "files": {
+    "includes": ["src/**", "widgets/**", "scripts/**", "*.json", "*.jsonc", "*.ts", "!**/*.gen.ts"]
+  },
+  // The style the code was already written in, so formatting changes as little as possible.
+  "formatter": {
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 120
+  },
+  "javascript": {
+    "formatter": { "quoteStyle": "double", "semicolons": "always", "trailingCommas": "all" }
+  },
+  "assist": { "actions": { "source": { "organizeImports": "on" } } },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "style": {
+        // `items[0]!` where the code knows the item exists: strict index checks (noUncheckedIndexedAccess) ask for it.
+        "noNonNullAssertion": "off",
+        // The editor's styles are ordered by component, not by selector strength; screenshots check the result.
+        "noDescendingSpecificity": "off"
+      },
+      "complexity": {
+        // `{}` is the SDK's type for "no settings" or "no state" (`defineServer`, `DemoContext<S = {}>`).
+        "noBannedTypes": "off"
+      }
+    }
+  }
+}

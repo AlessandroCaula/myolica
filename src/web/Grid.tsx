@@ -3,12 +3,7 @@ import type { Layout } from "../shared/layout";
 import { Panel } from "./Panel";
 
 /** The dashboard grid: one panel per widget. `children` are extra grid items, e.g. the editor's handles. */
-export function Grid(props: {
-  layout: Layout;
-  className?: string;
-  gridRef?: Ref<HTMLElement>;
-  children?: ReactNode;
-}) {
+export function Grid(props: { layout: Layout; className?: string; gridRef?: Ref<HTMLElement>; children?: ReactNode }) {
   const { columns, rows, gap } = props.layout.grid;
   const style = { "--cols": columns, "--rows": rows, "--gap": `${gap}px` } as CSSProperties;
   return (

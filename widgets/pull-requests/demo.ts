@@ -2,7 +2,7 @@
 // token, and a real token would show its owner's work. Repositories and people are made up.
 
 import type { DemoContext } from "@myolica/sdk/server";
-import { shownGroups, type Groups, type Item } from "./items";
+import { type Groups, type Item, shownGroups } from "./items";
 import type { Result } from "./server";
 import type { PullRequestsSettings } from "./widget";
 
@@ -12,7 +12,14 @@ const DAY = 24 * HOUR;
 
 /** An item `ago` ms before `now`, at a made-up address. */
 function item(now: number, repo: string, number: number, title: string, ago: number, more: Partial<Item> = {}): Item {
-  return { url: `https://github.com/acme/${repo}/pull/${number}`, title, repo: `acme/${repo}`, number, at: now - ago, ...more };
+  return {
+    url: `https://github.com/acme/${repo}/pull/${number}`,
+    title,
+    repo: `acme/${repo}`,
+    number,
+    at: now - ago,
+    ...more,
+  };
 }
 /** The same, for an issue. */
 function issue(...args: Parameters<typeof item>): Item {
@@ -62,5 +69,9 @@ export function demo({ settings, now }: DemoContext<PullRequestsSettings>): Resu
   const merged = all.merged.items.filter((pr) => now - pr.at <= settings.mergedDays * DAY);
   all.merged = { total: merged.length, items: merged };
   // Only the groups the settings show, as the real data.
-  return { token: "ok", groups: Object.fromEntries(shownGroups(settings).map((group) => [group, all[group]])), failed: [] };
+  return {
+    token: "ok",
+    groups: Object.fromEntries(shownGroups(settings).map((group) => [group, all[group]])),
+    failed: [],
+  };
 }

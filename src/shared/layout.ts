@@ -29,12 +29,7 @@ export function insideGrid(rect: Rect, grid: GridCells): boolean {
 }
 
 /** Whether `rect` fits in the grid without overlapping any widget except `ignoreId` (the one being moved). */
-export function isFree(
-  rect: Rect,
-  grid: GridCells,
-  placed: readonly Placement[],
-  ignoreId?: string,
-): boolean {
+export function isFree(rect: Rect, grid: GridCells, placed: readonly Placement[], ignoreId?: string): boolean {
   return insideGrid(rect, grid) && placed.every((w) => w.id === ignoreId || !overlaps(rect, w));
 }
 
@@ -69,9 +64,7 @@ export function arrange<T extends Placement>(
 ): T[] | undefined {
   const moving = placed.find((w) => w.id === id);
   if (!moving || !insideGrid(target, grid)) return undefined;
-  const inTheWay = placed
-    .filter((w) => w.id !== id && overlaps(w, target))
-    .sort((a, b) => b.w * b.h - a.w * a.h);
+  const inTheWay = placed.filter((w) => w.id !== id && overlaps(w, target)).sort((a, b) => b.w * b.h - a.w * a.h);
   const moved = new Map<string, T>([[id, { ...moving, ...pick(target) }]]);
   const settled: Placement[] = placed.filter((w) => w.id !== id && !inTheWay.includes(w));
   settled.push(moved.get(id)!);
@@ -87,19 +80,15 @@ export function arrange<T extends Placement>(
 }
 
 /** A free spot for `widget`'s size: inside `vacated` when one is, else the closest to where the widget was. */
-function nearestFreeSpot(
-  widget: Rect,
-  vacated: Rect,
-  grid: GridCells,
-  placed: readonly Placement[],
-): Rect | undefined {
+function nearestFreeSpot(widget: Rect, vacated: Rect, grid: GridCells, placed: readonly Placement[]): Rect | undefined {
   let best: Rect | undefined;
   let bestScore = Infinity;
   for (let y = 0; y + widget.h <= grid.rows; y++) {
     for (let x = 0; x + widget.w <= grid.columns; x++) {
       const rect = { x, y, w: widget.w, h: widget.h };
       if (!isFree(rect, grid, placed)) continue;
-      const inside = x >= vacated.x && y >= vacated.y && x + rect.w <= vacated.x + vacated.w && y + rect.h <= vacated.y + vacated.h;
+      const inside =
+        x >= vacated.x && y >= vacated.y && x + rect.w <= vacated.x + vacated.w && y + rect.h <= vacated.y + vacated.h;
       const score = (inside ? 0 : grid.columns + grid.rows) + Math.abs(x - widget.x) + Math.abs(y - widget.y);
       if (score < bestScore) [best, bestScore] = [rect, score];
     }

@@ -1,4 +1,4 @@
-import { defineServer, HttpError, type DataOf, type ServerContext } from "@myolica/sdk/server";
+import { type DataOf, defineServer, HttpError, type ServerContext } from "@myolica/sdk/server";
 import { loadFromEspn } from "./espn";
 import { loadFromFootballData } from "./football-data";
 import type { Game, TeamData } from "./games";

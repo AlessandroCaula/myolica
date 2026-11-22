@@ -1,4 +1,12 @@
-import { defineServer, fetchJson, findPlace, localZone, parseNamedList, type DataOf, type ServerContext } from "@myolica/sdk/server";
+import {
+  type DataOf,
+  defineServer,
+  fetchJson,
+  findPlace,
+  localZone,
+  parseNamedList,
+  type ServerContext,
+} from "@myolica/sdk/server";
 import { UNIT_SYSTEMS, unitsForZone } from "./forecast";
 import type { WeatherSettings } from "./widget";
 
@@ -109,7 +117,10 @@ const server = defineServer({
     // A single location comes back as an object, several as an array.
     const response = await fetchJson<OpenMeteoResponse | OpenMeteoResponse[]>(url, signal);
     const forecasts = Array.isArray(response) ? response : [response];
-    return { units, locations: forecasts.map((forecast, i) => toForecast(queries[i]!.name ?? places[i]!.name, forecast)) };
+    return {
+      units,
+      locations: forecasts.map((forecast, i) => toForecast(queries[i]!.name ?? places[i]!.name, forecast)),
+    };
   },
 });
 

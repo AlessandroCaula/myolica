@@ -1,7 +1,7 @@
 import { readFile, statfs } from "node:fs/promises";
 import os from "node:os";
-import { defineServer, run, type DataOf, type ServerContext } from "@myolica/sdk/server";
-import { readHardware, type Hardware } from "./hardware";
+import { type DataOf, defineServer, run, type ServerContext } from "@myolica/sdk/server";
+import { type Hardware, readHardware } from "./hardware";
 
 const DAY = 24 * 3_600_000;
 

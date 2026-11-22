@@ -1,23 +1,23 @@
 import {
+  DOT_INDENT,
+  Dot,
   defineSettings,
   defineWidget,
-  Dot,
-  DOT_INDENT,
   FailedNote,
   formatPercent,
+  type InferSettings,
   SIZES,
   Stat,
+  type Tone,
   tip,
   toneColor,
   useElementSize,
-  type InferSettings,
-  type Tone,
 } from "@myolica/sdk";
-import { useRef, type CSSProperties } from "react";
-import { HISTORY, summary, upTimes, type Check } from "./history";
-import type { SiteMonitorData } from "./server";
+import { type CSSProperties, useRef } from "react";
 import type { ServiceState } from "./check";
+import { type Check, HISTORY, summary, upTimes } from "./history";
 import { listedServices, listedSites } from "./listed";
+import type { SiteMonitorData } from "./server";
 import { SERVICE_NAMES } from "./services";
 
 const settings = defineSettings({
@@ -86,7 +86,14 @@ const ms = (value: number) => (value < 1000 ? `${value} ms` : `${(value / 1000).
 function siteRow(name: string, site: Site): Row {
   const since = site.downSince === undefined ? "" : ` · down since ${TIME.format(site.downSince)}`;
   const detail = site.up ? ms(site.ms) : site.reason;
-  return { key: `site:${site.address}`, name, tone: site.up ? "ok" : "crit", detail, hover: `${site.address} · ${detail}${since}`, site };
+  return {
+    key: `site:${site.address}`,
+    name,
+    tone: site.up ? "ok" : "crit",
+    detail,
+    hover: `${site.address} · ${detail}${since}`,
+    site,
+  };
 }
 
 const SERVICE_TONES = { up: "ok", degraded: "warn", down: "crit" } as const satisfies Record<ServiceState, Tone>;
@@ -145,7 +152,17 @@ function rows(data: SiteMonitorData, settings: SiteMonitorSettings): { all: Row[
 }
 
 /** A row's detail: muted while all is well, in the row's colour when something's wrong. */
-function Detail({ row, text = row.detail, className = "", style }: { row: Row; text?: string; className?: string; style?: CSSProperties }) {
+function Detail({
+  row,
+  text = row.detail,
+  className = "",
+  style,
+}: {
+  row: Row;
+  text?: string;
+  className?: string;
+  style?: CSSProperties;
+}) {
   const ok = row.tone === "ok";
   return (
     <span
@@ -166,7 +183,9 @@ function Line({ row, brief = false }: { row: Row; brief?: boolean }) {
   return (
     <div {...tip(row.hover)} style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
       <Dot tone={row.tone} />
-      <span className="sdk-ellipsis" style={{ flex: "none", maxWidth: "70%" }}>{row.name}</span>
+      <span className="sdk-ellipsis" style={{ flex: "none", maxWidth: "70%" }}>
+        {row.name}
+      </span>
       <Detail row={row} text={(brief && row.brief) || row.detail} style={{ flex: 1, textAlign: "right" }} />
     </div>
   );
@@ -200,7 +219,10 @@ function Bars({ history }: { history: readonly Check[] }) {
       style={{ width: "100%", height: "100%", display: "flex", alignItems: "flex-end" }}
     >
       {slots.map((check, i) => (
-        <div key={i} style={{ flex: "1 1 0", height: "100%", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+        <div
+          key={i}
+          style={{ flex: "1 1 0", height: "100%", display: "flex", alignItems: "flex-end", justifyContent: "center" }}
+        >
           <div
             style={{
               width: "60%",
@@ -223,7 +245,10 @@ function Summary({ site }: { site: Site }) {
   const floored = Math.floor(uptime * 1000) / 1000;
   const percent = formatPercent(floored, Number.isInteger(floored * 100) ? 0 : 1);
   return (
-    <span className="sdk-muted sdk-ellipsis sdk-text-xs" style={{ flex: 1, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+    <span
+      className="sdk-muted sdk-ellipsis sdk-text-xs"
+      style={{ flex: 1, textAlign: "right", fontVariantNumeric: "tabular-nums" }}
+    >
       {site.downSince !== undefined ? (
         <span style={{ color: toneColor("crit") }}>down since {TIME.format(site.downSince)}</span>
       ) : (
@@ -298,11 +323,21 @@ function Columns({ rows }: { rows: Row[] }) {
   const twoColumns = rows.length > FEW || !fits(rows.length, SPACINGS.at(-1)!);
   const { padding, lineHeight } = spacingFor(twoColumns ? Math.ceil(rows.length / 2) : rows.length);
   return (
-    <div ref={ref} style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", justifyContent: "center" }}>
+    <div
+      ref={ref}
+      style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", justifyContent: "center" }}
+    >
       <ul
         ref={list}
         className="sdk-list sdk-text-md"
-        style={{ display: "block", columns: twoColumns ? 2 : 1, columnGap: 12, minHeight: 0, overflow: "hidden", lineHeight }}
+        style={{
+          display: "block",
+          columns: twoColumns ? 2 : 1,
+          columnGap: 12,
+          minHeight: 0,
+          overflow: "hidden",
+          lineHeight,
+        }}
       >
         {rows.map((row) => (
           <li key={row.key} style={{ breakInside: "avoid", paddingBlock: padding }}>
@@ -335,12 +370,22 @@ function Strip({ rows }: { rows: Row[] }) {
     <div
       ref={ref}
       className="sdk-text-md"
-      style={{ display: "grid", gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, alignContent: "center", gap: oneLine ? "8px 24px" : "8px 12px", height: "100%" }}
+      style={{
+        display: "grid",
+        gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+        alignContent: "center",
+        gap: oneLine ? "8px 24px" : "8px 12px",
+        height: "100%",
+      }}
     >
       {shown.map((row) => (
         <Stacked key={row.key} row={row} />
       ))}
-      {hidden > 0 && <span className="sdk-muted sdk-text-sm" style={{ alignSelf: "center" }}>+{hidden} more</span>}
+      {hidden > 0 && (
+        <span className="sdk-muted sdk-text-sm" style={{ alignSelf: "center" }}>
+          +{hidden} more
+        </span>
+      )}
     </div>
   );
 }
@@ -368,7 +413,9 @@ export default defineWidget<SiteMonitorData>()({
       const worst = wrong.some((row) => row.tone === "crit") ? "crit" : wrong.length ? "warn" : "ok";
       const label = wrong.length
         ? `${wrong[0]!.name}${wrong.length > 1 ? ` +${wrong.length - 1}` : ""}`
-        : checked.length < all.length ? "checking…" : "all up";
+        : checked.length < all.length
+          ? "checking…"
+          : "all up";
       return <Stat fill value={`${up}/${all.length}`} tone={worst} label={label} />;
     }
 
