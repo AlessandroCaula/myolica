@@ -6,10 +6,6 @@
 
 <!-- The reason: what was missing or wrong, or the issue it fixes (#123). -->
 
-## Worth knowing
-
-<!-- Anything risky, surprising or left for later. Delete if nothing. -->
-
 ## Checked
 
 - [ ] `bun run check` passes (CI shows it below)
