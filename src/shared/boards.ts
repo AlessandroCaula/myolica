@@ -12,8 +12,7 @@ export function gridFor(width: number, height: number, config: Pick<DashboardCon
   return { columns: fit(width, config.cell.w), rows: fit(height, config.cell.h), gap: config.gap };
 }
 
-const sameSize = (board: Board, grid: GridCells) =>
-  board.columns === grid.columns && board.rows === grid.rows;
+const sameSize = (board: Board, grid: GridCells) => board.columns === grid.columns && board.rows === grid.rows;
 
 /** The board saved for this grid, else the one closest in size (preferring the larger on a tie). */
 function closestBoard(boards: readonly Board[], grid: GridConfig): Board | undefined {
@@ -59,7 +58,8 @@ export function withLayout(
   config: DashboardConfig,
   layout: Layout,
   /** What of a removed widget's settings to remember (by default all of them); undefined for nothing. */
-  remember: (type: string, settings: Record<string, unknown>) => Record<string, unknown> | undefined = (_, settings) => settings,
+  remember: (type: string, settings: Record<string, unknown>) => Record<string, unknown> | undefined = (_, settings) =>
+    settings,
 ): DashboardConfig {
   const board: Board = {
     columns: layout.grid.columns,

@@ -59,7 +59,13 @@ export const hh = (hour: number) => String(hour).padStart(2, "0");
  */
 export const UNIT_SYSTEMS = {
   metric: { label: "Metric (°C, m/s, mm)", temperatureApi: "celsius", windApi: "ms", wind: "m/s", rain: "mm" },
-  imperial: { label: "Imperial (°F, mph, inches)", temperatureApi: "fahrenheit", windApi: "mph", wind: "mph", rain: "in" },
+  imperial: {
+    label: "Imperial (°F, mph, inches)",
+    temperatureApi: "fahrenheit",
+    windApi: "mph",
+    wind: "mph",
+    rain: "in",
+  },
 } as const;
 export type Units = keyof typeof UNIT_SYSTEMS;
 /** The Units setting's choices: automatic, then the systems. */
@@ -70,7 +76,8 @@ const IMPERIAL_ZONES =
   /^(America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Juneau|Sitka|Metlakatla|Nome|Yakutat|Adak|Boise|Detroit|Menominee|Indiana\/\w+|Kentucky\/\w+|North_Dakota\/\w+)|Pacific\/Honolulu|Africa\/Monrovia|Asia\/Yangon)$/;
 
 /** The units for "auto": imperial in those countries' time zones, metric everywhere else (and without a zone). */
-export const unitsForZone = (zone: string | undefined): Units => (zone && IMPERIAL_ZONES.test(zone) ? "imperial" : "metric");
+export const unitsForZone = (zone: string | undefined): Units =>
+  zone && IMPERIAL_ZONES.test(zone) ? "imperial" : "metric";
 
 /**
  * A rain amount without its unit: mm with one decimal below 10 ("2.4", "14"), or inches with two decimals below 1

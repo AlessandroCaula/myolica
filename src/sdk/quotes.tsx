@@ -21,12 +21,20 @@ export function QuoteColumn({ items }: { items: readonly QuoteItem[] }) {
     <ul className="sdk-list sdk-list-fill" style={{ gap: 6 }}>
       {items.map((item) => (
         <li key={item.key} style={{ gap: 2 }}>
-          <span className="sdk-muted sdk-ellipsis sdk-text-xs">
-            {item.name}
-          </span>
+          <span className="sdk-muted sdk-ellipsis sdk-text-xs">{item.name}</span>
           {/* The change moves under the value when both don't fit on one line. */}
-          <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline", columnGap: 6 }}>
-            <span className="sdk-text-base" style={{ fontVariantNumeric: "tabular-nums" }}>{item.value}</span>
+          <span
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              justifyContent: "space-between",
+              alignItems: "baseline",
+              columnGap: 6,
+            }}
+          >
+            <span className="sdk-text-base" style={{ fontVariantNumeric: "tabular-nums" }}>
+              {item.value}
+            </span>
             <span className="sdk-text-xs">
               <Change change={item.change} label={item.changeLabel} />
             </span>

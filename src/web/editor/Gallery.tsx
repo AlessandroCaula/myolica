@@ -69,7 +69,12 @@ export function Gallery(props: { layout: Layout; onAdd: (type: string) => void; 
         {shown.map(({ type, definition, fits }) => (
           <li key={type}>
             {/* Title and sizes · what it shows · where the data comes from. */}
-            <button type="button" disabled={!fits} data-active={type === highlighted || undefined} onClick={() => props.onAdd(type)}>
+            <button
+              type="button"
+              disabled={!fits}
+              data-active={type === highlighted || undefined}
+              onClick={() => props.onAdd(type)}
+            >
               <span className="edit-gallery-title">
                 <strong>{definition.title}</strong>
                 <span className="sdk-faint">

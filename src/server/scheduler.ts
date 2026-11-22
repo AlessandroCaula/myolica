@@ -254,7 +254,8 @@ const STOPPED = "Stopped before it finished";
  * Identity of a job: if any of this changes, the job is recreated. The location too, for every widget: it changes
  * rarely, and a widget reading it then can't be left behind.
  */
-const jobKey = (i: WidgetInstance, location: string | undefined) => JSON.stringify([i.id, i.type, i.interval, i.settings ?? {}, location]);
+const jobKey = (i: WidgetInstance, location: string | undefined) =>
+  JSON.stringify([i.id, i.type, i.interval, i.settings ?? {}, location]);
 
 export class Scheduler {
   private jobs = new Map<string, Job>();
@@ -279,7 +280,14 @@ export class Scheduler {
         next.set(instance.id, existing);
       } else {
         existing?.stop();
-        const job = new Job(instance, entry as Required<ServerRegistryEntry>, this.publish, this.keys, location, existing);
+        const job = new Job(
+          instance,
+          entry as Required<ServerRegistryEntry>,
+          this.publish,
+          this.keys,
+          location,
+          existing,
+        );
         if (this.visible.has(instance.id)) job.start();
         next.set(instance.id, job);
       }

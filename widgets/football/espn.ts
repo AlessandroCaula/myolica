@@ -2,7 +2,7 @@
 // A team's "all competitions" schedule has its results (newest first) and, with ?fixture=true, its fixtures.
 
 import { BROWSER_HEADERS, fetchJson, rememberSearches } from "@myolica/sdk/server";
-import { findByName, shortCompetition, teamGoals, type Game, type TeamData } from "./games";
+import { findByName, type Game, shortCompetition, type TeamData, teamGoals } from "./games";
 
 const SITE = "https://site.api.espn.com/apis/site/v2/sports/soccer";
 const STANDINGS = "https://site.api.espn.com/apis/v2/sports/soccer";
@@ -37,7 +37,10 @@ const get = <T>(url: string, signal: AbortSignal) => fetchJson<T>(url, signal, B
 /** One request per league until the team is found. */
 const findTeam = rememberSearches(async (query, signal) => {
   for (const league of LEAGUES) {
-    const { sports } = await get<{ sports: { leagues: { teams: { team: Team }[] }[] }[] }>(`${SITE}/${league}/teams`, signal);
+    const { sports } = await get<{ sports: { leagues: { teams: { team: Team }[] }[] }[] }>(
+      `${SITE}/${league}/teams`,
+      signal,
+    );
     const found = findByName(sports[0]?.leagues[0]?.teams ?? [], query, ({ team }) => [
       team.shortDisplayName,
       team.displayName,
@@ -60,14 +63,16 @@ function toGames(schedule: Schedule, teamId: string): Game[] {
     if (state === "post" && !completed) return [];
     const home = own.homeAway === "home";
     const [homeSide, awaySide] = home ? [own, other] : [other, own];
-    return [{
-      time: Date.parse(event.date),
-      competition: shortCompetition(competition),
-      home,
-      opponent: other.team.shortDisplayName,
-      goals: state === "pre" ? undefined : teamGoals(home, homeSide.score?.value, awaySide.score?.value),
-      state: state === "pre" ? "upcoming" : state === "in" ? "live" : "finished",
-    }];
+    return [
+      {
+        time: Date.parse(event.date),
+        competition: shortCompetition(competition),
+        home,
+        opponent: other.team.shortDisplayName,
+        goals: state === "pre" ? undefined : teamGoals(home, homeSide.score?.value, awaySide.score?.value),
+        state: state === "pre" ? "upcoming" : state === "in" ? "live" : "finished",
+      },
+    ];
   });
 }
 
@@ -79,7 +84,8 @@ export async function loadFromEspn(query: string, signal: AbortSignal): Promise<
     get<Standings>(`${STANDINGS}/${league}/standings`, signal),
   ]);
 
-  const stat = (stats: { name: string; value: number }[], name: string) => stats.find((s) => s.name === name)?.value ?? 0;
+  const stat = (stats: { name: string; value: number }[], name: string) =>
+    stats.find((s) => s.name === name)?.value ?? 0;
   const table = (standings.children[0]?.standings.entries ?? [])
     .map((entry) => ({
       position: stat(entry.stats, "rank"),

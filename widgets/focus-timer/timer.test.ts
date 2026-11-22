@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { clock, IDLE, idle, remaining, running, settle, skip, toggle, type Lengths } from "./timer";
+import { clock, IDLE, idle, type Lengths, remaining, running, settle, skip, toggle } from "./timer";
 
 const MIN = 60_000;
 const lengths: Lengths = { focus: 25 * MIN, break: 5 * MIN };
@@ -41,7 +41,10 @@ test("asleep through a focus and its break: the focus counts, and the timer wait
 });
 
 test("asleep through part of the break: it goes on from when the focus ended", () => {
-  expect(settle({ phase: "focus", endsAt: 25 * MIN }, lengths, 27 * MIN).timer).toEqual({ phase: "break", endsAt: 30 * MIN });
+  expect(settle({ phase: "focus", endsAt: 25 * MIN }, lengths, 27 * MIN).timer).toEqual({
+    phase: "break",
+    endsAt: 30 * MIN,
+  });
 });
 
 test("skip: a focus goes to its break now, a break to a new focus", () => {

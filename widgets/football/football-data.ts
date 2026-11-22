@@ -2,7 +2,7 @@
 // Needs a key (FOOTBALL_DATA_KEY: Settings → API keys, or .env): https://www.football-data.org/client/register
 
 import { fetchJson, rememberSearches } from "@myolica/sdk/server";
-import { findByName, shortCompetition, teamGoals, type Game, type TeamData } from "./games";
+import { findByName, type Game, shortCompetition, type TeamData, teamGoals } from "./games";
 
 const API = "https://api.football-data.org/v4";
 /** Leagues searched for the team's name, in this order (all in the free plan). */
@@ -64,14 +64,16 @@ export async function loadFromFootballData(query: string, signal: AbortSignal, k
     const state = STATE[m.status];
     if (!state) return []; // postponed, cancelled…
     const home = m.homeTeam.id === team.id;
-    return [{
-      time: Date.parse(m.utcDate),
-      competition: shortCompetition(m.competition.name),
-      home,
-      opponent: (home ? m.awayTeam : m.homeTeam).shortName,
-      goals: teamGoals(home, m.score.fullTime.home, m.score.fullTime.away),
-      state,
-    }];
+    return [
+      {
+        time: Date.parse(m.utcDate),
+        competition: shortCompetition(m.competition.name),
+        home,
+        opponent: (home ? m.awayTeam : m.homeTeam).shortName,
+        goals: teamGoals(home, m.score.fullTime.home, m.score.fullTime.away),
+        state,
+      },
+    ];
   });
   const table = (standings.find((s) => s.type === "TOTAL")?.table ?? []).map((row) => ({
     position: row.position,

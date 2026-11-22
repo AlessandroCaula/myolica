@@ -22,7 +22,9 @@ export function upgradeConfig(raw: unknown, steps: readonly Step[] = STEPS): { l
   if (!Number.isInteger(version) || (version as number) < 1) throw new Error("`version` must be a whole number from 1");
   const from = version as number;
   if (from > current) {
-    throw new Error(`made by a newer Myolica (layout version ${from}, this one reads up to ${current}): update the app`);
+    throw new Error(
+      `made by a newer Myolica (layout version ${from}, this one reads up to ${current}): update the app`,
+    );
   }
   const layout = steps.slice(from - 1).reduce((older, step) => step(older), raw as Record<string, unknown>);
   return { layout: { ...layout, version: current }, from };

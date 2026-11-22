@@ -1,7 +1,7 @@
-import { defineServer, type DataOf, type ServerContext } from "@myolica/sdk/server";
-import { loadGitHub, RefusedToken, type PassedCommits } from "./github";
+import { type DataOf, defineServer, type ServerContext } from "@myolica/sdk/server";
 import { demo } from "./demo";
-import { GROUP_NAMES, shownGroups, type Groups } from "./items";
+import { loadGitHub, type PassedCommits, RefusedToken } from "./github";
+import { GROUP_NAMES, type Groups, shownGroups } from "./items";
 import { GITHUB_KEY, type PullRequestsSettings } from "./widget";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -16,7 +16,13 @@ const server = defineServer({
   minInterval: "1m",
   initialState: (): PassedCommits => new Set(),
 
-  async fetch({ settings, state, signal, secret, reportKey }: ServerContext<PullRequestsSettings, PassedCommits>): Promise<Result> {
+  async fetch({
+    settings,
+    state,
+    signal,
+    secret,
+    reportKey,
+  }: ServerContext<PullRequestsSettings, PassedCommits>): Promise<Result> {
     const token = secret(GITHUB_KEY);
     if (!token) return { token: "missing" };
     const groups = shownGroups(settings);

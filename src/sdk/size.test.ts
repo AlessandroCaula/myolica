@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { sizeFor, SIZES } from "./size";
+import { SIZES, sizeFor } from "./size";
 
 describe("sizeFor", () => {
   test("picks the largest layout that fits both ways", () => {
@@ -34,4 +34,3 @@ describe("sizeFor", () => {
     expect(sizeFor({ medium: { w: 2, h: 1 } }, { w: 1, h: 1 })).toBeUndefined();
   });
 });
-

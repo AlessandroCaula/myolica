@@ -2,7 +2,7 @@
 // by itself once the file is fixed.
 
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { EVENTS, type DashboardConfig, type LayoutError } from "../shared/protocol";
+import { type DashboardConfig, EVENTS, type LayoutError } from "../shared/protocol";
 import { startServer, type TestServer } from "./test-server";
 
 const BROKEN = '{ "cell": { "w": 115, "h": 130 },'; // cut off: not valid JSON

@@ -45,11 +45,7 @@ export function MetricView(props: {
   return (
     <div className="sdk-col">
       {number}
-      {props.details && (
-        <span className="sdk-muted sdk-text-sm">
-          {props.details}
-        </span>
-      )}
+      {props.details && <span className="sdk-muted sdk-text-sm">{props.details}</span>}
       {props.extra}
       {chart}
     </div>

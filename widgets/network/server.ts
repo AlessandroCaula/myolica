@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import os from "node:os";
-import { defineServer, run, seededRandom, type DataOf, type ServerContext } from "@myolica/sdk/server";
+import { type DataOf, defineServer, run, type ServerContext, seededRandom } from "@myolica/sdk/server";
 
 const HISTORY = 60;
 
@@ -35,7 +35,11 @@ async function readCounters(iface: string, signal: AbortSignal): Promise<{ rx: n
   if (process.platform === "darwin") {
     // The "<Link#…>" row has the 64-bit counters; columns are counted from the end because Address may be empty.
     const out = await run(["netstat", "-ibn", "-I", iface], signal);
-    const row = out.split("\n").find((line) => line.includes("<Link#"))?.trim().split(/\s+/);
+    const row = out
+      .split("\n")
+      .find((line) => line.includes("<Link#"))
+      ?.trim()
+      .split(/\s+/);
     if (!row || row.length < 7) throw new Error(`No counters for ${iface}`);
     return { rx: Number(row.at(-5)), tx: Number(row.at(-2)) };
   }
@@ -51,7 +55,9 @@ async function readCounters(iface: string, signal: AbortSignal): Promise<{ rx: n
 async function readPortNames(signal: AbortSignal): Promise<Record<string, string>> {
   if (process.platform !== "darwin") return {};
   const out = await run(["networksetup", "-listallhardwareports"], signal);
-  return Object.fromEntries([...out.matchAll(/Hardware Port: (.+)\nDevice: (\S+)/g)].map(([, port, device]) => [device!, port!]));
+  return Object.fromEntries(
+    [...out.matchAll(/Hardware Port: (.+)\nDevice: (\S+)/g)].map(([, port, device]) => [device!, port!]),
+  );
 }
 
 const server = defineServer({
@@ -65,7 +71,11 @@ const server = defineServer({
     if (!primary) throw new Error("Not connected");
     state.ports ??= await readPortNames(signal);
 
-    const read = async (): Promise<Reading> => ({ iface: primary.name, ...(await readCounters(primary.name, signal)), at: Date.now() });
+    const read = async (): Promise<Reading> => ({
+      iface: primary.name,
+      ...(await readCounters(primary.name, signal)),
+      at: Date.now(),
+    });
     // Speed is the difference between two readings: on the first run (or after switching network), measure for 1 s.
     if (state.previous?.iface !== primary.name) {
       state.previous = await read();

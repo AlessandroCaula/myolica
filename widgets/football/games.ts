@@ -28,7 +28,11 @@ export interface TeamData {
 }
 
 /** The team the user means: one of its names matches exactly, otherwise one contains what they typed. */
-export function findByName<T>(teams: readonly T[], query: string, namesOf: (team: T) => (string | undefined)[]): T | undefined {
+export function findByName<T>(
+  teams: readonly T[],
+  query: string,
+  namesOf: (team: T) => (string | undefined)[],
+): T | undefined {
   const q = query.trim().toLowerCase();
   const names = (team: T) => namesOf(team).flatMap((name) => (name ? [name.toLowerCase()] : []));
   return teams.find((t) => names(t).includes(q)) ?? teams.find((t) => names(t).some((name) => name.includes(q)));

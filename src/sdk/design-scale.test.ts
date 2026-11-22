@@ -27,11 +27,14 @@ const offScale = (value: string) => [...value.matchAll(PIXELS)].some((m) => !SPA
 async function linesOf(...patterns: string[]) {
   const files = (await Promise.all(patterns.map((p) => Array.fromAsync(new Bun.Glob(p).scan("."))))).flat();
   const texts = await Promise.all(files.map((file) => Bun.file(file).text()));
-  return files.flatMap((file, f) => texts[f]!.split("\n").map((line, i) => ({ line, at: `${file}:${i + 1}: ${line.trim()}` })));
+  return files.flatMap((file, f) =>
+    texts[f]!.split("\n").map((line, i) => ({ line, at: `${file}:${i + 1}: ${line.trim()}` })),
+  );
 }
 
 type Line = Awaited<ReturnType<typeof linesOf>>[number];
-const failing = (lines: Line[], bad: (line: string) => boolean) => lines.filter(({ line }) => bad(line)).map(({ at }) => at);
+const failing = (lines: Line[], bad: (line: string) => boolean) =>
+  lines.filter(({ line }) => bad(line)).map(({ at }) => at);
 
 const tsx = await linesOf("widgets/*/*.tsx", "src/sdk/*.tsx");
 const sdkCss = await linesOf("src/sdk/styles.css");
@@ -62,7 +65,9 @@ const allowed = (at: string) =>
 
 test("a size that grows with the panel uses growingSize", () => {
   // fontSize: growingSize("lg", 30, 20) instead of "min(30cqh, 20cqw)".
-  expect(failing(tsx, (line) => PANEL_SIZE.test(line) || PANEL_FONT_SIZE.test(line)).filter((at) => !allowed(at))).toEqual([]);
+  expect(
+    failing(tsx, (line) => PANEL_SIZE.test(line) || PANEL_FONT_SIZE.test(line)).filter((at) => !allowed(at)),
+  ).toEqual([]);
   expect(failing(sdkCss, (line) => /font-size:.*cq[hw]/.test(line) && !CSS_GROWING.test(line))).toEqual([]);
   // The CSS form is the helper's: they stay one formula.
   expect(`font-size: ${growingSize("xl", 34, 20)};`).toMatch(CSS_GROWING);

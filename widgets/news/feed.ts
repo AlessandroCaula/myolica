@@ -55,7 +55,11 @@ export function parseFeed(xml: string): { title: string; headlines: Headline[] }
     const title = text(element(entry, "title") ?? "");
     const link = linkOf(entry);
     if (!title || !/^https?:\/\//.test(link)) continue;
-    const date = element(entry, "pubDate") ?? element(entry, "published") ?? element(entry, "updated") ?? element(entry, "dc:date");
+    const date =
+      element(entry, "pubDate") ??
+      element(entry, "published") ??
+      element(entry, "updated") ??
+      element(entry, "dc:date");
     const time = date ? Date.parse(text(date)) : NaN;
     headlines.push({ title, link, time: Number.isFinite(time) ? time : 0 });
   }

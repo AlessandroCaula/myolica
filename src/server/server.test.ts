@@ -7,8 +7,20 @@ import { startServer, type TestServer } from "./test-server";
 const layout = {
   cell: { w: 115, h: 130 },
   gap: 10,
-  widgets: [{ id: "note", type: "note" }, { id: "todo", type: "todo" }],
-  boards: [{ columns: 12, rows: 6, widgets: [{ id: "note", x: 0, y: 0, w: 2, h: 2 }, { id: "todo", x: 2, y: 0, w: 2, h: 2 }] }],
+  widgets: [
+    { id: "note", type: "note" },
+    { id: "todo", type: "todo" },
+  ],
+  boards: [
+    {
+      columns: 12,
+      rows: 6,
+      widgets: [
+        { id: "note", x: 0, y: 0, w: 2, h: 2 },
+        { id: "todo", x: 2, y: 0, w: 2, h: 2 },
+      ],
+    },
+  ],
 };
 
 let server: TestServer;
@@ -46,20 +58,30 @@ describe("saving a widget's settings", () => {
 
   test("saves arriving at the same moment all stay (none is lost or overwritten)", async () => {
     // A note typed on one screen while a to-do is ticked on another, many times over.
-    const saves = Array.from({ length: 10 }, (_, i) => (i % 2 ? patch("todo", { tasks: `[ ] ${i}` }) : patch("note", { text: `${i}` })));
+    const saves = Array.from({ length: 10 }, (_, i) =>
+      i % 2 ? patch("todo", { tasks: `[ ] ${i}` }) : patch("note", { text: `${i}` }),
+    );
     expect((await Promise.all(saves)).map((r) => r.status)).toEqual(Array(10).fill(204));
     expect(await settingsOf("note")).toEqual({ text: "8" });
     expect(await settingsOf("todo")).toEqual({ tasks: "[ ] 9" });
   });
 
   test("refuses a body that isn't JSON", async () => {
-    const response = await fetch(`${base}/api/widgets/note/settings`, { method: "PATCH", headers: { "content-type": "application/json" }, body: "{oops" });
+    const response = await fetch(`${base}/api/widgets/note/settings`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: "{oops",
+    });
     expect(response.status).toBe(400);
   });
 
   test("refuses an unknown setting, a wrong type and an unknown widget, changing nothing", async () => {
     const before = await Bun.file(file).text();
-    for (const [id, body] of [["note", { colour: "red" }], ["note", { text: 5 }], ["ghost", { text: "x" }]] as const) {
+    for (const [id, body] of [
+      ["note", { colour: "red" }],
+      ["note", { text: 5 }],
+      ["ghost", { text: "x" }],
+    ] as const) {
       const response = await patch(id, body);
       expect(response.status).toBe(400);
       expect(((await response.json()) as { error: string }).error).toBeString();
@@ -70,10 +92,19 @@ describe("saving a widget's settings", () => {
 
 describe("saving the whole layout", () => {
   const put = (body: unknown) =>
-    fetch(`${base}/api/config`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    fetch(`${base}/api/config`, {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
 
   test("saves a valid layout, readable: one widget per line", async () => {
-    const moved = { ...layout, boards: [{ ...layout.boards[0]!, widgets: [{ id: "note", x: 5, y: 0, w: 2, h: 2 }, layout.boards[0]!.widgets[1]!] }] };
+    const moved = {
+      ...layout,
+      boards: [
+        { ...layout.boards[0]!, widgets: [{ id: "note", x: 5, y: 0, w: 2, h: 2 }, layout.boards[0]!.widgets[1]!] },
+      ],
+    };
     expect((await put(moved)).status).toBe(204);
     expect((await saved()).boards[0]!.widgets[0]).toEqual({ id: "note", x: 5, y: 0, w: 2, h: 2 });
     expect(await Bun.file(file).text()).toContain('\n    {"id":"todo","type":"todo"}');
@@ -81,7 +112,12 @@ describe("saving the whole layout", () => {
 
   test("refuses an invalid layout with a readable reason, changing nothing", async () => {
     const before = await Bun.file(file).text();
-    const overlapping = { ...layout, boards: [{ ...layout.boards[0]!, widgets: [{ id: "note", x: 0, y: 0, w: 3, h: 2 }, layout.boards[0]!.widgets[1]!] }] };
+    const overlapping = {
+      ...layout,
+      boards: [
+        { ...layout.boards[0]!, widgets: [{ id: "note", x: 0, y: 0, w: 3, h: 2 }, layout.boards[0]!.widgets[1]!] },
+      ],
+    };
     const response = await put(overlapping);
     expect(response.status).toBe(400);
     expect(((await response.json()) as { error: string }).error).toContain("overlaps");

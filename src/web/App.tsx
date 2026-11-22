@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
+import { readStored, store } from "../sdk/storage";
 import { boardFor } from "../shared/boards";
 import type { DashboardConfig } from "../shared/protocol";
 import { isTyping } from "./dom";
 import { DashboardSettingsDialog, type SettingsSection } from "./editor/DashboardSettingsDialog";
 import { Editor } from "./editor/Editor";
 import { Grid } from "./Grid";
-import { Tooltip } from "./Tooltip";
 import { ADD_EVENT, EDIT_EVENT, SETTINGS_EVENT } from "./menu";
-import { useConfig, useConnected, useLayoutError } from "./store";
 import { useScreenGrid } from "./screen";
-import { readStored, store } from "../sdk/storage";
+import { useConfig, useConnected, useLayoutError } from "./store";
+import { Tooltip } from "./Tooltip";
 import { showTextSize } from "./text-size";
 import { showTheme } from "./theme";
 
@@ -25,7 +25,9 @@ export function App() {
           <h1>Your layout couldn't be loaded</h1>
           <p>{layoutError.message}</p>
           <p className="layout-error-note">File: {layoutError.file}</p>
-          <p className="layout-error-note">Nothing was changed. Fix or replace the file and the dashboard comes back on its own.</p>
+          <p className="layout-error-note">
+            Nothing was changed. Fix or replace the file and the dashboard comes back on its own.
+          </p>
         </div>
       </div>
     );

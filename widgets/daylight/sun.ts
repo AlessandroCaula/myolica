@@ -36,7 +36,8 @@ export function sunDay(date: number, latitude: number, longitude: number): SunDa
   const day = Math.round((date + DAY_MS / 2) / DAY_MS + UNIX_EPOCH_JD - J2000);
   const meanNoon = day - longitude / 360;
   const anomaly = (357.5291 + 0.98560028 * meanNoon) % 360;
-  const center = 1.9148 * Math.sin(anomaly * RAD) + 0.02 * Math.sin(2 * anomaly * RAD) + 0.0003 * Math.sin(3 * anomaly * RAD);
+  const center =
+    1.9148 * Math.sin(anomaly * RAD) + 0.02 * Math.sin(2 * anomaly * RAD) + 0.0003 * Math.sin(3 * anomaly * RAD);
   const eclipticLongitude = (anomaly + center + 180 + 102.9372) % 360;
   const noon = J2000 + meanNoon + 0.0053 * Math.sin(anomaly * RAD) - 0.0069 * Math.sin(2 * eclipticLongitude * RAD);
   const declination = Math.asin(Math.sin(eclipticLongitude * RAD) * Math.sin(23.4397 * RAD));

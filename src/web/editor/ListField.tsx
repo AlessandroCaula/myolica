@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { formatNamedList, parseNamedList } from "../../sdk/settings";
 import { Select } from "./Select";
 
@@ -71,7 +71,13 @@ export function ListField(props: {
               onInput={(event) => edit(index, { value: event.currentTarget.value })}
             />
           )}
-          <button type="button" className="edit-icon" aria-label="Move up" disabled={index === 0} onClick={() => move(index, -1)}>
+          <button
+            type="button"
+            className="edit-icon"
+            aria-label="Move up"
+            disabled={index === 0}
+            onClick={() => move(index, -1)}
+          >
             ↑
           </button>
           <button
@@ -83,7 +89,12 @@ export function ListField(props: {
           >
             ↓
           </button>
-          <button type="button" className="edit-icon" aria-label="Remove" onClick={() => update(rows.filter((_, i) => i !== index))}>
+          <button
+            type="button"
+            className="edit-icon"
+            aria-label="Remove"
+            onClick={() => update(rows.filter((_, i) => i !== index))}
+          >
             ✕
           </button>
         </div>

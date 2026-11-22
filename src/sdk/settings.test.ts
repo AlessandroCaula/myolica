@@ -32,7 +32,13 @@ describe("resolveSettings", () => {
   });
 
   test("uses valid values and falls back to the default for invalid ones", () => {
-    const resolved = resolveSettings(schema, { place: "Rome", days: 99, units: "kelvin", zone: "Europe/Rome", extra: 1 });
+    const resolved = resolveSettings(schema, {
+      place: "Rome",
+      days: 99,
+      units: "kelvin",
+      zone: "Europe/Rome",
+      extra: 1,
+    });
     expect(resolved.place).toBe("Rome");
     expect(resolved.days).toBe(3);
     expect(resolved.units).toBe("celsius");
@@ -70,7 +76,10 @@ describe("settingsOverrides", () => {
 });
 
 describe("rememberedPart", () => {
-  const withContent = defineSettings({ title: { type: "string", default: "" }, text: { type: "string", default: "", hidden: true } });
+  const withContent = defineSettings({
+    title: { type: "string", default: "" },
+    text: { type: "string", default: "", hidden: true },
+  });
   test("leaves out the widget's content (hidden settings)", () => {
     expect(rememberedPart(withContent, { title: "Shopping", text: "milk" })).toEqual({ title: "Shopping" });
   });
@@ -101,7 +110,9 @@ describe("named lists", () => {
   });
 
   test("drops empty rows and takes out what would split an item", () => {
-    expect(formatNamedList([{ name: "A; B", value: "x;y" }, { value: " " }, { name: "C: D", value: "z" }])).toBe("A B: x y; C D: z");
+    expect(formatNamedList([{ name: "A; B", value: "x;y" }, { value: " " }, { name: "C: D", value: "z" }])).toBe(
+      "A B: x y; C D: z",
+    );
   });
 });
 

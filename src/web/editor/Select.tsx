@@ -1,7 +1,11 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { matchesQuery } from "./search";
 
-export type Choice = { value: string; label: string; /** A heading the choice is listed under ("Europe"). */ group?: string };
+export type Choice = {
+  value: string;
+  label: string /** A heading the choice is listed under ("Europe"). */;
+  group?: string;
+};
 
 /** Lists longer than this get a search box. */
 const SEARCH_FROM = 12;
@@ -40,7 +44,12 @@ export function Select(props: {
 
   const show = () => {
     setQuery("");
-    setActive(Math.max(0, props.choices.findIndex((choice) => choice.value === props.value)));
+    setActive(
+      Math.max(
+        0,
+        props.choices.findIndex((choice) => choice.value === props.value),
+      ),
+    );
     setOpen(true);
   };
   const close = () => {

@@ -1,14 +1,14 @@
-import type { CSSProperties, ReactNode } from "react";
 import {
   defineSettings,
   defineWidget,
   growingSize,
+  type InferSettings,
   SIZES,
+  type Tone,
   toneColor,
   useElementSize,
-  type InferSettings,
-  type Tone,
 } from "@myolica/sdk";
+import type { CSSProperties, ReactNode } from "react";
 import type { FootballData } from "./server";
 
 const settings = defineSettings({
@@ -42,7 +42,11 @@ const score = (m: Match) => m.goals?.join("–");
 
 function outcome(m: Match): { letter: string; tone: Tone } {
   const [own, other] = m.goals ?? [0, 0];
-  return own > other ? { letter: "W", tone: "ok" } : own < other ? { letter: "L", tone: "crit" } : { letter: "D", tone: "warn" };
+  return own > other
+    ? { letter: "W", tone: "ok" }
+    : own < other
+      ? { letter: "L", tone: "crit" }
+      : { letter: "D", tone: "warn" };
 }
 
 /** The last results as coloured letters, oldest first (the latest at the right). */
@@ -51,7 +55,11 @@ function Form({ results, className, style }: { results: Match[]; className?: str
     <span className={className} style={{ display: "flex", fontWeight: 600, ...style }}>
       {results.map((m) => {
         const { letter, tone } = outcome(m);
-        return <span key={m.time} style={{ color: toneColor(tone) }}>{letter}</span>;
+        return (
+          <span key={m.time} style={{ color: toneColor(tone) }}>
+            {letter}
+          </span>
+        );
       })}
     </span>
   );
@@ -73,7 +81,9 @@ function Row(props: { lead: ReactNode; opponent: string; when: string }) {
   return (
     <div style={{ display: "flex", gap: 12, alignItems: "baseline", whiteSpace: "nowrap" }}>
       <span style={{ flex: "none", minWidth: "4.2em" }}>{props.lead}</span>
-      <span className="sdk-ellipsis" style={{ flex: 1 }}>{props.opponent}</span>
+      <span className="sdk-ellipsis" style={{ flex: 1 }}>
+        {props.opponent}
+      </span>
       <span className="sdk-muted sdk-text-xs">{props.when}</span>
     </div>
   );
@@ -99,7 +109,17 @@ function Table({ table, narrow }: { table: Standing[]; narrow?: boolean }) {
   const [ref, box] = useElementSize<HTMLDivElement>();
   const count = box ? Math.floor((box.height + TABLE_GAP) / (TABLE_LINE + TABLE_GAP)) : 0;
   return (
-    <div ref={ref} className="sdk-fill" style={{ display: "flex", flexDirection: "column", gap: TABLE_GAP, lineHeight: `${TABLE_LINE}px`, overflow: "hidden" }}>
+    <div
+      ref={ref}
+      className="sdk-fill"
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: TABLE_GAP,
+        lineHeight: `${TABLE_LINE}px`,
+        overflow: "hidden",
+      }}
+    >
       {around(table, count).map((row) => (
         <div
           key={row.position}
@@ -113,10 +133,16 @@ function Table({ table, narrow }: { table: Standing[]; narrow?: boolean }) {
             ...(row.own && { fontWeight: 600, background: "color-mix(in srgb, var(--text) 8%, transparent)" }),
           }}
         >
-          <span className="sdk-muted" style={{ width: "1.6em", textAlign: "right" }}>{row.position}</span>
-          <span className="sdk-ellipsis" style={{ flex: 1 }}>{row.team}</span>
+          <span className="sdk-muted" style={{ width: "1.6em", textAlign: "right" }}>
+            {row.position}
+          </span>
+          <span className="sdk-ellipsis" style={{ flex: 1 }}>
+            {row.team}
+          </span>
           {!narrow && <span className="sdk-muted sdk-text-xs">{row.played}</span>}
-          <span style={{ minWidth: "1.4em", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{row.points}</span>
+          <span style={{ minWidth: "1.4em", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+            {row.points}
+          </span>
         </div>
       ))}
     </div>
@@ -124,7 +150,9 @@ function Table({ table, narrow }: { table: Standing[]; narrow?: boolean }) {
 }
 
 const Heading = ({ children }: { children: ReactNode }) => (
-  <span className="sdk-faint sdk-ellipsis sdk-text-xs" style={{ textTransform: "uppercase", letterSpacing: "0.05em" }}>{children}</span>
+  <span className="sdk-faint sdk-ellipsis sdk-text-xs" style={{ textTransform: "uppercase", letterSpacing: "0.05em" }}>
+    {children}
+  </span>
 );
 
 const ORDINAL = new Intl.PluralRules("en", { type: "ordinal" });
@@ -156,7 +184,12 @@ function Block({ label, value, detail, first }: BlockProps & { first: boolean })
       }}
     >
       <Heading>{label}</Heading>
-      <span className="sdk-text-xl" style={{ fontWeight: 500, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{value}</span>
+      <span
+        className="sdk-text-xl"
+        style={{ fontWeight: 500, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}
+      >
+        {value}
+      </span>
       <span className="sdk-muted sdk-ellipsis sdk-text-sm">{detail}</span>
     </div>
   );
@@ -195,7 +228,10 @@ export default defineWidget<FootballData>()({
       const match = data.live ?? next;
       if (!match) return <div className="sdk-muted sdk-text-sm">No matches scheduled</div>;
       return (
-        <div className="sdk-col" style={{ justifyContent: "center", alignItems: "center", gap: 4, textAlign: "center" }}>
+        <div
+          className="sdk-col"
+          style={{ justifyContent: "center", alignItems: "center", gap: 4, textAlign: "center" }}
+        >
           <span className="sdk-muted sdk-text-xs">{data.live ? "Live" : DAY.format(match.time)}</span>
           <span style={{ fontSize: growingSize("lg", 20, 14), fontWeight: 500 }}>
             {data.live ? score(match) : TIME.format(match.time)}
@@ -212,7 +248,9 @@ export default defineWidget<FootballData>()({
           {match ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 2, whiteSpace: "nowrap" }}>
               {data.live ? (
-                <span className="sdk-text-xs" style={LIVE}>Live</span>
+                <span className="sdk-text-xs" style={LIVE}>
+                  Live
+                </span>
               ) : (
                 <span className="sdk-muted sdk-text-xs">{DAY.format(match.time)}</span>
               )}
@@ -257,26 +295,36 @@ export default defineWidget<FootballData>()({
           {blocks
             .filter((block): block is BlockProps => !!block)
             .slice(0, size.cells.w)
-            .map((block, i) => <Block key={i} {...block} first={i === 0} />)}
+            .map((block, i) => (
+              <Block key={i} {...block} first={i === 0} />
+            ))}
         </div>
       );
     }
 
     const results = (count: number) =>
-      data.results.slice(-count).map((m) => <Row key={m.time} lead={<Result match={m} />} opponent={versus(m)} when={DAY.format(m.time)} />);
+      data.results
+        .slice(-count)
+        .map((m) => <Row key={m.time} lead={<Result match={m} />} opponent={versus(m)} when={DAY.format(m.time)} />);
     // The competition only fits in the full layout.
     const full = size.name === "full";
     const fixtures = (count?: number) =>
-      data.fixtures.slice(0, count).map((m) => (
-        <Row
-          key={m.time}
-          lead={SHORT_DAY.format(m.time)}
-          opponent={versus(m)}
-          when={full ? `${TIME.format(m.time)} · ${m.competition}` : TIME.format(m.time)}
-        />
-      ));
+      data.fixtures
+        .slice(0, count)
+        .map((m) => (
+          <Row
+            key={m.time}
+            lead={SHORT_DAY.format(m.time)}
+            opponent={versus(m)}
+            when={full ? `${TIME.format(m.time)} · ${m.competition}` : TIME.format(m.time)}
+          />
+        ));
     const liveRow = data.live && (
-      <Row lead={<span style={LIVE}>LIVE {score(data.live)}</span>} opponent={versus(data.live)} when={data.live.competition} />
+      <Row
+        lead={<span style={LIVE}>LIVE {score(data.live)}</span>}
+        opponent={versus(data.live)}
+        when={data.live.competition}
+      />
     );
 
     if (size.name === "medium") {

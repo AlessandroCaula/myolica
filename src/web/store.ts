@@ -3,7 +3,7 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 import { forgetStoredState } from "../sdk/context";
-import { EVENTS, type DashboardConfig, type LayoutError, type WidgetUpdate } from "../shared/protocol";
+import { type DashboardConfig, EVENTS, type LayoutError, type WidgetUpdate } from "../shared/protocol";
 
 interface WidgetState {
   data?: unknown;

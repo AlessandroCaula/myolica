@@ -53,7 +53,9 @@ export function Stat(props: { value: ReactNode; unit?: string; label?: ReactNode
 
 /** A small round mark in a status colour, before a row's text (a site that's up, a pull request that's failing). */
 export function Dot({ tone }: { tone: Tone }) {
-  return <span style={{ flex: "none", width: "0.6em", height: "0.6em", borderRadius: "50%", background: toneColor(tone) }} />;
+  return (
+    <span style={{ flex: "none", width: "0.6em", height: "0.6em", borderRadius: "50%", background: toneColor(tone) }} />
+  );
 }
 
 /** How far a row's second line is indented to start under its text, past a `Dot` and a 6 px gap. */
@@ -173,7 +175,12 @@ export interface ListItem {
  */
 export function WebLink(props: { href?: string; className?: string; style?: CSSProperties; children: ReactNode }) {
   const { href, className, style, children } = props;
-  if (!href || !isWebAddress(href)) return <span className={className} style={style}>{children}</span>;
+  if (!href || !isWebAddress(href))
+    return (
+      <span className={className} style={style}>
+        {children}
+      </span>
+    );
   return (
     <a className={className} style={style} href={href} target="_blank" rel="noreferrer noopener">
       {children}
@@ -187,7 +194,10 @@ export function WebLink(props: { href?: string; className?: string; style?: CSSP
  */
 export function List(props: { items: readonly ListItem[]; lines?: number; fill?: boolean }) {
   return (
-    <ul className={props.fill ? "sdk-list sdk-list-fill" : "sdk-list"} style={{ "--lines": props.lines ?? 2 } as CSSProperties}>
+    <ul
+      className={props.fill ? "sdk-list sdk-list-fill" : "sdk-list"}
+      style={{ "--lines": props.lines ?? 2 } as CSSProperties}
+    >
       {props.items.map((item) => (
         <li key={item.key}>
           <WebLink className="sdk-list-title" href={item.href}>

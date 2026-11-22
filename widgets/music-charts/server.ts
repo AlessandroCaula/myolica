@@ -1,6 +1,6 @@
-import { defineServer, loadEach, parseNamedList, type DataOf, type ServerContext } from "@myolica/sdk/server";
+import { type DataOf, defineServer, loadEach, parseNamedList, type ServerContext } from "@myolica/sdk/server";
 import { loadFromDeezer } from "./deezer";
-import { loadFromSpotify, type Chart } from "./spotify";
+import { type Chart, loadFromSpotify } from "./spotify";
 import type { MusicChartsSettings } from "./widget";
 
 /** Rows for a tall or wide panel (10–14 rows) with room to spare; each one costs a cover lookup. */

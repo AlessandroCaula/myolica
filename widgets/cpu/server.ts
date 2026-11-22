@@ -1,5 +1,5 @@
 import os from "node:os";
-import { defineServer, seededRandom, type DataOf, type ServerContext } from "@myolica/sdk/server";
+import { type DataOf, defineServer, type ServerContext, seededRandom } from "@myolica/sdk/server";
 
 const HISTORY = 60;
 
@@ -59,7 +59,14 @@ const server = defineServer({
   // For the README's pictures: a quiet machine, busy for a moment now and then, over the last 5 minutes.
   demo: () => {
     const random = seededRandom(3);
-    const busy = new Map([[14, 0.31], [15, 0.22], [33, 0.18], [48, 0.42], [49, 0.27], [50, 0.12]]);
+    const busy = new Map([
+      [14, 0.31],
+      [15, 0.22],
+      [33, 0.18],
+      [48, 0.42],
+      [49, 0.27],
+      [50, 0.12],
+    ]);
     const history = Array.from({ length: HISTORY }, (_, i) => round(0.05 + 0.06 * random() + (busy.get(i) ?? 0)));
     return {
       usage: history.at(-1)!,

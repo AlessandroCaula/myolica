@@ -1,9 +1,10 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
-  // The project's code only: the private notes and the built app stay out.
+  // The project's code only: the private notes and the built app stay out, and the layouts in config/ keep the
+  // compact style Myolica writes them in (one widget per line).
   "files": {
-    "includes": ["src/**", "widgets/**", "scripts/**", "config/**", "*.json", "*.jsonc", "*.ts", "!**/*.gen.ts"]
+    "includes": ["src/**", "widgets/**", "scripts/**", "*.json", "*.jsonc", "*.ts", "!**/*.gen.ts"]
   },
   // The style the code was already written in, so formatting changes as little as possible.
   "formatter": {

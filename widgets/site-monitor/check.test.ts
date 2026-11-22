@@ -11,7 +11,8 @@ const site = Bun.serve({
     "/login": () => new Response(null, { status: 401 }),
     "/moved": () => Response.redirect("https://example.com/", 301),
     "/broken": () => new Response(null, { status: 503 }),
-    "/api/v2/status.json": () => Response.json({ status: { indicator: "minor", description: "Partially Degraded Service" } }),
+    "/api/v2/status.json": () =>
+      Response.json({ status: { indicator: "minor", description: "Partially Degraded Service" } }),
     "/slow": async () => {
       await Bun.sleep(300);
       return new Response("late");
@@ -57,7 +58,9 @@ test("reasons from Bun's errors", () => {
   expect(reasonOf(new DOMException("The operation timed out.", "TimeoutError"))).toBe("No answer");
   expect(reasonOf(Object.assign(new TypeError("x"), { code: "ENOTFOUND" }))).toBe("Address not found");
   expect(reasonOf(Object.assign(new TypeError("x"), { code: "CERT_HAS_EXPIRED" }))).toBe("Certificate problem");
-  expect(reasonOf(Object.assign(new TypeError("x"), { code: "ERR_TLS_CERT_ALTNAME_INVALID" }))).toBe("Certificate problem");
+  expect(reasonOf(Object.assign(new TypeError("x"), { code: "ERR_TLS_CERT_ALTNAME_INVALID" }))).toBe(
+    "Certificate problem",
+  );
   expect(reasonOf(new Error("something else"))).toBe("Unreachable");
 });
 

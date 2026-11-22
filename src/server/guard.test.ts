@@ -4,22 +4,35 @@ import { local, readWrite, refuseWrite } from "./guard";
 const ok = local(() => new Response("ok"));
 /** A request to this server, as a browser would send it; `host` is who it was addressed to. */
 const request = (host: string, init: RequestInit = {}) =>
-  new Request("http://127.0.0.1:7777/api/config", { ...init, headers: { host, ...(init.headers as Record<string, string>) } });
+  new Request("http://127.0.0.1:7777/api/config", {
+    ...init,
+    headers: { host, ...(init.headers as Record<string, string>) },
+  });
 
 describe("local", () => {
-  test.each([["127.0.0.1:7777"], ["localhost:7777"], ["LOCALHOST"], ["[::1]:7777"]])("answers requests addressed to %s", async (host) => {
-    expect((await ok(request(host))).status).toBe(200);
-  });
+  test.each([["127.0.0.1:7777"], ["localhost:7777"], ["LOCALHOST"], ["[::1]:7777"]])(
+    "answers requests addressed to %s",
+    async (host) => {
+      expect((await ok(request(host))).status).toBe(200);
+    },
+  );
 
   // DNS rebinding: a website pointing its own name at 127.0.0.1 still sends its own name as the host.
-  test.each([["evil.example"], ["evil.example:7777"], ["127.0.0.1.evil.example"], [""]])("refuses requests addressed to %s", async (host) => {
-    expect((await ok(request(host))).status).toBe(403);
-  });
+  test.each([["evil.example"], ["evil.example:7777"], ["127.0.0.1.evil.example"], [""]])(
+    "refuses requests addressed to %s",
+    async (host) => {
+      expect((await ok(request(host))).status).toBe(403);
+    },
+  );
 });
 
 describe("refuseWrite", () => {
   const write = (headers: Record<string, string>, body = "{}") =>
-    new Request("http://127.0.0.1:7777/api/config", { method: "PUT", body, headers: { "content-type": "application/json", ...headers } });
+    new Request("http://127.0.0.1:7777/api/config", {
+      method: "PUT",
+      body,
+      headers: { "content-type": "application/json", ...headers },
+    });
 
   test("allows JSON from the dashboard's own page, or without an Origin (e.g. curl)", () => {
     expect(refuseWrite(write({ origin: "http://127.0.0.1:7777" }))).toBeUndefined();
@@ -43,7 +56,12 @@ describe("refuseWrite", () => {
 });
 
 describe("readWrite", () => {
-  const request = (body: BodyInit) => new Request("http://127.0.0.1:7777/api/config", { method: "PUT", body, headers: { "content-type": "application/json" } });
+  const request = (body: BodyInit) =>
+    new Request("http://127.0.0.1:7777/api/config", {
+      method: "PUT",
+      body,
+      headers: { "content-type": "application/json" },
+    });
 
   test("the JSON body, or a 400 when it isn't JSON", async () => {
     expect(await readWrite(request('{"a":1}'))).toEqual({ body: { a: 1 } });

@@ -31,7 +31,10 @@ export function reasonOf(err: unknown): string {
 export async function checkSite(url: URL, signal: AbortSignal): Promise<SiteCheck> {
   const started = performance.now();
   try {
-    const res = await fetch(url, { redirect: "manual", signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]) });
+    const res = await fetch(url, {
+      redirect: "manual",
+      signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]),
+    });
     const ms = Math.round(performance.now() - started);
     await res.body?.cancel();
     return answeredUp(res.status) ? { up: true, ms } : { up: false, reason: `Error ${res.status}` };

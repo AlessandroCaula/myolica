@@ -4,5 +4,8 @@ import type { DashboardSettings } from "../shared/protocol";
 import { DEFAULT_TEXT_SIZE, TEXT_SCALE } from "../shared/text-size";
 
 export function showTextSize(settings: DashboardSettings | undefined) {
-  document.documentElement.style.setProperty("--text-scale", String(TEXT_SCALE[settings?.textSize ?? DEFAULT_TEXT_SIZE]));
+  document.documentElement.style.setProperty(
+    "--text-scale",
+    String(TEXT_SCALE[settings?.textSize ?? DEFAULT_TEXT_SIZE]),
+  );
 }

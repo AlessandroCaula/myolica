@@ -3,10 +3,10 @@ import {
   defineWidget,
   formatDuration,
   growingSize,
+  type InferSettings,
   KeyValue,
   SIZES,
   useNow,
-  type InferSettings,
 } from "@myolica/sdk";
 import type { DaylightData } from "./server";
 
@@ -61,7 +61,8 @@ function SunIcon({ rising, size = "1.1em" }: { rising: boolean; size?: string })
 /** The day at the place, 00–24: night, twilight, daylight, and a line for now. */
 function DayBar(props: { today: DaylightData["today"]; now: number; position: (time: number) => number }) {
   const { today, now, position } = props;
-  const pct = (time: number | undefined, fallback: number) => `${(time === undefined ? fallback : position(time)) * 100}%`;
+  const pct = (time: number | undefined, fallback: number) =>
+    `${(time === undefined ? fallback : position(time)) * 100}%`;
   // Polar day: all light; polar night: all dark (with twilight around noon when there is some).
   const light = today.length >= DAY_S;
   const [dawn, rise, set, dusk] = [
@@ -84,12 +85,22 @@ function DayBar(props: { today: DaylightData["today"]; now: number; position: (t
         }}
       >
         <div
-          style={{ position: "absolute", left: pct(now, 0), top: -3, bottom: -3, width: 2, transform: "translateX(-50%)", background: "var(--text)" }}
+          style={{
+            position: "absolute",
+            left: pct(now, 0),
+            top: -3,
+            bottom: -3,
+            width: 2,
+            transform: "translateX(-50%)",
+            background: "var(--text)",
+          }}
           title="Now"
         />
       </div>
       <div className="sdk-faint sdk-text-xs" style={{ display: "flex", justifyContent: "space-between", marginTop: 4 }}>
-        {["00", "06", "12", "18", "24"].map((hour) => <span key={hour}>{hour}</span>)}
+        {["00", "06", "12", "18", "24"].map((hour) => (
+          <span key={hour}>{hour}</span>
+        ))}
       </div>
     </div>
   );
@@ -116,7 +127,9 @@ export default defineWidget<DaylightData>()({
     const big = { fontSize: size.name === "large" ? growingSize("xl", 9, 8) : growingSize("lg", 26, 25) };
 
     const times = (
-      <div style={{ ...big, display: "grid", gridTemplateColumns: "auto auto", alignItems: "center", gap: "0.2em 0.35em" }}>
+      <div
+        style={{ ...big, display: "grid", gridTemplateColumns: "auto auto", alignItems: "center", gap: "0.2em 0.35em" }}
+      >
         <SunIcon rising />
         <span style={{ fontVariantNumeric: "tabular-nums" }}>{at(today.rise)}</span>
         <SunIcon rising={false} />
@@ -168,14 +181,19 @@ export default defineWidget<DaylightData>()({
             ? (["Sunrise in", data.tomorrow.rise] as const)
             : undefined;
     const solstice = data.solstice;
-    const solsticeDate = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", timeZone: "UTC" }).format(solstice.date);
+    const solsticeDate = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", timeZone: "UTC" }).format(
+      solstice.date,
+    );
     const daysToSolstice = Math.round((solstice.date - data.date) / 86_400_000);
     const items: (readonly [string, string])[] = [
       ...(next ? [[next[0], formatDuration((next[1] - now) / 1000)] as const] : []),
       ["Twilight", `${at(today.dawn)} – ${at(today.dusk)}`],
       ["Solar noon", at(today.noon)],
       // Whether it's the shortest or longest day shows in its length; "Shortest day" wouldn't fit on one line.
-      ["Solstice", `${solsticeDate} · ${formatLength(solstice.length)}${daysToSolstice > 0 ? ` · in ${daysToSolstice} d` : ""}`],
+      [
+        "Solstice",
+        `${solsticeDate} · ${formatLength(solstice.length)}${daysToSolstice > 0 ? ` · in ${daysToSolstice} d` : ""}`,
+      ],
     ];
 
     return (
@@ -193,4 +211,3 @@ export default defineWidget<DaylightData>()({
     );
   },
 });
-

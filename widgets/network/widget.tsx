@@ -27,7 +27,15 @@ export default defineWidget<NetworkData>()({
     if (size.name === "small") {
       // Floor `base`, not `lg`: a speed with its unit ("↑ 124.7 KB/s") must fit the width with Large text.
       return (
-        <div className="sdk-col" style={{ justifyContent: "center", fontSize: growingSize("base", 22, 15), fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
+        <div
+          className="sdk-col"
+          style={{
+            justifyContent: "center",
+            fontSize: growingSize("base", 22, 15),
+            fontVariantNumeric: "tabular-nums",
+            whiteSpace: "nowrap",
+          }}
+        >
           <span>↓ {rate(data.down)}</span>
           <span className="sdk-muted">↑ {rate(data.up)}</span>
         </div>

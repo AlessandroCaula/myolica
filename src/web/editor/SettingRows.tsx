@@ -1,7 +1,7 @@
 // Settings laid out like the system's own: rows grouped in cards, each row with its name and a line
 // of help on the left and its control on the right.
 
-import { useId, type ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 
 /** A card of rows, with an optional heading and a line about them above it. */
 export function SettingGroup(props: { title?: string; help?: ReactNode; children: ReactNode }) {
@@ -18,7 +18,12 @@ export function SettingGroup(props: { title?: string; help?: ReactNode; children
  * One setting: its name and help, and the control, which gets the name's id (`labelId`) to point its
  * `aria-labelledby` at. `below`: more of the same setting under it, part of the row (a theme's editor).
  */
-export function SettingRow(props: { label: string; help?: ReactNode; below?: ReactNode; children: (labelId: string) => ReactNode }) {
+export function SettingRow(props: {
+  label: string;
+  help?: ReactNode;
+  below?: ReactNode;
+  children: (labelId: string) => ReactNode;
+}) {
   const labelId = useId();
   return (
     <div className="edit-row">

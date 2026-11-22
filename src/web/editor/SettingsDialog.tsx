@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { KeySpec, SettingSpec, SettingsSchema } from "../../sdk";
-import { parseDuration, type Duration } from "../../sdk/duration";
+import { type Duration, parseDuration } from "../../sdk/duration";
 import { resolveSettings, settingsOverrides } from "../../sdk/settings";
 import { messageOf } from "../../shared/errors";
 import type { WidgetInstance } from "../../shared/protocol";
@@ -55,11 +55,7 @@ export function SettingsDialog(props: {
           />
         </label>
         {entry?.server && (
-          <IntervalField
-            value={instance.interval}
-            {...entry.server}
-            onChange={(interval) => onChange({ interval })}
-          />
+          <IntervalField value={instance.interval} {...entry.server} onChange={(interval) => onChange({ interval })} />
         )}
         {fields.map(([key, spec]) => (
           <Field key={key} name={key} spec={spec} value={values[key]} onChange={(value) => setValue(key, value)} />
@@ -129,7 +125,11 @@ function LastFailure({ id }: { id: string }) {
   const state = useWidgetState(id);
   if (!state?.error || state.data === undefined) return null;
   // Services' explanations often end with a full stop already.
-  return <p className="edit-error">Last update failed: {state.error.replace(/\.$/, "")}. The widget shows the last data it got.</p>;
+  return (
+    <p className="edit-error">
+      Last update failed: {state.error.replace(/\.$/, "")}. The widget shows the last data it got.
+    </p>
+  );
 }
 
 /** How the last "Refresh now" went: waiting for it, done, still running past its time limit, or why not. */
@@ -197,7 +197,11 @@ function Field(props: { name: string; spec: SettingSpec; value: unknown; onChang
     case "boolean":
       return (
         <label className="edit-check">
-          <input type="checkbox" checked={props.value === true} onChange={(event) => onChange(event.currentTarget.checked)} />
+          <input
+            type="checkbox"
+            checked={props.value === true}
+            onChange={(event) => onChange(event.currentTarget.checked)}
+          />
           {label}
           {help}
         </label>
@@ -261,7 +265,10 @@ function IntervalField(props: {
     <Select
       label="Update every"
       value={value}
-      choices={[{ value: "", label: `${props.interval} (default)` }, ...choices.map((choice) => ({ value: choice, label: choice }))]}
+      choices={[
+        { value: "", label: `${props.interval} (default)` },
+        ...choices.map((choice) => ({ value: choice, label: choice })),
+      ]}
       onChange={(choice) => props.onChange((choice as Duration) || undefined)}
     />
   );

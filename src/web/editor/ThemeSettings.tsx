@@ -3,15 +3,15 @@
 import { useEffect, useState } from "react";
 import type { DashboardSettings } from "../../shared/protocol";
 import {
-  CUSTOM_COLORS,
-  DEFAULT_THEME,
-  MAX_THEME_NAME,
-  THEMES,
   type BuiltInTheme,
+  CUSTOM_COLORS,
   type CustomColor,
   type CustomColors,
   type CustomTheme,
   type CustomThemeId,
+  DEFAULT_THEME,
+  MAX_THEME_NAME,
+  THEMES,
 } from "../../shared/themes";
 import { contrast, parseHex } from "../colors";
 import { previewColors, shownColors } from "../theme";
@@ -121,7 +121,8 @@ export function ThemeSettings(props: { settings: DashboardSettings; onChange: (p
     onChange({ themes: [...themes, added], theme: added.id });
     setEditing(true);
   };
-  const deleteTheme = () => custom && onChange({ themes: themes.filter((own) => own !== custom), theme: DEFAULT_THEME });
+  const deleteTheme = () =>
+    custom && onChange({ themes: themes.filter((own) => own !== custom), theme: DEFAULT_THEME });
 
   // Headings only once there are the user's own themes to tell apart.
   const group = (name: string) => (themes.length > 0 ? name : undefined);
@@ -139,13 +140,19 @@ export function ThemeSettings(props: { settings: DashboardSettings; onChange: (p
             bare
             value={theme}
             choices={choices}
-            onChange={(value) => onChange({ theme: [...THEMES, ...themes.map((own) => own.id)].find((id) => id === value) })}
+            onChange={(value) =>
+              onChange({ theme: [...THEMES, ...themes.map((own) => own.id)].find((id) => id === value) })
+            }
           />
         )}
       </SettingRow>
       <SettingRow
         label="Your themes"
-        help={custom ? `"${custom.name}" is yours: change its name and colours, or delete it.` : "Make your own, starting from the theme shown now."}
+        help={
+          custom
+            ? `"${custom.name}" is yours: change its name and colours, or delete it.`
+            : "Make your own, starting from the theme shown now."
+        }
         below={
           custom &&
           editing && (
@@ -161,7 +168,12 @@ export function ThemeSettings(props: { settings: DashboardSettings; onChange: (p
                 <small className="edit-help">Drag a colour to preview it on the dashboard; letting go saves it.</small>
                 <div className="edit-colors">
                   {CUSTOM_COLORS.map((name) => (
-                    <ColorField key={name} name={name} colors={custom.colors} onChange={(colors) => changeCustom({ colors })} />
+                    <ColorField
+                      key={name}
+                      name={name}
+                      colors={custom.colors}
+                      onChange={(colors) => changeCustom({ colors })}
+                    />
                   ))}
                 </div>
               </div>

@@ -1,8 +1,8 @@
 // Scaffold a widget: `bun run new <name> [--client-only]`
 
-import { $ } from "bun";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
+import { $ } from "bun";
 
 const args = process.argv.slice(2);
 const name = args.find((a) => !a.startsWith("--"));

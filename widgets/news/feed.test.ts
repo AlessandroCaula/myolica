@@ -20,7 +20,9 @@ describe("parseFeed", () => {
     const xml = `<feed><title type="text">Blog</title>
       <entry><title>Post</title><link rel="self" href="https://b.example/feed/1"/><link href="https://b.example/1"/><updated>2026-11-03T10:00:00Z</updated></entry>
     </feed>`;
-    expect(parseFeed(xml).headlines).toEqual([{ title: "Post", link: "https://b.example/1", time: Date.UTC(2026, 10, 3, 10) }]);
+    expect(parseFeed(xml).headlines).toEqual([
+      { title: "Post", link: "https://b.example/1", time: Date.UTC(2026, 10, 3, 10) },
+    ]);
   });
 
   test("decodes entities and drops tags inside titles", () => {

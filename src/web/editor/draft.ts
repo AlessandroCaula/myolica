@@ -52,7 +52,13 @@ export function rememberedSettings(
  * Adds a widget of `type` at `spot`, with an id unique across the whole dashboard ("weather", "weather-2", …):
  * `takenIds` are the ids on other boards, since widgets are shared between boards.
  */
-export function addWidget(layout: Layout, type: string, spot: Rect, takenIds: Iterable<string>, settings?: Record<string, unknown>): Layout {
+export function addWidget(
+  layout: Layout,
+  type: string,
+  spot: Rect,
+  takenIds: Iterable<string>,
+  settings?: Record<string, unknown>,
+): Layout {
   const taken = new Set([...takenIds, ...layout.widgets.map((w) => w.id)]);
   let id = type;
   for (let n = 2; taken.has(id); n++) id = `${type}-${n}`;

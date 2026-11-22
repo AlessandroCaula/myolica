@@ -45,9 +45,14 @@ describe("addWidget", () => {
 });
 
 describe("rememberedSettings", () => {
-  const original: Layout = { ...layout, widgets: layout.widgets.map((w) => (w.id === "note" ? { ...w, settings: { text: "hi" } } : w)) };
+  const original: Layout = {
+    ...layout,
+    widgets: layout.widgets.map((w) => (w.id === "note" ? { ...w, settings: { text: "hi" } } : w)),
+  };
   test("a widget removed while editing, before the saved ones", () => {
-    expect(rememberedSettings(original, removeWidget(original, "note"), "note", { text: "old" })).toEqual({ text: "hi" });
+    expect(rememberedSettings(original, removeWidget(original, "note"), "note", { text: "old" })).toEqual({
+      text: "hi",
+    });
   });
   test("the saved ones when none was removed, or nothing", () => {
     expect(rememberedSettings(original, original, "note", { text: "old" })).toEqual({ text: "old" });
@@ -57,10 +62,20 @@ describe("rememberedSettings", () => {
 
 describe("placementFor", () => {
   test("the first free spot at the default layout", () => {
-    expect(placementFor(definition({ small: { w: 1, h: 1 }, medium: { w: 2, h: 1 } }, "medium"), layout)).toEqual({ x: 0, y: 1, w: 2, h: 1 });
+    expect(placementFor(definition({ small: { w: 1, h: 1 }, medium: { w: 2, h: 1 } }, "medium"), layout)).toEqual({
+      x: 0,
+      y: 1,
+      w: 2,
+      h: 1,
+    });
   });
   test("the smallest layout when the default doesn't fit anywhere", () => {
-    expect(placementFor(definition({ small: { w: 1, h: 1 }, large: { w: 2, h: 2 } }, "large"), layout)).toEqual({ x: 0, y: 1, w: 1, h: 1 });
+    expect(placementFor(definition({ small: { w: 1, h: 1 }, large: { w: 2, h: 2 } }, "large"), layout)).toEqual({
+      x: 0,
+      y: 1,
+      w: 1,
+      h: 1,
+    });
   });
   test("undefined when even the smallest doesn't fit", () => {
     expect(placementFor(definition({ wide: { w: 3, h: 1 } }, "wide"), layout)).toBeUndefined();

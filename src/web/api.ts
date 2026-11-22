@@ -33,7 +33,8 @@ export async function loadKeyStatus(): Promise<Record<string, KeyStatus>> {
 }
 
 /** Saves an API key, or removes it (`null`). */
-export const saveKey = (name: string, value: string | null) => send(`/api/keys/${encodeURIComponent(name)}`, "PUT", { value });
+export const saveKey = (name: string, value: string | null) =>
+  send(`/api/keys/${encodeURIComponent(name)}`, "PUT", { value });
 
 /**
  * Runs one widget's server part now ("Refresh now") and waits for the run: "done", or "running" when it takes longer

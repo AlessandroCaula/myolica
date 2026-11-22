@@ -1,5 +1,15 @@
+import {
+  defineSettings,
+  defineWidget,
+  FailedNote,
+  type InferSettings,
+  localDay,
+  NextButton,
+  SIZES,
+  useChoice,
+  WebLink,
+} from "@myolica/sdk";
 import type { CSSProperties } from "react";
-import { defineSettings, defineWidget, FailedNote, localDay, NextButton, SIZES, useChoice, WebLink, type InferSettings } from "@myolica/sdk";
 import type { MusicChartsData } from "./server";
 
 const settings = defineSettings({
@@ -50,8 +60,13 @@ function Cover({ src, size }: { src: string | undefined; size: string | number }
 /** Rank · cover · title over artist. `width` is the column's share of the list. */
 function Row({ track, rank, width }: { track: Track; rank: number; width: string }) {
   return (
-    <li style={{ width, boxSizing: "border-box", paddingRight: 12, flexDirection: "row", alignItems: "center", gap: 12 }}>
-      <span className="sdk-muted sdk-text-sm" style={{ width: "1.5em", flex: "none", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+    <li
+      style={{ width, boxSizing: "border-box", paddingRight: 12, flexDirection: "row", alignItems: "center", gap: 12 }}
+    >
+      <span
+        className="sdk-muted sdk-text-sm"
+        style={{ width: "1.5em", flex: "none", textAlign: "right", fontVariantNumeric: "tabular-nums" }}
+      >
         {rank}
       </span>
       <Cover src={track.cover} size={34} />
@@ -90,12 +105,17 @@ export default defineWidget<MusicChartsData>()({
       const top = tracks[0];
       if (!top) return null;
       return (
-        <div className="sdk-col" style={{ alignItems: "center", justifyContent: "center", gap: 4, textAlign: "center" }}>
+        <div
+          className="sdk-col"
+          style={{ alignItems: "center", justifyContent: "center", gap: 4, textAlign: "center" }}
+        >
           <Cover src={chart.topCover} size="min(52cqh, 70cqw)" />
           <span className="sdk-ellipsis sdk-text-sm" style={{ maxWidth: "100%" }}>
             {top.title}
           </span>
-          <span className="sdk-list-meta" style={{ maxWidth: "100%" }}>{top.artist}</span>
+          <span className="sdk-list-meta" style={{ maxWidth: "100%" }}>
+            {top.artist}
+          </span>
         </div>
       );
     }
@@ -114,7 +134,11 @@ export default defineWidget<MusicChartsData>()({
           </span>
           <Cover src={chart.topCover} size={48} />
           <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-            <WebLink className="sdk-list-title" href={top.link} style={{ "--lines": 2, fontWeight: 500 } as CSSProperties}>
+            <WebLink
+              className="sdk-list-title"
+              href={top.link}
+              style={{ "--lines": 2, fontWeight: 500 } as CSSProperties}
+            >
               {top.title}
             </WebLink>
             <span className="sdk-list-meta">{top.artist}</span>
@@ -123,11 +147,18 @@ export default defineWidget<MusicChartsData>()({
             <ul className="sdk-list sdk-list-fill" style={{ rowGap: 8 }}>
               {rest.map((t, i) => (
                 <li key={t.id} style={{ flexDirection: "row", alignItems: "baseline", gap: 6 }}>
-                  <span className="sdk-muted sdk-text-xs" style={{ width: "1.3em", flex: "none", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+                  <span
+                    className="sdk-muted sdk-text-xs"
+                    style={{ width: "1.3em", flex: "none", textAlign: "right", fontVariantNumeric: "tabular-nums" }}
+                  >
                     {i + 2}
                   </span>
                   <div style={{ minWidth: 0, flex: 1, display: "flex", flexDirection: "column", gap: 2 }}>
-                    <WebLink className="sdk-list-title sdk-text-sm" href={t.link} style={{ "--lines": 2 } as CSSProperties}>
+                    <WebLink
+                      className="sdk-list-title sdk-text-sm"
+                      href={t.link}
+                      style={{ "--lines": 2 } as CSSProperties}
+                    >
                       {t.title}
                     </WebLink>
                     <span className="sdk-list-meta">{t.artist}</span>

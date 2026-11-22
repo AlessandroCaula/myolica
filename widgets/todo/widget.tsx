@@ -1,5 +1,5 @@
-import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import { defineSettings, defineWidget, messageOf, SIZES, TextButton } from "@myolica/sdk";
+import { type CSSProperties, Fragment, useEffect, useRef, useState } from "react";
 import { formatTasks, moveTask, parseTasks, type Task } from "./tasks";
 
 const settings = defineSettings({
@@ -318,7 +318,10 @@ export default defineWidget()({
         {error && <small style={{ color: "var(--crit)" }}>{error}</small>}
         {done > 0 && (
           <span className="sdk-faint sdk-text-sm" style={{ alignSelf: "flex-end" }}>
-            <TextButton onClick={() => update((list) => list.filter((task) => !task.done))} title="Delete the ticked tasks">
+            <TextButton
+              onClick={() => update((list) => list.filter((task) => !task.done))}
+              title="Delete the ticked tasks"
+            >
               Clear {done} done
             </TextButton>
           </span>

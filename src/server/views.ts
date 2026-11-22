@@ -3,7 +3,7 @@
 // `gridFor()` the page uses) or a forced grid (`?grid=12x6`). A connection that says neither (e.g. curl)
 // counts as showing every widget.
 
-import { gridFor, boardFor } from "../shared/boards";
+import { boardFor, gridFor } from "../shared/boards";
 import type { DashboardConfig, GridCells } from "../shared/protocol";
 
 export type View = { screen: { width: number; height: number } } | { grid: GridCells } | "all";

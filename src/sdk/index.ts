@@ -5,16 +5,23 @@ import type { ComponentType } from "react";
 import type { InferSettings, SettingsSchema } from "./settings";
 import type { PanelSize, SizeMap } from "./size";
 
+export { messageOf } from "../shared/errors";
 export * from "./components";
 export * from "./format";
 export * from "./grow";
 export * from "./hooks";
 export * from "./metric";
 export * from "./quotes";
+export {
+  defineSettings,
+  type InferSettings,
+  parseNamedList,
+  type SettingSpec,
+  type SettingsSchema,
+  timeZoneCity,
+} from "./settings";
+export { type GridSize, type PanelSize, SIZES, type SizeMap } from "./size";
 export { tip } from "./tooltip";
-export { messageOf } from "../shared/errors";
-export { defineSettings, parseNamedList, timeZoneCity, type InferSettings, type SettingSpec, type SettingsSchema } from "./settings";
-export { SIZES, type GridSize, type PanelSize, type SizeMap } from "./size";
 
 export interface WidgetProps<D = undefined, S extends SettingsSchema = {}, Z extends SizeMap = SizeMap> {
   /** Latest result of the widget's `server.ts`. Always present (the host shows a loader until then). */

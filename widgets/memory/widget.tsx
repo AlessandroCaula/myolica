@@ -1,4 +1,4 @@
-import { defineWidget, formatBytes, formatPercent, MetricView, SIZES, toneFor, type Tone } from "@myolica/sdk";
+import { defineWidget, formatBytes, formatPercent, MetricView, SIZES, type Tone, toneFor } from "@myolica/sdk";
 import type { MemoryData } from "./server";
 
 const PRESSURE_TONE: Record<NonNullable<MemoryData["pressure"]>, Tone> = {

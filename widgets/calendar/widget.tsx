@@ -1,6 +1,6 @@
+import { defineSettings, defineWidget, type InferSettings, SIZES, TextButton, useNow } from "@myolica/sdk";
 import { useEffect, useMemo, useState } from "react";
-import { defineSettings, defineWidget, SIZES, TextButton, useNow, type InferSettings } from "@myolica/sdk";
-import { isWeekend, monthWeeks, rowWeek, sameDay, weekOf, type WeekStart } from "./dates";
+import { isWeekend, monthWeeks, rowWeek, sameDay, type WeekStart, weekOf } from "./dates";
 
 const settings = defineSettings({
   weekStart: {
@@ -10,7 +10,12 @@ const settings = defineSettings({
     label: "Week starts on",
     description: "The first day of each week's row.",
   },
-  weekNumbers: { type: "boolean", default: true, label: "Show week numbers", description: "Each week's number in the year, before its row." },
+  weekNumbers: {
+    type: "boolean",
+    default: true,
+    label: "Show week numbers",
+    description: "Each week's number in the year, before its row.",
+  },
 });
 
 type Settings = InferSettings<typeof settings>;
@@ -56,11 +61,22 @@ export default defineWidget()({
 /** Weekday, day number, month (and week number). */
 function Today({ date, settings }: { date: Date; settings: Settings }) {
   return (
-    <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", height: "100%", lineHeight: 1.1 }}>
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "center",
+        alignItems: "center",
+        height: "100%",
+        lineHeight: 1.1,
+      }}
+    >
       <span style={{ color: ACCENT, fontSize: "min(13cqh, 14cqw)", fontWeight: 600, textTransform: "uppercase" }}>
         {WEEKDAY.format(date)}
       </span>
-      <span style={{ fontSize: "min(52cqh, 44cqw)", fontWeight: 300, lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>
+      <span
+        style={{ fontSize: "min(52cqh, 44cqw)", fontWeight: 300, lineHeight: 1, fontVariantNumeric: "tabular-nums" }}
+      >
         {date.getDate()}
       </span>
       <span className="sdk-muted" style={{ fontSize: "min(12cqh, 12cqw)", whiteSpace: "nowrap" }}>
@@ -75,9 +91,23 @@ function Today({ date, settings }: { date: Date; settings: Settings }) {
 function Week({ today, settings }: { today: Date; settings: Settings }) {
   const days = useMemo(() => weekOf(today, settings.weekStart), [today.getTime(), settings.weekStart]);
   return (
-    <div style={{ flex: 1, minWidth: 0, display: "grid", gridTemplateColumns: "repeat(7, 1fr)", rowGap: "6cqh", textAlign: "center", fontSize: "min(15cqh, 4.5cqw)" }}>
+    <div
+      style={{
+        flex: 1,
+        minWidth: 0,
+        display: "grid",
+        gridTemplateColumns: "repeat(7, 1fr)",
+        rowGap: "6cqh",
+        textAlign: "center",
+        fontSize: "min(15cqh, 4.5cqw)",
+      }}
+    >
       {days.map((day) => (
-        <span key={`l${day.getDay()}`} className={isWeekend(day) ? "sdk-faint" : "sdk-muted"} style={{ fontSize: "0.8em" }}>
+        <span
+          key={`l${day.getDay()}`}
+          className={isWeekend(day) ? "sdk-faint" : "sdk-muted"}
+          style={{ fontSize: "0.8em" }}
+        >
           {WEEKDAY_LETTER.format(day)}
         </span>
       ))}
@@ -112,14 +142,22 @@ function Month({ today, settings }: { today: Date; settings: Settings }) {
     <div className="sdk-col" style={{ gap: "3cqh" }}>
       <div className="sdk-row" style={{ fontSize: "min(8cqh, 7cqw)" }}>
         <span style={{ fontWeight: 600 }}>
-          {offset === 0 ? MONTH_YEAR.format(shown) : (
-            <TextButton title="Back to this month" onClick={() => setOffset(0)}>{MONTH_YEAR.format(shown)}</TextButton>
+          {offset === 0 ? (
+            MONTH_YEAR.format(shown)
+          ) : (
+            <TextButton title="Back to this month" onClick={() => setOffset(0)}>
+              {MONTH_YEAR.format(shown)}
+            </TextButton>
           )}
         </span>
         <span className="sdk-muted" style={{ display: "flex", gap: "0.6em" }}>
           {offset === 0 && WEEKDAY.format(today)}
-          <TextButton title="Previous month" onClick={() => setOffset(offset - 1)}>‹</TextButton>
-          <TextButton title="Next month" onClick={() => setOffset(offset + 1)}>›</TextButton>
+          <TextButton title="Previous month" onClick={() => setOffset(offset - 1)}>
+            ‹
+          </TextButton>
+          <TextButton title="Next month" onClick={() => setOffset(offset + 1)}>
+            ›
+          </TextButton>
         </span>
       </div>
       <div
@@ -135,7 +173,11 @@ function Month({ today, settings }: { today: Date; settings: Settings }) {
       >
         {settings.weekNumbers && <span />}
         {weeks[0]!.map((day) => (
-          <span key={day.getDay()} className={isWeekend(day) ? "sdk-faint" : "sdk-muted"} style={{ ...cell, fontSize: "0.8em" }}>
+          <span
+            key={day.getDay()}
+            className={isWeekend(day) ? "sdk-faint" : "sdk-muted"}
+            style={{ ...cell, fontSize: "0.8em" }}
+          >
             {WEEKDAY_LETTER.format(day)}
           </span>
         ))}

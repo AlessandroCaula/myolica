@@ -1,8 +1,8 @@
-import { useState, type KeyboardEvent } from "react";
+import { type KeyboardEvent, useState } from "react";
+import { readStored, store } from "../../sdk/storage";
 import { messageOf } from "../../shared/errors";
 import type { DashboardConfig, DashboardSettings } from "../../shared/protocol";
 import { DEFAULT_TEXT_SIZE } from "../../shared/text-size";
-import { readStored, store } from "../../sdk/storage";
 import { importLayout, saveLayout } from "../api";
 import { showConfig } from "../store";
 import { showTheme } from "../theme";

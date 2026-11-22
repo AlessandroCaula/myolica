@@ -1,17 +1,25 @@
-import { useEffect, useRef, type ReactNode } from "react";
-import { defineSettings, defineWidget, Meter, SIZES, Stat, tip, useNow, useStoredState, type Tone } from "@myolica/sdk";
+import { defineSettings, defineWidget, Meter, SIZES, Stat, type Tone, tip, useNow, useStoredState } from "@myolica/sdk";
+import { type ReactNode, useEffect, useRef } from "react";
 import { chime, soundOff, soundOn } from "./chime";
 import { PauseIcon, PlayIcon, ResetIcon, SkipIcon } from "./icons";
-import { clock, IDLE, idle, remaining, running, settle, skip, toggle, type Lengths, type Timer } from "./timer";
+import { clock, IDLE, idle, type Lengths, remaining, running, settle, skip, type Timer, toggle } from "./timer";
 
 const settings = defineSettings({
   name: {
     type: "string",
     default: "",
     label: "Name",
-    description: 'Shown on the widget, to tell timers apart: one per screen, or one per kind of work. Example: "Deep work".',
+    description:
+      'Shown on the widget, to tell timers apart: one per screen, or one per kind of work. Example: "Deep work".',
   },
-  focusMinutes: { type: "number", default: 25, min: 1, max: 180, label: "Focus (minutes)", description: "How long each focus lasts." },
+  focusMinutes: {
+    type: "number",
+    default: 25,
+    min: 1,
+    max: 180,
+    label: "Focus (minutes)",
+    description: "How long each focus lasts.",
+  },
   breakMinutes: {
     type: "number",
     default: 5,
@@ -58,9 +66,14 @@ interface View {
  * waiting timer would look like one that never ran.
  */
 function describe(timer: Timer, focusMinutes: number, breakMinutes: number): Pick<View, "state" | "tone" | "next"> {
-  if (timer.breakEnded !== undefined) return { state: "Break over", tone: "warn", next: `Since ${TIME.format(timer.breakEnded)}` };
+  if (timer.breakEnded !== undefined)
+    return { state: "Break over", tone: "warn", next: `Since ${TIME.format(timer.breakEnded)}` };
   if (timer.endsAt === undefined) {
-    return { state: idle(timer) ? "Focus" : "Paused", tone: "muted", next: `${focusMinutes} min focus · ${breakMinutes} min break` };
+    return {
+      state: idle(timer) ? "Focus" : "Paused",
+      tone: "muted",
+      next: `${focusMinutes} min focus · ${breakMinutes} min break`,
+    };
   }
   const at = TIME.format(timer.endsAt);
   return timer.phase === "focus"
@@ -74,7 +87,14 @@ function describe(timer: Timer, focusMinutes: number, breakMinutes: number): Pic
  */
 function IconButton({ name, onClick, children }: { name: string; onClick: () => void; children: ReactNode }) {
   return (
-    <button type="button" className="sdk-text-button" aria-label={name} onClick={onClick} {...tip(name)} style={{ display: "flex" }}>
+    <button
+      type="button"
+      className="sdk-text-button"
+      aria-label={name}
+      onClick={onClick}
+      {...tip(name)}
+      style={{ display: "flex" }}
+    >
       {children}
     </button>
   );
@@ -196,14 +216,21 @@ function Layout({ view, name, size }: { view: View; name: string; size: "small" 
 
   return (
     <div className="sdk-col" style={{ justifyContent: "center", gap: 16 }}>
-      <span className="sdk-text-lg" style={{ fontWeight: 500 }}>{label}</span>
+      <span className="sdk-text-lg" style={{ fontWeight: 500 }}>
+        {label}
+      </span>
       {time}
       {progress}
       {/* The buttons in the middle, sessions today at the right. */}
-      <div className="sdk-text-xl" style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", gap: 12, marginTop: 8 }}>
+      <div
+        className="sdk-text-xl"
+        style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", gap: 12, marginTop: 8 }}
+      >
         <span />
         <Controls view={view} />
-        <span className="sdk-muted sdk-text-sm" style={{ justifySelf: "end" }}>{finished}</span>
+        <span className="sdk-muted sdk-text-sm" style={{ justifySelf: "end" }}>
+          {finished}
+        </span>
       </div>
     </div>
   );

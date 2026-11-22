@@ -1,6 +1,6 @@
-import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { type RefObject, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { InstanceContext, storedStateKey } from "./context";
-import { observeSize, type BoxSize } from "./resize";
+import { type BoxSize, observeSize } from "./resize";
 import { readStored, store } from "./storage";
 
 export type { BoxSize } from "./resize";

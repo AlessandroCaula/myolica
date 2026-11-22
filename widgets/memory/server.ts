@@ -1,5 +1,5 @@
 import os from "node:os";
-import { defineServer, run, type DataOf, type ServerContext } from "@myolica/sdk/server";
+import { type DataOf, defineServer, run, type ServerContext } from "@myolica/sdk/server";
 
 const HISTORY = 60;
 /**
@@ -82,7 +82,10 @@ const server = defineServer({
   // For the README's pictures: a 16 GB machine about two-thirds full, steady.
   demo: () => {
     const total = 16 * 2 ** 30;
-    const history = Array.from({ length: HISTORY }, (_, i) => Math.round((0.66 + 0.01 * Math.sin(i / 6)) * 1000) / 1000);
+    const history = Array.from(
+      { length: HISTORY },
+      (_, i) => Math.round((0.66 + 0.01 * Math.sin(i / 6)) * 1000) / 1000,
+    );
     const fraction = history.at(-1)!;
     return {
       total,

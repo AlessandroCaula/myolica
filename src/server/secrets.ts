@@ -32,10 +32,15 @@ export class Secrets {
     try {
       const raw: unknown = await Bun.file(this.file).json();
       if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("not an object");
-      this.saved = Object.fromEntries(Object.entries(raw).filter(([, value]) => isKeyValue(value))) as Record<string, string>;
+      this.saved = Object.fromEntries(Object.entries(raw).filter(([, value]) => isKeyValue(value))) as Record<
+        string,
+        string
+      >;
       await chmod(this.file, PRIVATE); // in case it was created or copied with wider permissions
     } catch (err) {
-      console.error(`API keys file ignored (${this.file}): ${err instanceof SyntaxError ? "not valid JSON" : "unreadable"}`);
+      console.error(
+        `API keys file ignored (${this.file}): ${err instanceof SyntaxError ? "not valid JSON" : "unreadable"}`,
+      );
     }
   }
 

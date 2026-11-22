@@ -6,7 +6,7 @@
 // Prices are in euro for every zone; the zone's own currency comes from the European Central Bank's daily
 // reference rate, through the Frankfurter API (no key).
 
-import { defineServer, fetchJson, HttpError, localZone, type DataOf, type ServerContext } from "@myolica/sdk/server";
+import { type DataOf, defineServer, fetchJson, HttpError, localZone, type ServerContext } from "@myolica/sdk/server";
 import { demo } from "./demo";
 import type { ElectricitySettings } from "./widget";
 import { AUTO_ZONE, countryForTimeZone, currencyOf, zoneFor } from "./zones";
@@ -64,9 +64,16 @@ async function unitFor(zone: string, inEuro: boolean) {
   const latest = await latestRates().catch(() => undefined);
   const rate = latest?.rates[currency];
   if (!latest || rate === undefined) {
-    return { ...euro, note: latest ? `No exchange rate for ${currency}: shown in euro` : "Exchange rate unavailable: shown in euro" };
+    return {
+      ...euro,
+      note: latest ? `No exchange rate for ${currency}: shown in euro` : "Exchange rate unavailable: shown in euro",
+    };
   }
-  return { unit: `${currency}/kWh`, perMWh: rate / 1000, note: `ECB rate of ${latest.date}: 1 EUR = ${rate} ${currency}` };
+  return {
+    unit: `${currency}/kWh`,
+    perMWh: rate / 1000,
+    note: `ECB rate of ${latest.date}: 1 EUR = ${rate} ${currency}`,
+  };
 }
 
 /** What the widget shows: a zone's hourly prices. */
