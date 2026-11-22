@@ -75,7 +75,9 @@ await Bun.write(
 <plist version="1.0">
 <dict>
   <key>CFBundleName</key><string>Myolica</string>
-  <key>CFBundleIdentifier</key><string>app.myolica</string>
+  <!-- Where macOS files the app's window size and storage: a domain the owner controls (their GitHub Pages
+       address), reversed. Never change it after a release, or every user's app starts over. -->
+  <key>CFBundleIdentifier</key><string>io.github.alessandrocaula.myolica</string>
   <key>CFBundleExecutable</key><string>Myolica</string>
   <key>CFBundleIconFile</key><string>Myolica</string>
   <key>CFBundlePackageType</key><string>APPL</string>
