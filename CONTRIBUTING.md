@@ -27,7 +27,8 @@ You need [Bun](https://bun.sh) 1.4 or later.
 ```sh
 bun install
 bun run dev          # the dashboard at http://127.0.0.1:7777, reloading as you edit
-bun run check        # the types and the tests (*.test.ts, next to the code they test)
+bun run check        # formatting and lint, the types and the tests (*.test.ts, next to the code they test)
+bun run format       # formats the code and sorts the imports (Biome; editors with its extension do it on save)
 ```
 
 `bun run dev` uses your own layout, `config/dashboard.json`. To test without touching it, run a second server with
@@ -242,7 +243,8 @@ They keep the widgets looking and behaving alike, and the dashboard light.
    `--hover=<selector>` to test interaction. Screenshots need Google Chrome; for another Chromium-based browser (Edge,
    Brave, Chromium), put `CHROME_PATH=/path/to/browser` before the command.
 2. **Logic** (parsing, dates, what's picked) gets a `*.test.ts` next to it. Screens are checked with screenshots.
-3. **Checks:** `bun run check` passes.
+3. **Checks:** `bun run check` passes. It includes formatting and lint: run `bun run format` first, and CI refuses
+   code that isn't formatted the same way.
 4. **The README:** a new widget, a changed title, description, source, layout or setting, or a widget that looks
    different needs `bun run readme --images`. It rewrites the README's widget list and retakes the pictures (about
    4 min); look at the new ones before committing. CI only checks that the list is current and every picture

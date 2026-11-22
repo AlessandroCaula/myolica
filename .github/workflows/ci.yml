@@ -1,4 +1,4 @@
-# Checks every push and pull request: the widget registry is generated, then typecheck, tests and the page build.
+# Checks every push and pull request: formatting and lint, the widget registry, typecheck, tests and the page build.
 # Linux always; macOS (the main target, but 10× the minutes on a private repo) only for main.
 name: CI
 
@@ -20,6 +20,8 @@ jobs:
         with:
           bun-version: 1.4.4
       - run: bun install --frozen-lockfile
+      # Formatting and lint (Biome): code that isn't formatted or breaks a rule fails here. `bun run format` fixes most.
+      - run: bun run lint
       # Also generates the widget registry (`*.gen.ts`, not committed), which the tests need.
       - run: bun run typecheck
       - run: bun test
