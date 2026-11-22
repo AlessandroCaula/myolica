@@ -98,7 +98,10 @@ export function useWidgetState(id: string): WidgetState | undefined {
   const subscribe = useCallback(
     (listener: Listener) => {
       let set = widgetListeners.get(id);
-      if (!set) widgetListeners.set(id, (set = new Set()));
+      if (!set) {
+        set = new Set();
+        widgetListeners.set(id, set);
+      }
       set.add(listener);
       return () => set.delete(listener);
     },

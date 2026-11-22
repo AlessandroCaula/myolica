@@ -248,7 +248,7 @@ export default defineWidget<WeatherData>()({
   defaultSize: "forecast",
   settings,
 
-  Component({ data, size, settings }) {
+  Component({ data, size }) {
     // "Automatic" is decided by the server, which sends the units it asked for.
     const { units } = data;
     const [index, setIndex] = useChoice("location", data.locations.length);

@@ -150,6 +150,7 @@ export function ThemeSettings(props: { settings: DashboardSettings; onChange: (p
           custom &&
           editing && (
             <>
+              {/* biome-ignore lint/a11y/noLabelWithoutControl: NameField renders the input, inside this label */}
               <label>
                 Name
                 {/* A new key per theme: the field starts again from the chosen theme's name. */}

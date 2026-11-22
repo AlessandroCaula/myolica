@@ -41,7 +41,7 @@ async function write(outFile: string, lines: string[]) {
   const path = join(ROOT, outFile);
   const from = (name: string, file: string) =>
     relative(join(path, ".."), join(WIDGETS_DIR, name, file)).replaceAll("\\", "/");
-  const content = HEADER + lines.join("\n").replaceAll(/\{\{(.+?):(.+?)\}\}/g, (_, n, f) => from(n, f)) + "\n";
+  const content = `${HEADER}${lines.join("\n").replaceAll(/\{\{(.+?):(.+?)\}\}/g, (_, n, f) => from(n, f))}\n`;
   await Bun.write(path, content);
 }
 

@@ -151,6 +151,7 @@ export function Select(props: {
         <span aria-hidden="true">▾</span>
       </button>
       {open && (
+        // biome-ignore lint/a11y/noStaticElementInteractions: catches the arrow keys and Enter from the search field and the list (ARIA listbox)
         <div ref={pop} className="edit-select-pop" onKeyDown={onKeyDown}>
           {searchable && (
             <input
@@ -169,6 +170,7 @@ export function Select(props: {
           <ul
             ref={list}
             id={`${id}-list`}
+            // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the ARIA listbox pattern: a list of options
             role="listbox"
             tabIndex={-1}
             aria-labelledby={props.bare ? undefined : `${id}-label`}
@@ -184,8 +186,11 @@ export function Select(props: {
                     {heading}
                   </li>
                 ),
+                // biome-ignore lint/a11y/useFocusableInteractive: options are chosen with the keys handled on the popup, as an ARIA listbox does
+                // biome-ignore lint/a11y/useKeyWithClickEvents: the same: Enter on the popup picks the highlighted option
                 <li
                   key={choice.value}
+                  // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the ARIA listbox pattern: each item is an option
                   role="option"
                   aria-selected={choice.value === props.value}
                   data-active={index === active || undefined}

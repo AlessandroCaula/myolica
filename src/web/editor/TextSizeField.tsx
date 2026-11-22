@@ -12,6 +12,7 @@ export function TextSizeField(props: { value: TextSize | undefined; onChange: (s
       {(labelId) => (
         <div className="edit-text-size-choices" role="radiogroup" aria-labelledby={labelId}>
           {TEXT_SIZES.map((size) => (
+            // biome-ignore lint/a11y/useSemanticElements: the ARIA radio pattern on styled buttons, each showing its own size
             <button
               key={size}
               type="button"

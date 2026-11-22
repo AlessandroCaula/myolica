@@ -1,4 +1,5 @@
 // The timer's button icons, drawn inline in the text's colour (no icon font or image), sized with the text.
+// biome-ignore-all lint/a11y/noSvgWithoutTitle: every icon is aria-hidden (BOX); the button around it has the name
 
 const BOX = { width: "1.15em", height: "1.15em", viewBox: "0 0 16 16", "aria-hidden": true } as const;
 

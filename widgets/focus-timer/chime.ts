@@ -25,7 +25,7 @@ export function soundOff(timer: object) {
 }
 
 export function chime() {
-  if (!audio || audio.state !== "running") return;
+  if (audio?.state !== "running") return;
   const start = audio.currentTime;
   [660, 880].forEach((frequency, i) => {
     const at = start + i * 0.2;

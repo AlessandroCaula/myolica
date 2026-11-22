@@ -1,4 +1,5 @@
 import { defineSettings, defineWidget, formatPercent, KeyValue, Meter, SIZES, Stat, tip, useElementSize, useNow } from "@myolica/sdk";
+import type { ReactNode } from "react";
 import { readPeriods, type Progress, type WeekStart } from "./progress";
 
 const settings = defineSettings({
@@ -96,7 +97,7 @@ export default defineWidget()({
     }
     const percent = (p: Progress) => formatPercent(p.fraction);
 
-    let rows;
+    let rows: ReactNode;
     if (size.name === "small") {
       if (periods.length === 1) return <Stat fill value={percent(periods[0]!)} label={periods[0]!.name} />;
       rows = <div className="sdk-text-md"><KeyValue items={periods.map((p) => [p.name, percent(p)] as const)} /></div>;

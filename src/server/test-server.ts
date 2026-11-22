@@ -46,11 +46,12 @@ async function start(dir: string, file: string, settings: Record<string, string>
   });
   const reader = (server.stdout as ReadableStream<Uint8Array>).getReader();
   let output = "";
-  let started: RegExpExecArray | null;
-  while (!(started = /running at (\S+)/.exec(output))) {
+  let started = /running at (\S+)/.exec(output);
+  while (!started) {
     const { value, done } = await reader.read();
     if (done) throw new Error(`The server didn't start: ${output}`);
     output += new TextDecoder().decode(value);
+    started = /running at (\S+)/.exec(output);
   }
   return {
     base: started[1]!.replace(/\/$/, ""),

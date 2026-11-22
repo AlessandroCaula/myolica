@@ -184,6 +184,7 @@ function NewTask(props: { focus: boolean; onAdd: (text: string) => void; onClose
   };
   return (
     <li style={ROW}>
+      {/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: disabled, so it can't be focused; it only lines the new row up with the others */}
       <input type="checkbox" disabled aria-hidden="true" style={{ ...CHECKBOX, opacity: 0.4 }} />
       <input
         ref={ref}

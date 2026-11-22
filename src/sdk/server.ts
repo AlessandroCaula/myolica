@@ -73,6 +73,7 @@ export function defineServer<D, S = {}, St = undefined>(
 }
 
 /** The data type produced by a server definition: `export type Data = DataOf<typeof server>`. */
+// biome-ignore lint/suspicious/noExplicitAny: matches any server part to read its data type; settings and state don't matter here
 export type DataOf<T> = T extends ServerDefinition<infer D, any, any> ? Awaited<D> : never;
 
 /**
@@ -82,7 +83,10 @@ export type DataOf<T> = T extends ServerDefinition<infer D, any, any> ? Awaited<
 export function seededRandom(seed: number): () => number {
   // Any number works as a seed: made a whole number from 1 to 2³¹ − 2, where this generator stays.
   let state = (Math.abs(Math.trunc(seed)) % 2147483646) + 1;
-  return () => (state = (state * 16807) % 2147483647) / 2147483647;
+  return () => {
+    state = (state * 16807) % 2147483647;
+    return state / 2147483647;
+  };
 }
 
 /** Run a command and return its stdout. Throws on non-zero exit. */

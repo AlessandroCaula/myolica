@@ -63,6 +63,7 @@ export interface WidgetDefinition<D = undefined, S extends SettingsSchema = {}, 
 }
 
 /** Type-erased definition, used by the host's widget registry (its `sizes` stay typed for layout math). */
+// biome-ignore lint/suspicious/noExplicitAny: the type-erased registry holds every widget, whatever its data, settings and layouts
 export type AnyWidgetDefinition = Omit<WidgetDefinition<any, any, any>, "sizes"> & { sizes: SizeMap };
 
 /**

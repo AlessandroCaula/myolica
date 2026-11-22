@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Myolica</title>
   <!-- Myolica: four maiolica tiles (the theme's pastels), like widgets on a board. -->
   <defs>
     <clipPath id="a"><rect x="7" y="7" width="23.5" height="23.5" rx="5"/></clipPath>
