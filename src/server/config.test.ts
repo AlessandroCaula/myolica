@@ -60,7 +60,6 @@ describe("validateConfig", () => {
     ["no cell size", withPart({ cell: undefined }), "`cell`"],
     ["a negative gap", withPart({ gap: -1 }), "`gap`"],
     ["no boards", withPart({ boards: [] }), "`boards`"],
-    ["the old format", { cell: valid.cell, gap: 10, grid: {}, widgets: [] }, "old format"],
     ["a widget without an id", withPart({ widgets: [{ type: "clock" }] }), "string `id`"],
     ["the same id twice", withPart({ widgets: [valid.widgets[0], valid.widgets[0]] }), "duplicate id"],
     ["an interval that isn't a duration", withPart({ widgets: [{ ...valid.widgets[0], interval: "often" }, valid.widgets[1]] }), "`interval`"],
@@ -100,8 +99,9 @@ describe("validateConfig: dashboard settings", () => {
     expect(validateConfig(withPart({ settings: {} }), types).settings).toBeUndefined();
   });
 
-  test("refuses a theme that doesn't exist", () => {
-    expect(() => validateConfig(withPart({ settings: { theme: "neon" } }), types)).toThrow("`settings.theme`");
+  test("a theme that no longer exists is left out, so the default shows", () => {
+    expect(validateConfig(withPart({ settings: { theme: "gipapi-dark", textSize: "large" } }), types).settings).toEqual({ textSize: "large" });
+    expect(validateConfig(withPart({ settings: { theme: "custom-7", themes: [theme({})] } }), types).settings?.theme).toBeUndefined();
   });
 
   // Theme colours go into the page's styles: only "#rrggbb", never anything that could load something.

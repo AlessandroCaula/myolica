@@ -64,6 +64,7 @@ export const Panel = memo(function Panel({ instance }: { instance: PlacedWidget 
           <h2>{instance.title ?? definition.title}</h2>
         </header>
       )}
+      {/* The last update failed (the panel still shows older data): the reason on hover, and in the widget's settings. */}
       {state?.error && <span className="panel-status" {...tip(state.error)} />}
       <div className="panel-body">
         {!size ? (

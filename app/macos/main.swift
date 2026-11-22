@@ -4,8 +4,8 @@
 // server as a child process, with the user's files (layout, API keys, .env) in ~/Library/Application Support/Myolica,
 // and shows the dashboard in a WebKit window (the system's own engine, nothing bundled). Quitting
 // stops the server. Closing the window keeps the app in the menu bar: with no dashboard open the server runs
-// no widgets, so a closed window costs almost nothing. If a server already answers on the port (e.g.
-// `bun run dev`), the app shows that one and leaves it alone.
+// no widgets, so a closed window costs almost nothing. If Myolica already answers on the port (e.g.
+// `bun run dev`), the app shows that one and leaves it alone; another program there is never shown.
 
 import AppKit
 import UniformTypeIdentifiers
@@ -53,7 +53,11 @@ final class Server {
 
   /// Returns why it couldn't start, or nil once the server answers.
   private func startNow() -> String? {
-    if answers() { return nil }
+    switch probe() {
+    case .myolica: return nil
+    case .other: return "Another program is using port \(setup.port). Quit it, then open Myolica again."
+    case .nothing: break
+    }
     do {
       let output = try openLog()
       try FileManager.default.createDirectory(at: setup.data, withIntermediateDirectories: true)
@@ -63,7 +67,7 @@ final class Server {
     }
     // The server is usually up in well under a second; give a slow first start some room.
     for _ in 0..<100 {
-      if answers() { return nil }
+      if probe() == .myolica { return nil }
       if process?.isRunning == false { return "The server stopped while starting." }
       Thread.sleep(forTimeInterval: 0.1)
     }
@@ -99,18 +103,25 @@ final class Server {
     return try FileHandle(forWritingTo: Server.log)
   }
 
-  /// Whether the dashboard answers on the port.
-  private func answers() -> Bool {
-    var request = URLRequest(url: url)
+  /// What answers on the port.
+  private enum Answer { case nothing, myolica, other }
+
+  /// Asks the port for something only Myolica has (`/api/keys`, as JSON), so another program there is never shown
+  /// as the dashboard.
+  private func probe() -> Answer {
+    var request = URLRequest(url: url.appendingPathComponent("api/keys"))
     request.timeoutInterval = 1
     let finished = DispatchSemaphore(value: 0)
-    var ok = false
+    var answer = Answer.nothing
     URLSession.shared.dataTask(with: request) { _, response, _ in
-      ok = (response as? HTTPURLResponse)?.statusCode == 200
+      if let response = response as? HTTPURLResponse {
+        let json = response.value(forHTTPHeaderField: "Content-Type")?.hasPrefix("application/json") ?? false
+        answer = response.statusCode == 200 && json ? .myolica : .other
+      }
       finished.signal()
     }.resume()
     finished.wait()
-    return ok
+    return answer
   }
 }
 

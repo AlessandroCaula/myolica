@@ -16,7 +16,6 @@ import {
   isCustomColors,
   isCustomThemeId,
   MAX_THEME_NAME,
-  THEMES,
   type CustomColors,
   type CustomTheme,
 } from "../shared/themes";
@@ -78,9 +77,6 @@ export function watchConfig(onChange: () => void): () => void {
  */
 export function validateConfig(raw: unknown, knownTypes: ReadonlySet<string>): DashboardConfig {
   const { cell, gap, settings, widgets, boards, lastSettings } = (raw ?? {}) as Partial<DashboardConfig>;
-  if (raw && typeof raw === "object" && "grid" in raw && !boards) {
-    throw new Error("old format (one `grid`, positions on each widget). Move positions into `boards` like config/default.json");
-  }
   if (!cell || !isPositiveInt(cell.w) || !isPositiveInt(cell.h)) throw new Error("`cell` needs positive integer `w`/`h` (px)");
   if (!isNonNegativeInt(gap)) throw new Error("`gap` must be an integer >= 0");
   const cleanSettings = validateSettings(settings);
@@ -163,16 +159,16 @@ function validateSettings(settings: unknown): DashboardSettings | undefined {
   if (typeof settings !== "object" || settings === null || Array.isArray(settings)) throw new Error("`settings` must be an object");
   const { theme, themes, textSize, location } = settings as DashboardSettings;
   const custom = themes === undefined ? [] : validateThemes(themes);
-  if (theme !== undefined && !isBuiltInTheme(theme) && !custom.some((own) => own.id === theme)) {
-    throw new Error(`\`settings.theme\` must be one of ${THEMES.join(", ")} or the id of one of \`settings.themes\``);
-  }
+  // A theme that no longer exists (a built-in one removed by an update) shows the default, as on the page: a
+  // dashboard never stops loading over its colours.
+  const known = isBuiltInTheme(theme) || custom.some((own) => own.id === theme);
   if (textSize !== undefined && !isTextSize(textSize)) throw new Error(`\`settings.textSize\` must be one of ${TEXT_SIZES.join(", ")}`);
   const place = typeof location === "string" ? location.trim() : location;
   if (place !== undefined && (typeof place !== "string" || place.length > MAX_LOCATION)) {
     throw new Error(`\`settings.location\` must be a place name of at most ${MAX_LOCATION} characters`);
   }
   const clean: DashboardSettings = {
-    ...(theme !== undefined && { theme }),
+    ...(known && { theme }),
     ...(custom.length > 0 && { themes: custom }),
     ...(textSize !== undefined && { textSize }),
     ...(place && { location: place }),

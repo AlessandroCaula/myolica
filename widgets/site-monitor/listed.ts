@@ -6,7 +6,7 @@ import { isService, SERVICES } from "./services";
 import type { SiteMonitorSettings } from "./widget";
 
 /**
- * The address to check: "myblog.dk" → https://myblog.dk/, "http://192.168.1.20:8123" as it is. Only http(s).
+ * The address to check: "example.com" → https://example.com/, "http://192.168.1.20:8123" as it is. Only http(s).
  * Undefined when it isn't a web address.
  */
 export function siteUrl(text: string): URL | undefined {

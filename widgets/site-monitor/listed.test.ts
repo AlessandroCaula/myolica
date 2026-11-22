@@ -11,9 +11,9 @@ const settings = (part: Partial<SiteMonitorSettings>): SiteMonitorSettings => ({
 });
 
 test("a site is known by its address as typed, and named by its name, else its host", () => {
-  const sites = listedSites(settings({ sites: "Blog: myblog.dk; http://192.168.1.20:8123; not an address" }));
+  const sites = listedSites(settings({ sites: "Blog: example.com; http://192.168.1.20:8123; not an address" }));
   expect(sites.map(({ address, name }) => [address, name])).toEqual([
-    ["myblog.dk", "Blog"],
+    ["example.com", "Blog"],
     ["http://192.168.1.20:8123", "192.168.1.20:8123"],
     ["not an address", "not an address"],
   ]);

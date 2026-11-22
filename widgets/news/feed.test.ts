@@ -28,6 +28,11 @@ describe("parseFeed", () => {
     expect(parseFeed(xml).headlines[0]!.title).toBe("Café — news now");
   });
 
+  test("a character code that doesn't exist stays as written, instead of failing the whole feed", () => {
+    const xml = `<rss><item><title>Odd &#99999999; &#x110000; code</title><link>https://a.example/</link></item></rss>`;
+    expect(parseFeed(xml).headlines[0]!.title).toBe("Odd &#99999999; &#x110000; code");
+  });
+
   // Links from the internet are clicked on the dashboard: only web addresses.
   test("skips items without a title or without an http(s) link", () => {
     const xml = `<rss>

@@ -27,6 +27,8 @@ const MAX_BACKOFF_MS = 10 * 60_000;
 const RETRY_MS = 60_000;
 /** The shortest time between two "Refresh now" of one widget. */
 const REFRESH_GAP_MS = 60_000;
+/** The longest "Refresh now" waits for its run before answering "still running": well under WebKit's ~60 s. */
+const MAX_REFRESH_WAIT_MS = 30_000;
 
 type Publish = (update: WidgetUpdate) => void;
 /** The API keys (see secrets.ts): read one, and record whether its service accepted it. */
@@ -62,6 +64,8 @@ class Job {
   private lastJson: string | undefined;
   /** The runs queued and in progress, one after another (resolves when the last ends, however it ends). */
   private queue: Promise<void> = Promise.resolve();
+  /** "Refresh now" requests waiting for the next run to end. */
+  private waiting: ((end: RefreshEnd) => void)[] = [];
   last: WidgetUpdate | undefined;
 
   constructor(
@@ -110,17 +114,47 @@ class Job {
     this.generation++;
     clearTimeout(this.timer);
     this.abort?.abort();
+    // The stopped run no longer counts: started again, it schedules its own (and "Refresh now" may start one).
+    this.running = false;
+    this.ended({ error: STOPPED });
   }
 
-  /** Runs now, unless it's running already. Returns why it can't, or undefined. */
-  refresh(): string | undefined {
+  /**
+   * "Refresh now": runs at once, or joins the run already under way (just as fresh). Returns why it can't run, or
+   * how that run ended: done (also when the data hadn't changed, which sends the page no update), its error, or still
+   * running when it takes longer than its time limit allows.
+   */
+  refresh(): string | Promise<RefreshEnd> {
     if (!this.active) return "Not shown on an open dashboard";
-    if (this.running) return undefined;
-    const wait = this.refreshedAt + REFRESH_GAP_MS - Date.now();
-    if (wait > 0) return `Refreshed just now: try again in ${Math.ceil(wait / 1000)} s`;
-    this.refreshedAt = Date.now();
-    this.schedule(0);
-    return undefined;
+    if (!this.running) {
+      const wait = this.refreshedAt + REFRESH_GAP_MS - Date.now();
+      if (wait > 0) return `Refreshed just now: try again in ${Math.ceil(wait / 1000)} s`;
+      this.refreshedAt = Date.now();
+      this.schedule(0);
+      // Counts as under way from now, not from when the timer fires: a second refresh meanwhile joins this run.
+      this.running = true;
+    }
+    return new Promise((resolve) => {
+      const answer = (end: RefreshEnd) => {
+        clearTimeout(timer);
+        resolve(end);
+      };
+      // Its time limit, plus as long again for the stopped run it may wait behind (after a settings change), but never
+      // more than the page's browser lets a request wait for an answer (WebKit gives up after about 60 s).
+      const timer = setTimeout(
+        () => {
+          this.waiting = this.waiting.filter((waiting) => waiting !== answer);
+          resolve({ running: true });
+        },
+        Math.min(2 * this.timeout + 1000, MAX_REFRESH_WAIT_MS),
+      );
+      this.waiting.push(answer);
+    });
+  }
+
+  /** Answers the "Refresh now" requests waiting for this run. */
+  private ended(end: RefreshEnd) {
+    for (const answer of this.waiting.splice(0)) answer(end);
   }
 
   /** Whether its widget declares this API key. */
@@ -152,7 +186,8 @@ class Job {
   }
 
   private async run(generation: number) {
-    // Stopped while it waited its turn (and maybe started again, with its own run queued).
+    // Stopped while it waited its turn (and maybe started again, with its own run queued). A stopped run answers no
+    // "Refresh now": stop() told those waiting already, and any waiting now are for the next run.
     if (generation !== this.generation) return;
     this.stale = false;
     this.startedAt = Date.now();
@@ -164,7 +199,6 @@ class Job {
         settings: this.settings,
         state: this.state,
         signal,
-        instanceId: this.instance.id,
         // Only the keys the widget declares.
         secret: (name) => (this.uses(name) ? this.keys.get(name) : undefined),
         reportKey: (name, accepted) => {
@@ -181,6 +215,7 @@ class Job {
         this.lastJson = json;
         this.emit({ id: this.instance.id, data, updatedAt: Date.now() });
       }
+      this.ended({ done: true });
     } catch (err) {
       // Cancelled by `stop()`, not a failure (a timeout still is one).
       if (stopped.signal.aborted) return;
@@ -189,6 +224,7 @@ class Job {
       const message = signal.aborted ? `The data source didn't answer within ${seconds(this.timeout)}` : messageOf(err);
       console.warn(`[${this.instance.id}] ${message}`);
       this.emit({ id: this.instance.id, error: message, updatedAt: Date.now() });
+      this.ended({ error: message });
     } finally {
       if (generation === this.generation) this.running = false;
     }
@@ -207,6 +243,12 @@ class Job {
 }
 
 const seconds = (ms: number) => `${Math.max(1, Math.round(ms / 1000))} s`;
+
+/** How the run a "Refresh now" waited for ended. */
+export type RefreshEnd = { done: true } | { error: string } | { running: true };
+
+/** What a "Refresh now" waiting for a run hears when the run is stopped (settings changed, no dashboard shows it). */
+const STOPPED = "Stopped before it finished";
 
 /**
  * Identity of a job: if any of this changes, the job is recreated. The location too, for every widget: it changes
@@ -252,8 +294,8 @@ export class Scheduler {
     for (const [id, job] of this.jobs) ids.has(id) ? job.start() : job.stop();
   }
 
-  /** "Refresh now" for one widget. Returns why it can't run, or undefined when it does (or already is). */
-  refresh(id: string): string | undefined {
+  /** "Refresh now" for one widget: why it can't run, or how its run ended. See `Job.refresh`. */
+  refresh(id: string): string | Promise<RefreshEnd> {
     const job = this.jobs.get(id);
     return job ? job.refresh() : "Save the layout first";
   }

@@ -5,7 +5,7 @@
 @import "./editor/editor.css";
 
 :root {
-  /* Warm, muted dark theme with pastel accents (after the owner's terminal palette). */
+  /* Dark: warm and muted, with pastel accents. */
   --bg: #262427;
   --panel: #1f1d20;
   --border: #3c3836;
@@ -123,39 +123,6 @@
   --warn: #e8b45a;
   --crit: #ec8b6e;
   --accent: #ec8b6e;
-  color-scheme: dark;
-}
-
-/* Gipapi lite and dark, after the GPAP platform's own styles: neutral greys and cream, lavender for data and
-   highlights, and the palette's sage for what's fine (up, rising, cheap); what's degraded or down is violet, the
-   strongest shade for down (darkest on the light theme, brightest on the dark one). */
-:root[data-theme="gipapi-lite"] {
-  --bg: #fafaf0;
-  --panel: #ffffff;
-  --border: #e5e5e5;
-  --text: #0a0a0a;
-  --muted: #737373;
-  --faint: #a3a3a3;
-  --info: #5a60b0;
-  --ok: #457560;
-  --warn: #6b70b8;
-  --crit: #262c73;
-  --accent: #3d4592;
-  color-scheme: light;
-}
-
-:root[data-theme="gipapi-dark"] {
-  --bg: #1a1d19;
-  --panel: #252a23;
-  --border: #414539;
-  --text: #fafaf0;
-  --muted: #a8ada3;
-  --faint: #6b7066;
-  --info: #b3b3f1;
-  --ok: #92bb9f;
-  --warn: #8a8ed0;
-  --crit: #c9c9f7;
-  --accent: #b3b3f1;
   color-scheme: dark;
 }
 

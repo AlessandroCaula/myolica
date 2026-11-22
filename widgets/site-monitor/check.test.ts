@@ -62,7 +62,7 @@ test("reasons from Bun's errors", () => {
 });
 
 test("addresses: https added when missing, only http(s)", () => {
-  expect(siteUrl("myblog.dk")?.href).toBe("https://myblog.dk/");
+  expect(siteUrl("example.com")?.href).toBe("https://example.com/");
   expect(siteUrl("http://192.168.1.20:8123")?.href).toBe("http://192.168.1.20:8123/");
   expect(siteUrl("ftp://files.example.com")).toBeUndefined();
   expect(siteUrl("not an address")).toBeUndefined();

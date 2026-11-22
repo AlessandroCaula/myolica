@@ -8,7 +8,7 @@ const settings = defineSettings({
     item: "chart",
     named: true,
     placeholder: "Global",
-    default: "World: Global; United States",
+    default: "World: Global",
     label: "Charts",
     description:
       '"Global", or a country by name or two-letter code ("Italy", "Japan", "gb"). Click the name on the widget ' +
@@ -108,18 +108,18 @@ export default defineWidget<MusicChartsData>()({
       // One column: a cover per row would leave the title a few letters, so only the #1 has one, and titles take
       // two lines rather than being cut.
       return (
-        <div className="sdk-col" style={{ gap: 6 }}>
+        <div className="sdk-col" style={{ gap: 4 }}>
           <span className="sdk-muted sdk-text-xs">
             <NextButton names={names} selected={index} onSelect={setIndex} compact />
           </span>
-          <Cover src={chart.topCover} size={64} />
+          <Cover src={chart.topCover} size={48} />
           <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
             <WebLink className="sdk-list-title" href={top.link} style={{ "--lines": 2, fontWeight: 500 } as CSSProperties}>
               {top.title}
             </WebLink>
             <span className="sdk-list-meta">{top.artist}</span>
           </div>
-          <div className="sdk-fill" style={{ marginTop: 4 }}>
+          <div className="sdk-fill">
             <ul className="sdk-list sdk-list-fill" style={{ rowGap: 8 }}>
               {rest.map((t, i) => (
                 <li key={t.id} style={{ flexDirection: "row", alignItems: "baseline", gap: 6 }}>

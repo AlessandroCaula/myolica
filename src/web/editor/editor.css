@@ -633,6 +633,14 @@ button.edit-primary {
   flex: 1;
 }
 
+.edit-form small.edit-status-done {
+  color: var(--ok);
+}
+
+.edit-form small.edit-status-failed {
+  color: var(--crit);
+}
+
 .edit-text-size-choices {
   display: flex;
   flex: none;

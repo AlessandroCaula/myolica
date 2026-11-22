@@ -89,7 +89,7 @@ comment in `src/sdk/` saying how to use it. The main ones:
   - Problems: `FailedNote`.
 - **Hooks:** `useNow(step)`, `useElementSize()`, `useStoredState`, `useChoice`.
 - **Helpers:** `formatBytes` / `formatPercent` / `formatChange` / `formatDuration` / `formatAge`, `localDay`,
-  `tip(text)`, `parseNamedList`, `toneFor`.
+  `tip(text)`, `parseNamedList`, `toneFor`, `growingSize`.
 - **CSS classes:** `sdk-text-xs` … `sdk-text-2xl`, `sdk-muted`, `sdk-faint`, `sdk-row`, `sdk-col`, `sdk-spread`,
   `sdk-fill`, `sdk-list-fill`, `sdk-ellipsis`, `sdk-hover` + `sdk-hover-only`.
 - **Server:**
@@ -129,7 +129,8 @@ They keep the widgets looking and behaving alike, and the dashboard light.
   `optionLabel`; `type: "timeZone"` for time zones.
 - **A place:** turned into coordinates with `findPlace`. Leave the widget's own place empty by default, and use the
   dashboard's location (`ctx.location`) then.
-- **API keys:** declared in the widget's `keys` by name, with `service`, `purpose`, `signup` (a link) and
+- **API keys:** declared in the widget's `keys` by a name nobody has set for something else (not `GITHUB_TOKEN`,
+  which many shells already export: `MYOLICA_GITHUB_TOKEN`), with `service`, `purpose`, `signup` (a link) and
   `required` when the widget can't work without it (see `widgets/pull-requests/`). The user enters it in Settings → API
   keys. Read it with `ctx.secret(name)`, never `process.env`, and call `ctx.reportKey(name, false)` when the service
   refuses it (`true` when it works). Never send a key, or anything containing it, to the browser, and never log it.
@@ -142,7 +143,8 @@ They keep the widgets looking and behaving alike, and the dashboard light.
 - Always pass `ctx.signal` to `fetchJson()`, `run()` and the like.
 - `ctx.state` lasts across runs and across changes to the widget's settings, so a history isn't lost when a site is
   added. Drop what the new settings no longer need (the site monitor forgets removed sites).
-- Remote images go through `proxyImage(url)`: the page never loads remote files itself.
+- Remote images go through `proxyImage(url)` (web addresses only; anything else gives no picture): the page never
+  loads remote files itself.
 - React to a status (a rate limit, a refused key) with `err instanceof HttpError && err.status === 429`, never by
   reading the message.
 - Pick the longest `interval` that feels right (users can shorten it). Set `minInterval` when faster would hit an
@@ -188,7 +190,11 @@ They keep the widgets looking and behaving alike, and the dashboard light.
 - **A bigger panel gets more room, never bigger text.**
   - Extra room shows more content first: `<List fill>` / `sdk-list-fill` show as many whole rows as fit.
   - Otherwise the rows spread over it (`sdk-spread`).
-  - Only a single big number grows (`<Stat fill>`).
+  - Only a layout's single big number grows: `<Stat>`, or `fontSize: growingSize("lg", 30, 20)`. That's 30 % of
+    the panel's height or 20 % of its width, whichever is smaller, never below `lg` from the type scale. Pick the
+    floor so the content still fits with Large text: usually `lg` in a layout one cell tall, `xl` in a taller one.
+    Text beside the number can use `em` to follow it. A test fails on a growing size written by hand.
+  - Clock and Calendar are the exception: the time and the month are the whole panel, so all their text grows.
 - **Fill with information, not decoration:** don't stretch a chart to fill room.
 
 ### Interaction
@@ -233,12 +239,13 @@ They keep the widgets looking and behaving alike, and the dashboard light.
    ```
 
    Look at the image: text fits, nothing overlaps, bigger panels show more. Add `--click=<selector>` or
-   `--hover=<selector>` to test interaction.
+   `--hover=<selector>` to test interaction. Screenshots need Google Chrome; for another Chromium-based browser (Edge,
+   Brave, Chromium), put `CHROME_PATH=/path/to/browser` before the command.
 2. **Logic** (parsing, dates, what's picked) gets a `*.test.ts` next to it. Screens are checked with screenshots.
 3. **Checks:** `bun run check` passes.
 4. **The README:** a new widget, a changed title, description, source, layout or setting, or a widget that looks
-   different needs `bun run readme --images`. It rewrites the README's widget list and retakes the pictures (Chrome,
-   about 4 min); look at the new ones before committing. CI only checks that the list is current and every picture
+   different needs `bun run readme --images`. It rewrites the README's widget list and retakes the pictures (about
+   4 min); look at the new ones before committing. CI only checks that the list is current and every picture
    exists (`bun run readme --check`), not that the pictures are.
 
 ## Changing the rest of Myolica

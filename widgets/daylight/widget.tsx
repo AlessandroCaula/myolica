@@ -1,4 +1,13 @@
-import { defineSettings, defineWidget, formatDuration, KeyValue, SIZES, useNow, type InferSettings } from "@myolica/sdk";
+import {
+  defineSettings,
+  defineWidget,
+  formatDuration,
+  growingSize,
+  KeyValue,
+  SIZES,
+  useNow,
+  type InferSettings,
+} from "@myolica/sdk";
 import type { DaylightData } from "./server";
 
 const settings = defineSettings({
@@ -103,8 +112,8 @@ export default defineWidget<DaylightData>()({
     const time = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone });
     const at = (ms: number | undefined) => (ms === undefined ? "—" : time.format(ms));
     const change = today.length - data.yesterday;
-    // The times and the day's length are the widget's big numbers: their size in a 2×2, bigger in a bigger panel.
-    const big = { fontSize: "max(var(--text-xl), min(9cqh, 8cqw))" };
+    // The times and the day's length are the widget's big numbers, bigger in a bigger panel.
+    const big = { fontSize: size.name === "large" ? growingSize("xl", 9, 8) : growingSize("lg", 26, 25) };
 
     const times = (
       <div style={{ ...big, display: "grid", gridTemplateColumns: "auto auto", alignItems: "center", gap: "0.2em 0.35em" }}>

@@ -34,7 +34,7 @@
 - **Arrange it your way.** Press **E** (**⌘E** in the Mac app), then drag widgets to move them, drag a corner to
   resize, and add new ones from the gallery. Each widget shows more as it gets bigger.
 - **One board per screen.** A laptop, a portrait monitor and a big desk screen each get a board that fits them.
-- **Themes.** Nine built-in themes, or follow the system's light and dark mode, or make your own colours; three
+- **Themes.** Seven built-in themes, or follow the system's light and dark mode, or make your own colours; three
   text sizes.
 - **Lightweight.** Nothing runs while no dashboard is open, and a widget that isn't shown fetches nothing.
 - **Private by design.** No account and no cloud: your layout and keys stay on your computer, and only your computer
@@ -196,7 +196,7 @@ Click a widget to see it at each of its sizes.
 
 <img src=".github/readme/widgets/electricity.webp" alt="The Electricity widget at each of its sizes">
 
-**Data:** Energy-Charts (SMARD.de, CC BY 4.0); exchange rates: ECB via Frankfurter<br>
+**Data:** Energy-Charts (licence depends on the zone); exchange rates: ECB via Frankfurter<br>
 **Sizes:** small 1×1, tall 1×2, medium 2×1, wide 3×1, large 2×2, full 4×2
 
 | Setting | What it does |
@@ -233,7 +233,7 @@ Click a widget to see it at each of its sizes.
 
 **Data:** football-data.org, or ESPN (unofficial)<br>
 **Sizes:** small 1×1, tall 1×2, medium 2×1, wide 3×1, large 2×2, full 4×2<br>
-**API key:** [football-data.org](https://www.football-data.org/client/register), optional. Official results, fixtures and tables. Without it the widget uses ESPN.
+**API key:** [football-data.org](https://www.football-data.org/client/register) (`FOOTBALL_DATA_KEY` in `.env`), optional. Official results, fixtures and tables. Without it the widget uses ESPN.
 
 | Setting | What it does |
 |---|---|
@@ -317,7 +317,7 @@ Click a widget to see it at each of its sizes.
 
 **Data:** GitHub<br>
 **Sizes:** small 1×1, tall 1×2, medium 2×1, large 2×2, full 4×2<br>
-**API key:** [GitHub](https://github.com/settings/personal-access-tokens/new), needed. A fine-grained, read-only token: Pull requests, Issues, Actions and Commit statuses.
+**API key:** [GitHub](https://github.com/settings/personal-access-tokens/new) (`MYOLICA_GITHUB_TOKEN` in `.env`), needed. A fine-grained, read-only token: Pull requests, Issues, Actions and Commit statuses.
 
 | Setting | What it does |
 |---|---|
@@ -428,8 +428,10 @@ Click a widget to see it at each of its sizes.
 - **Only your computer can reach it.** The dashboard listens on `127.0.0.1`, and refuses requests that don't come from
   this computer or that come from another website open in your browser.
 - **What it contacts.** Each widget fetches only from the service named under it in the list above, and only while
-  it's on screen. Sources marked *unofficial* aren't public APIs and may stop working. The page itself loads nothing
-  from the internet.
+  it's on screen. Sources marked *unofficial* aren't public APIs: they may stop working and have their own terms.
+  Two of them are on the first board: Stocks (Yahoo Finance) and Music charts (kworb.net, with covers from Spotify);
+  remove those widgets if you'd rather not contact them. The page itself loads nothing from the internet.
+- **Found a security problem?** Please report it privately, as [SECURITY.md](SECURITY.md) explains.
 
 ## Write your own widget
 

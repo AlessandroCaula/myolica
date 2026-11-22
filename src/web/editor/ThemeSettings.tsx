@@ -27,8 +27,6 @@ const THEME_LABELS: Record<BuiltInTheme, string> = {
   night: "Night",
   dusk: "Dusk",
   espresso: "Espresso",
-  "gipapi-lite": "Gipapi lite",
-  "gipapi-dark": "Gipapi dark",
   system: "Follow system",
 };
 

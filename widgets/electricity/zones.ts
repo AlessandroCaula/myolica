@@ -1,77 +1,77 @@
 // Electricity is priced per bidding zone: one per country, except Denmark, Italy, Norway and Sweden, which
 // have several. A country name means the zone of its capital; a zone code picks any other.
 
+/** Each country by name (as the settings save it) and the zone of its capital. */
 const COUNTRIES: Record<string, string> = {
-  austria: "AT",
-  belgium: "BE",
-  bulgaria: "BG",
-  croatia: "HR",
-  czechia: "CZ",
-  "czech republic": "CZ",
-  denmark: "DK2",
-  estonia: "EE",
-  finland: "FI",
-  france: "FR",
-  germany: "DE-LU",
-  greece: "GR",
-  hungary: "HU",
-  italy: "IT-Centre-South",
-  latvia: "LV",
-  lithuania: "LT",
-  luxembourg: "DE-LU",
-  montenegro: "ME",
-  netherlands: "NL",
-  norway: "NO1",
-  poland: "PL",
-  portugal: "PT",
-  romania: "RO",
-  serbia: "RS",
-  slovakia: "SK",
-  slovenia: "SI",
-  spain: "ES",
-  sweden: "SE3",
-  switzerland: "CH",
+  Austria: "AT",
+  Belgium: "BE",
+  Bulgaria: "BG",
+  Croatia: "HR",
+  Czechia: "CZ",
+  Denmark: "DK2",
+  Estonia: "EE",
+  Finland: "FI",
+  France: "FR",
+  Germany: "DE-LU",
+  Greece: "GR",
+  Hungary: "HU",
+  Italy: "IT-Centre-South",
+  Latvia: "LV",
+  Lithuania: "LT",
+  Luxembourg: "DE-LU",
+  Montenegro: "ME",
+  Netherlands: "NL",
+  Norway: "NO1",
+  Poland: "PL",
+  Portugal: "PT",
+  Romania: "RO",
+  Serbia: "RS",
+  Slovakia: "SK",
+  Slovenia: "SI",
+  Spain: "ES",
+  Sweden: "SE3",
+  Switzerland: "CH",
 };
 
 /** The countries above by the time zone of their capital, for the "automatic" choice. */
 const TIME_ZONES: Record<string, string> = {
-  "Europe/Vienna": "austria",
-  "Europe/Brussels": "belgium",
-  "Europe/Sofia": "bulgaria",
-  "Europe/Zagreb": "croatia",
-  "Europe/Prague": "czechia",
-  "Europe/Copenhagen": "denmark",
-  "Europe/Tallinn": "estonia",
-  "Europe/Helsinki": "finland",
-  "Europe/Paris": "france",
-  "Europe/Berlin": "germany",
-  "Europe/Athens": "greece",
-  "Europe/Budapest": "hungary",
-  "Europe/Rome": "italy",
-  "Europe/Riga": "latvia",
-  "Europe/Vilnius": "lithuania",
-  "Europe/Luxembourg": "luxembourg",
-  "Europe/Podgorica": "montenegro",
-  "Europe/Amsterdam": "netherlands",
-  "Europe/Oslo": "norway",
-  "Europe/Warsaw": "poland",
-  "Europe/Lisbon": "portugal",
-  "Europe/Bucharest": "romania",
-  "Europe/Belgrade": "serbia",
-  "Europe/Bratislava": "slovakia",
-  "Europe/Ljubljana": "slovenia",
-  "Europe/Madrid": "spain",
-  "Europe/Stockholm": "sweden",
-  "Europe/Zurich": "switzerland",
+  "Europe/Vienna": "Austria",
+  "Europe/Brussels": "Belgium",
+  "Europe/Sofia": "Bulgaria",
+  "Europe/Zagreb": "Croatia",
+  "Europe/Prague": "Czechia",
+  "Europe/Copenhagen": "Denmark",
+  "Europe/Tallinn": "Estonia",
+  "Europe/Helsinki": "Finland",
+  "Europe/Paris": "France",
+  "Europe/Berlin": "Germany",
+  "Europe/Athens": "Greece",
+  "Europe/Budapest": "Hungary",
+  "Europe/Rome": "Italy",
+  "Europe/Riga": "Latvia",
+  "Europe/Vilnius": "Lithuania",
+  "Europe/Luxembourg": "Luxembourg",
+  "Europe/Podgorica": "Montenegro",
+  "Europe/Amsterdam": "Netherlands",
+  "Europe/Oslo": "Norway",
+  "Europe/Warsaw": "Poland",
+  "Europe/Lisbon": "Portugal",
+  "Europe/Bucharest": "Romania",
+  "Europe/Belgrade": "Serbia",
+  "Europe/Bratislava": "Slovakia",
+  "Europe/Ljubljana": "Slovenia",
+  "Europe/Madrid": "Spain",
+  "Europe/Stockholm": "Sweden",
+  "Europe/Zurich": "Switzerland",
 };
 
 /** The setting's first choice: the country of this computer's time zone. */
 export const AUTO_ZONE = "auto";
 
 /** "Europe/Warsaw" → "Poland"; undefined outside the countries with prices. */
-export const countryForTimeZone = (zone: string | undefined) => (zone && TIME_ZONES[zone] ? title(TIME_ZONES[zone]) : undefined);
+export const countryForTimeZone = (zone: string | undefined) => (zone ? TIME_ZONES[zone] : undefined);
 
-/** Zones besides the countries' own, so a code can be typed in any case ("it-north"). */
+/** The zones besides each country's own, by code. */
 const OTHER_ZONES = [
   "DK1",
   "IT-North",
@@ -89,42 +89,27 @@ const OTHER_ZONES = [
   "SE4",
 ];
 
-/** "poland" → "Poland": the value the settings dropdown saves for a country. */
-const title = (name: string) => name.replace(/\b\w/g, (letter) => letter.toUpperCase());
-
 /** Every choice for the settings dropdown: automatic, then the countries (by name) and the other zones (by code), by label. */
 export const ZONE_OPTIONS: readonly string[] = [
   AUTO_ZONE,
-  ...[
-    ...Object.keys(COUNTRIES)
-      .filter((name) => name !== "czech republic") // the same zone as Czechia
-      .map(title),
-    ...OTHER_ZONES,
-  ].sort((a, b) => zoneLabel(a).localeCompare(zoneLabel(b))),
+  ...[...Object.keys(COUNTRIES), ...OTHER_ZONES].sort((a, b) => zoneLabel(a).localeCompare(zoneLabel(b))),
 ];
 
 /** How a choice reads in the dropdown, so a country's zones sort together: "Sweden · SE3", "Sweden · SE1". */
 export function zoneLabel(value: string): string {
   if (value === AUTO_ZONE) return "Automatic (this computer's country)";
-  const country = COUNTRIES[value.toLowerCase()];
+  const country = COUNTRIES[value];
   if (country) return `${value} · ${country}`;
   const owner = Object.entries(COUNTRIES).find(([, zone]) => zone.slice(0, 2) === value.slice(0, 2))?.[0];
-  return owner ? `${title(owner)} · ${value}` : value;
+  return owner ? `${owner} · ${value}` : value;
 }
 
-const ZONES = new Map([...Object.values(COUNTRIES), ...OTHER_ZONES].map((zone) => [zone.toLowerCase(), zone]));
-
 /**
- * The bidding zone for what the user typed — a country ("italy" → IT-Centre-South) or a zone code ("dk1" → DK1) —
- * and how to name it on the widget ("Italy", "DK1").
+ * The bidding zone for a choice from the settings — a country ("Italy" → IT-Centre-South) or a zone code ("DK1") —
+ * and how to name it on the widget.
  */
-export function zoneFor(text: string): { code: string; name: string } {
-  const typed = text.trim();
-  const key = typed.toLowerCase();
-  const country = COUNTRIES[key];
-  if (country) return { code: country, name: typed.charAt(0).toUpperCase() + typed.slice(1) };
-  const code = ZONES.get(key) ?? typed;
-  return { code, name: code };
+export function zoneFor(choice: string): { code: string; name: string } {
+  return { code: COUNTRIES[choice] ?? choice, name: choice };
 }
 
 /** Zones that don't use the euro, by the code's first two letters; every other zone (Bulgaria since 2026) does. */

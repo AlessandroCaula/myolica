@@ -3,6 +3,7 @@ import {
   defineSettings,
   defineWidget,
   FailedNote,
+  growingSize,
   localDay,
   NextButton,
   QuoteColumn,
@@ -157,8 +158,9 @@ export default defineWidget<CurrencyData>()({
         <div className="sdk-col" style={{ justifyContent: "center", gap: 2, whiteSpace: "nowrap" }}>
           {/* Some room under the amount, so it reads as the question and the number as the answer. */}
           <div style={{ marginBottom: 12 }}>{from}</div>
-          {/* Shrinks for long amounts so the number always fits the width (a digit is about 0.6em wide). */}
-          <span style={{ fontSize: `min(26cqh, ${Math.min(18, 140 / value.length)}cqw)`, fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>
+          {/* Shrinks for long amounts so the number fits the width (a digit is about 0.6em wide): floor `sm`, not
+              `lg`, so even a 12-digit amount fits with Large text. */}
+          <span style={{ fontSize: growingSize("sm", 26, Math.min(18, 140 / value.length)), fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>
             {value}
           </span>
           <span className="sdk-text-sm">

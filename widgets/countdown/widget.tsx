@@ -31,10 +31,11 @@ export default defineWidget()({
 
   // small: what's left + name · medium: + the date · large: + full date and the span in weeks
   Component({ settings, size }) {
-    // Hourly is enough for days; every minute only when a timed date is less than a day away.
-    const upcoming = parseTarget(settings.date, new Date());
-    const now = useNow(upcoming && needsMinutes(upcoming, new Date()) ? 60_000 : 3_600_000);
+    // Hourly is enough for days; every minute only when a timed date is less than a day away. The step depends on
+    // the target, so the time is read before `useNow` (which only schedules the next re-render here).
+    const now = new Date();
     const target = parseTarget(settings.date, now);
+    useNow(target && needsMinutes(target, now) ? 60_000 : 3_600_000);
     if (!target) return <div className="sdk-muted sdk-text-sm">Set a date in the settings, e.g. "2026-12-24".</div>;
 
     const { value, unit } = remaining(target, now);

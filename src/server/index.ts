@@ -191,13 +191,19 @@ const server = Bun.serve({
         return new Response(null, { status: 204 });
       }),
     },
-    // "Refresh now" from a widget's settings: runs it at once; the new data arrives like any update.
+    // "Refresh now" from a widget's settings: runs it at once and answers when the run ends, so the page can say
+    // how it went even when the data hadn't changed (which sends no update). The new data arrives like any update.
     "/api/widgets/:id/refresh": {
-      POST: local((request: Bun.BunRequest<"/api/widgets/:id/refresh">) => {
+      POST: local(async (request: Bun.BunRequest<"/api/widgets/:id/refresh">, srv: Bun.Server<undefined>) => {
         const refused = refuseWrite(request);
         if (refused) return refused;
-        const problem = scheduler.refresh(request.params.id);
-        return problem ? Response.json({ error: problem }, { status: 409 }) : new Response(null, { status: 202 });
+        const run = scheduler.refresh(request.params.id);
+        if (typeof run === "string") return Response.json({ error: run }, { status: 409 });
+        // The run may take longer than Bun's idle limit (10 s) allows a quiet request; it answers in the end.
+        srv.timeout(request, 0);
+        const end = await run;
+        if ("error" in end) return Response.json({ error: end.error }, { status: 502 });
+        return new Response(null, { status: "running" in end ? 202 : 204 });
       }),
     },
   },

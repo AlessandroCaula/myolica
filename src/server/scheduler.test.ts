@@ -224,3 +224,104 @@ test("a stopped run that never ends holds up the restarted widget only until its
   scheduler.show(new Set());
   expect(events).toEqual(["start 1", "start 2", "end 2"]);
 });
+
+/** A widget that always sends the same data, or fails with "Down" while `failing` is set; `runs` counts its runs. */
+let failing = false;
+let runs = 0;
+const steady = {
+  definition: { settings: {} },
+  server: {
+    interval: "1h",
+    fetch: async () => {
+      await Bun.sleep(5);
+      runs++;
+      if (failing) throw new Error("Down");
+      return { same: true };
+    },
+  },
+} as unknown as ServerRegistryEntry;
+
+test("Refresh now answers when its run ends: done even with unchanged data, or the run's error", async () => {
+  const updates: WidgetUpdate[] = [];
+  const scheduler = new Scheduler({ steady }, (update) => updates.push(update));
+  scheduler.sync({ widgets: [{ id: "s", type: "steady" }] } as never);
+  expect(scheduler.refresh("s")).toBe("Not shown on an open dashboard");
+  expect(scheduler.refresh("nope")).toBe("Save the layout first");
+
+  scheduler.show(new Set(["s"]));
+  await until(() => updates.length === 1);
+  // The same data again sends no update, but the refresh still hears when it's done.
+  const before = runs;
+  expect(await scheduler.refresh("s")).toEqual({ done: true });
+  expect(runs).toBe(before + 1);
+  expect(updates).toHaveLength(1);
+  // A second one right after is refused, with how long to wait.
+  expect(scheduler.refresh("s")).toMatch(/^Refreshed just now: try again in \d+ s$/);
+  scheduler.show(new Set());
+});
+
+test("Refresh now hears a failed run's error, and that a stopped run didn't finish", async () => {
+  const started = () => {
+    const scheduler = new Scheduler({ steady }, () => {});
+    scheduler.sync({ widgets: [{ id: "s", type: "steady" }] } as never);
+    scheduler.show(new Set(["s"]));
+    return scheduler;
+  };
+  failing = true;
+  try {
+    const failed = started();
+    expect(await failed.refresh("s")).toEqual({ error: "Down" });
+    failed.show(new Set());
+
+    // The dashboard closes while it runs.
+    const stopped = started();
+    const run = stopped.refresh("s");
+    stopped.show(new Set());
+    expect(await run).toEqual({ error: "Stopped before it finished" });
+  } finally {
+    failing = false;
+  }
+});
+
+test("Refresh now after a dashboard reloads mid-run starts a run, rather than waiting for the stopped one", async () => {
+  // Runs take 1 s; its minimum interval is 1 s too, so a key change runs it again right after the first run.
+  const { scheduler, updates } = keyedScheduler({ MINE: "k" }, 1000);
+  scheduler.show(new Set(["a"]));
+  await until(() => updates.length === 1);
+  scheduler.rerunUsing("MINE");
+  // The page reloads halfway through that second run.
+  await Bun.sleep(500);
+  scheduler.show(new Set());
+  scheduler.show(new Set(["a"]));
+  // A new run starts after the stopped one ends: about 1.5 s, not the 21 s a wait for nothing would take.
+  const started = Date.now();
+  expect(await scheduler.refresh("a")).toEqual({ done: true });
+  expect(Date.now() - started).toBeLessThan(3000);
+  scheduler.show(new Set());
+});
+
+/** A widget whose server part ignores its time limit and never ends. */
+const stuck = {
+  definition: { settings: {} },
+  server: { interval: "1h", timeout: "50ms", fetch: () => new Promise(() => {}) },
+} as unknown as ServerRegistryEntry;
+
+test("Refresh now on a widget that never ends still answers: still running, not an error", async () => {
+  const scheduler = new Scheduler({ stuck }, () => {});
+  scheduler.sync({ widgets: [{ id: "x", type: "stuck" }] } as never);
+  scheduler.show(new Set(["x"]));
+  expect(await scheduler.refresh("x")).toEqual({ running: true });
+  scheduler.show(new Set());
+});
+
+test("Two refreshes at the same moment (two dashboards) both join one run", async () => {
+  const before = runs;
+  const scheduler = new Scheduler({ steady }, () => {});
+  scheduler.sync({ widgets: [{ id: "s", type: "steady" }] } as never);
+  scheduler.show(new Set(["s"]));
+  const [first, second] = [scheduler.refresh("s"), scheduler.refresh("s")];
+  expect(await first).toEqual({ done: true });
+  expect(await second).toEqual({ done: true });
+  expect(runs).toBe(before + 1);
+  scheduler.show(new Set());
+});

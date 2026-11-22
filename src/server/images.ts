@@ -3,6 +3,7 @@
 // bytes aren't kept here: the browser caches each image for good, since its address never changes.
 
 import { BROWSER_HEADERS, readBody } from "../sdk/http";
+import { isWebAddress } from "../shared/web-address";
 
 /** Enough for every image of every widget at once; the oldest are forgotten first. */
 const MAX_KNOWN = 2000;
@@ -21,8 +22,12 @@ const HEADERS = {
 /** Image id → remote URL. Ids are hashes of the URL, so they stay the same across restarts. */
 const known = new Map<string, string>();
 
-/** The page-local address of a remote image. Call it in `server.ts`, and send the result to the widget. */
-export function proxyImage(url: string): string {
+/**
+ * The page-local address of a remote image. Call it in `server.ts`, and send the result to the widget. Undefined for
+ * anything but a web address (http/https): the server never reads a `file:` or other local address for the page.
+ */
+export function proxyImage(url: string): string | undefined {
+  if (!isWebAddress(url)) return undefined;
   const id = Bun.hash(url).toString(36);
   known.delete(id); // re-inserted at the end: recently used images are forgotten last
   known.set(id, url);

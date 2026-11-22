@@ -2,7 +2,7 @@
 // once per working day around 16:00 CET. One request gives the last 30 days for every currency of the widget;
 // the page works out conversions and the other directions (USD → EUR) itself.
 
-import { defineServer, fetchJson, HttpError, type DataOf, type ServerContext } from "@myolica/sdk/server";
+import { defineServer, fetchJson, HttpError, parseNamedList, type DataOf, type ServerContext } from "@myolica/sdk/server";
 import type { CurrencySettings } from "./widget";
 
 const DAYS = 30;
@@ -13,34 +13,32 @@ interface Rates {
   rates: Record<string, Record<string, number>>;
 }
 
-const codesIn = (text: string) =>
-  text
-    .split(";")
-    .map((code) => code.trim().toUpperCase())
-    .filter(Boolean);
-
 const server = defineServer({
   // The rates change once a working day, around 16:00 CET: every 3 hours shows them soon after.
   interval: "3h",
   minInterval: "15m",
 
   async fetch({ settings, signal }: ServerContext<CurrencySettings>) {
-    const base = settings.from.trim().toUpperCase();
-    const wanted = codesIn(settings.currencies).filter((code) => code !== base);
+    const base = settings.from;
+    const wanted = parseNamedList(settings.currencies)
+      .map(({ value }) => value.toUpperCase())
+      .filter((code) => code !== base);
     if (wanted.length === 0) throw new Error("No currencies set");
+    // A layout file edited by hand can list codes the dropdown doesn't offer.
+    const unknown = () => new Error(`Unknown currencies: ${wanted.join(", ")}`);
 
     const start = new Date(Date.now() - DAYS * 86_400_000).toISOString().slice(0, 10);
     const params = new URLSearchParams({ base, symbols: wanted.join(",") });
     const url = `https://api.frankfurter.dev/v1/${start}..?${params}`;
+    // Unknown codes are left out of the answer, and a request with nothing but unknown ones is a 404.
     const { rates } = await fetchJson<Rates>(url, signal).catch((err) => {
-      throw err instanceof HttpError && err.status === 404 ? new Error(`Unknown currency "${base}"`) : err;
+      throw err instanceof HttpError && err.status === 404 ? unknown() : err;
     });
 
     const days = Object.keys(rates).sort();
     const latest = rates[days.at(-1) ?? ""] ?? {};
-    // Unknown codes are simply missing from the answer.
     const found = wanted.filter((code) => latest[code] !== undefined);
-    if (found.length === 0) throw new Error(`Unknown currencies: ${wanted.join(", ")}`);
+    if (found.length === 0) throw unknown();
     return {
       base,
       /** The day of the latest rates (the ECB doesn't publish on weekends and holidays). */

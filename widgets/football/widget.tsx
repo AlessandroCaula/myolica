@@ -1,5 +1,14 @@
 import type { CSSProperties, ReactNode } from "react";
-import { defineSettings, defineWidget, SIZES, toneColor, useElementSize, type InferSettings, type Tone } from "@myolica/sdk";
+import {
+  defineSettings,
+  defineWidget,
+  growingSize,
+  SIZES,
+  toneColor,
+  useElementSize,
+  type InferSettings,
+  type Tone,
+} from "@myolica/sdk";
 import type { FootballData } from "./server";
 
 const settings = defineSettings({
@@ -188,7 +197,7 @@ export default defineWidget<FootballData>()({
       return (
         <div className="sdk-col" style={{ justifyContent: "center", alignItems: "center", gap: 4, textAlign: "center" }}>
           <span className="sdk-muted sdk-text-xs">{data.live ? "Live" : DAY.format(match.time)}</span>
-          <span style={{ fontSize: "min(20cqh, 14cqw)", fontWeight: 500 }}>
+          <span style={{ fontSize: growingSize("lg", 20, 14), fontWeight: 500 }}>
             {data.live ? score(match) : TIME.format(match.time)}
           </span>
           <span className="sdk-text-sm">{versus(match)}</span>

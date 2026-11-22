@@ -35,5 +35,15 @@ export async function loadKeyStatus(): Promise<Record<string, KeyStatus>> {
 /** Saves an API key, or removes it (`null`). */
 export const saveKey = (name: string, value: string | null) => send(`/api/keys/${encodeURIComponent(name)}`, "PUT", { value });
 
-/** Runs one widget's server part now ("Refresh now"); its new data then arrives like any update. */
-export const refreshWidget = (id: string) => send(`/api/widgets/${encodeURIComponent(id)}/refresh`, "POST", {});
+/**
+ * Runs one widget's server part now ("Refresh now") and waits for the run: "done", or "running" when it takes longer
+ * than its time limit allows. Throws with why it couldn't run, or the run's error. The new data arrives like any update.
+ */
+export async function refreshWidget(id: string): Promise<"done" | "running"> {
+  const response = await request(`/api/widgets/${encodeURIComponent(id)}/refresh`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
+  });
+  return response.status === 202 ? "running" : "done";
+}
