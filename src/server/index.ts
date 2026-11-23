@@ -12,6 +12,7 @@ import { Scheduler } from "./scheduler";
 import { Secrets } from "./secrets";
 import { type PageRoute, staticRoutes } from "./static";
 import { CONFIG_VERSION } from "./upgrade";
+import { VERSION } from "./version";
 import { shownWidgets, type View, viewOf } from "./views";
 
 const PORT = Number(process.env.PORT ?? 7777);
@@ -164,6 +165,8 @@ const server = Bun.serve({
         });
       }),
     },
+    // Myolica's version, for Settings.
+    "/api/version": { GET: local(() => Response.json({ version: VERSION })) },
     // Whether each API key is set (never the keys themselves), for Settings → API keys.
     "/api/keys": {
       GET: local(() => {

@@ -69,6 +69,8 @@ await run(
     "--minify",
     "--define",
     'process.env.NODE_ENV="production"',
+    "--define",
+    `process.env.MYOLICA_VERSION=${JSON.stringify(version)}`,
     "--outfile",
     join(CONTENTS, "MacOS/myolica-server"),
   ],
@@ -124,7 +126,8 @@ await Bun.write(
   <key>CFBundleIconFile</key><string>Myolica</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>${version}</string>
-  <key>CFBundleVersion</key><string>${version}</string>
+  <!-- The build number must be plain numbers: a test version's suffix (-rc.2) stays out of it. -->
+  <key>CFBundleVersion</key><string>${version.split("-")[0]}</string>
   <key>LSMinimumSystemVersion</key><string>${MIN_MACOS}</string>
   <key>NSHighResolutionCapable</key><true/>
   <!-- The dashboard is plain http on this computer. -->

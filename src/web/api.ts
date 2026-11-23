@@ -36,6 +36,11 @@ export async function loadKeyStatus(): Promise<Record<string, KeyStatus>> {
   return (await (await request("/api/keys")).json()) as Record<string, KeyStatus>;
 }
 
+/** Myolica's version, e.g. "1.0.0". */
+export async function loadVersion(): Promise<string> {
+  return ((await (await request("/api/version")).json()) as { version: string }).version;
+}
+
 /** Saves an API key, or removes it (`null`). */
 export const saveKey = (name: string, value: string | null) =>
   send(`/api/keys/${encodeURIComponent(name)}`, "PUT", { value });

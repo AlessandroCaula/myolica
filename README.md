@@ -59,10 +59,10 @@ are five widgets, each at a few sizes.
 
 ### The Mac app
 
-1. Download **Myolica.zip** from the [latest release](https://github.com/AlessandroCaula/myolica/releases/latest), unzip
-   it and move **Myolica.app** to Applications. It needs macOS 14 or later.
-2. Open it. The app isn't signed by Apple, so the first time macOS refuses: open **System Settings → Privacy &
-   Security** and click **Open Anyway**. You only do this once.
+1. Download **Myolica.dmg** from the [latest release](https://github.com/AlessandroCaula/myolica/releases/latest), open
+   it and drag **Myolica** onto **Applications**. It needs macOS 14 or later on Apple silicon (M1 or newer).
+2. Open it. The app isn't signed by Apple, so the first time macOS says it can't verify it: click **Done** (not Move
+   to Trash), open **System Settings → Privacy & Security**, click **Open Anyway** and confirm. You only do this once.
 
 The app shows the dashboard in its own window, keeps a menu bar icon when the window is closed (the widgets pause
 and most of its memory is freed until you open it again), and stops everything when you quit it. Your layout, API

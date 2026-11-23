@@ -6,6 +6,7 @@ dist/
 # The personal layout, and the backups kept when a newer Myolica upgrades it (dashboard.v1.json)
 config/dashboard*.json
 app/macos/*.app
+app/macos/*.dmg
 
 # API keys entered in Settings, next to whichever layout file is in use (see src/server/secrets.ts)
 secrets.json

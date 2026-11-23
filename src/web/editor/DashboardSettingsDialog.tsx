@@ -1,9 +1,10 @@
-import { type KeyboardEvent, useState } from "react";
+import { type KeyboardEvent, useEffect, useState } from "react";
+import { WebLink } from "../../sdk/components";
 import { readStored, store } from "../../sdk/storage";
 import { messageOf } from "../../shared/errors";
 import type { DashboardConfig, DashboardSettings } from "../../shared/protocol";
 import { DEFAULT_TEXT_SIZE } from "../../shared/text-size";
-import { importLayout, saveLayout } from "../api";
+import { importLayout, loadVersion, saveLayout } from "../api";
 import { showConfig } from "../store";
 import { showTheme } from "../theme";
 import { Dialog } from "./Dialog";
@@ -125,6 +126,7 @@ export function DashboardSettingsDialog(props: {
           {tab === "layout" && <LayoutSettings config={props.config} onImport={importFile} />}
         </section>
         <footer>
+          <Version />
           <small className={status?.failed ? "edit-error edit-status" : "edit-help edit-status"}>{status?.text}</small>
           <button type="submit" className="edit-primary">
             Done
@@ -132,5 +134,22 @@ export function DashboardSettingsDialog(props: {
         </footer>
       </form>
     </Dialog>
+  );
+}
+
+/** Where every release is, with what changed: to compare with the version shown. */
+const RELEASES = "https://github.com/AlessandroCaula/myolica/releases";
+
+/** Myolica's version, next to Done: for bug reports, and to tell whether a release is newer. */
+function Version() {
+  const [version, setVersion] = useState<string>();
+  useEffect(() => {
+    loadVersion().then(setVersion, () => {});
+  }, []);
+  if (!version) return null;
+  return (
+    <p className="edit-version">
+      Myolica {version} · <WebLink href={RELEASES}>Releases</WebLink>
+    </p>
   );
 }

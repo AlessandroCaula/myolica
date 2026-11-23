@@ -350,6 +350,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     showInPage("myolica:settings")
   }
 
+  /// macOS's own About window: the icon, the name and the version (Info.plist's).
+  @objc private func showAbout() {
+    NSApp.activate()
+    NSApp.orderFrontStandardAboutPanel(nil)
+  }
+
   /// Shows the window and sends the page an event (src/web/menu.ts: edit mode, Add widget, the Settings dialog),
   /// or keeps it until the dashboard says it's ready (loading again, or still starting).
   private func showInPage(_ event: String) {
@@ -438,6 +444,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     icon.size = NSSize(width: 18, height: 18)
     statusItem.button?.image = icon
     let menu = NSMenu()
+    menu.addItem(withTitle: "About Myolica", action: #selector(showAbout), keyEquivalent: "")
+    menu.addItem(.separator())
     menu.addItem(withTitle: "Show Dashboard", action: #selector(showDashboard), keyEquivalent: "")
     // Shows the same ⌘E and ⌘N as the View menu, so either menu teaches them.
     menu.addItem(withTitle: "Edit Layout", action: #selector(editLayout), keyEquivalent: "e")
@@ -463,6 +471,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
       return item
     }
     submenu("Myolica", [
+      item("About Myolica", #selector(showAbout), ""),
+      .separator(),
       item("Settings…", #selector(openSettings), ","),
       .separator(),
       item("Hide Myolica", #selector(NSApplication.hide(_:)), "h"),
