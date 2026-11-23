@@ -277,3 +277,10 @@ exports. Comments explain why, not what. Nothing may break on Linux or Windows.
 - Commit messages: `type: short summary` (`feat`, `fix`, `docs`, `refactor`, `test`, `chore`…).
 - Fill in the template, with screenshots of each layout for anything visible.
 - CI (typecheck, tests, build) must be green before merging.
+
+## Releases
+
+The maintainer publishes them: set `version` in `package.json`, merge into `main`, then push a matching tag
+(`git tag v1.0.0 && git push origin v1.0.0`). `.github/workflows/release.yml` checks it, builds Myolica.app on macOS
+and attaches **Myolica.zip** to a new GitHub release. A tag with a hyphen (`v1.1.0-rc.1`) makes a pre-release, for
+trying the build before the real one.

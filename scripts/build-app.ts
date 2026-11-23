@@ -133,6 +133,7 @@ await Bun.write(
 `,
 );
 
-// Ad-hoc signature: Apple silicon only runs signed code (this one is signed for this Mac, not for sharing).
+// Ad-hoc signature: Apple silicon only runs signed code. It isn't Apple's (no developer account), so a downloaded
+// copy needs Open Anyway once (README); one built on the Mac that runs it opens directly.
 await run(["codesign", "--force", "--sign", "-", APP]);
 console.log(`Built ${APP.slice(ROOT.length + 1)}`);
