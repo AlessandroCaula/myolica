@@ -6,7 +6,7 @@ import { isTyping } from "./dom";
 import { DashboardSettingsDialog, type SettingsSection } from "./editor/DashboardSettingsDialog";
 import { Editor } from "./editor/Editor";
 import { Grid } from "./Grid";
-import { ADD_EVENT, EDIT_EVENT, SETTINGS_EVENT } from "./menu";
+import { ADD_EVENT, EDIT_EVENT, SETTINGS_EVENT, tellAppEditing, tellAppReady } from "./menu";
 import { useScreenGrid } from "./screen";
 import { useConfig, useConnected, useLayoutError } from "./store";
 import { Tooltip } from "./Tooltip";
@@ -94,6 +94,17 @@ function Dashboard({ config }: { config: DashboardConfig }) {
     window.addEventListener(SETTINGS_EVENT, open);
     return () => window.removeEventListener(SETTINGS_EVENT, open);
   }, []);
+
+  // Myolica.app: menu events can come once the listeners above are set; unsaved work open keeps the page when its
+  // window closes. Both end with the dashboard (a layout error replaces it).
+  useEffect(() => {
+    tellAppReady(true);
+    return () => tellAppReady(false);
+  }, []);
+  useEffect(() => {
+    tellAppEditing(Boolean(editing || settingsOpen));
+    return () => tellAppEditing(false);
+  }, [editing, settingsOpen]);
 
   return (
     <>

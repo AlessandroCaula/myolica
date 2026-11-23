@@ -64,9 +64,10 @@ are five widgets, each at a few sizes.
 2. Open it. The app isn't signed by Apple, so the first time macOS refuses: open **System Settings → Privacy &
    Security** and click **Open Anyway**. You only do this once.
 
-The app shows the dashboard in its own window, keeps a menu bar icon when the window is closed, and stops everything
-when you quit it. Your layout, API keys and an optional `.env` live in `~/Library/Application Support/Myolica`; the
-server's log is `~/Library/Logs/Myolica/server.log`.
+The app shows the dashboard in its own window, keeps a menu bar icon when the window is closed (the widgets pause
+and most of its memory is freed until you open it again), and stops everything when you quit it. Your layout, API
+keys and an optional `.env` live in `~/Library/Application Support/Myolica`; the server's log is
+`~/Library/Logs/Myolica/server.log`.
 
 ### From source
 
