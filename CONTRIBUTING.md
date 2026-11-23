@@ -282,5 +282,5 @@ exports. Comments explain why, not what. Nothing may break on Linux or Windows.
 
 The maintainer publishes them: set `version` in `package.json`, merge into `main`, then push a matching tag
 (`git tag v1.0.0 && git push origin v1.0.0`). `.github/workflows/release.yml` checks it, builds Myolica.app on macOS
-and attaches **Myolica.zip** to a new GitHub release. To try the build first, push the same version with a
+and attaches **Myolica.dmg** to a new GitHub release. To try the build first, push the same version with a
 suffix (`v1.1.0-rc.1`): it makes a pre-release, with no version change needed.

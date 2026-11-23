@@ -235,6 +235,18 @@ button.edit-primary {
   column-gap: 20px;
 }
 
+/* Lined up with the tabs' names. */
+.edit-version {
+  margin: 0;
+  padding: 0 10px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.edit-version a {
+  color: inherit;
+}
+
 .edit-tabs {
   display: flex;
   flex-direction: column;
