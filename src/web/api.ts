@@ -2,6 +2,7 @@
 // server requires of every write (see src/server/index.ts).
 
 import type { DashboardConfig, KeyStatus } from "../shared/protocol";
+import { trackSave } from "./menu";
 
 /** A request to this server: its response when it worked, otherwise an error with the server's reason. */
 async function request(url: string, init?: RequestInit): Promise<Response> {
@@ -13,8 +14,11 @@ async function request(url: string, init?: RequestInit): Promise<Response> {
   throw new Error(error?.error ?? `The server answered ${response.status}`);
 }
 
+/** Every write: counted while on its way, so Myolica.app doesn't let go of the page before it has gone out. */
 async function send(url: string, method: "PUT" | "PATCH" | "POST", body: unknown): Promise<void> {
-  await request(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  await trackSave(
+    request(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+  );
 }
 
 /** Saves the whole layout (edit mode). Throws with the server's validation message when it's rejected. */

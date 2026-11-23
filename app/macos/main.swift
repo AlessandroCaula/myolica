@@ -3,9 +3,10 @@
 // Everything it runs is inside it: the compiled server and the page (see scripts/build-app.ts). It starts the
 // server as a child process, with the user's files (layout, API keys, .env) in ~/Library/Application Support/Myolica,
 // and shows the dashboard in a WebKit window (the system's own engine, nothing bundled). Quitting
-// stops the server. Closing the window keeps the app in the menu bar: with no dashboard open the server runs
-// no widgets, so a closed window costs almost nothing. If Myolica already answers on the port (e.g.
-// `bun run dev`), the app shows that one and leaves it alone; another program there is never shown.
+// stops the server. Closing the window keeps the app in the menu bar and lets go of the page: with no dashboard
+// open the server runs no widgets, and WebKit ends the page's process; opening the window loads it again. If
+// Myolica already answers on the port (e.g. `bun run dev`), the app shows that one and leaves it alone; another
+// program there is never shown.
 
 import AppKit
 import UniformTypeIdentifiers
@@ -125,11 +126,29 @@ final class Server {
   }
 }
 
-final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, WKDownloadDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate,
+  WKScriptMessageHandler, WKDownloadDelegate {
   private var server: Server?
   private var window: NSWindow!
-  private var webView: WKWebView!
+  /// None once a closed window has let go of its page (see `windowWillClose`).
+  private var webView: WKWebView?
   private var statusItem: NSStatusItem!
+  /// The server answers: the dashboard can be loaded.
+  private var started = false
+  /// Closed with its close button (not minimised or hidden): the dashboard isn't loaded until it opens again.
+  private var closed = false
+  /// Counts closes: opening or closing again cancels what an earlier close still had to do.
+  private var closes = 0
+  /// The empty page a closed window loads before letting go of its view (see `windowWillClose`).
+  private var blanking: WKNavigation?
+  /// What the page tells (src/web/menu.ts): the dashboard is drawn and listening for menu actions; it's busy
+  /// (edit mode or Settings open, or a save on its way), so a closed window waits before letting go of it.
+  private var ready = false
+  private var busy = false
+  /// The close waiting for the page to stop being busy (its number in `closes`).
+  private var waitingClose: Int?
+  /// A menu action asked for before the dashboard was ready: done once it says it is, if that's soon.
+  private var pendingAction: (event: String, at: Date)?
 
   func applicationDidFinishLaunching(_ notification: Notification) {
     NSApp.mainMenu = mainMenu()
@@ -145,7 +164,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
       if let problem {
         self?.showMessage("\(problem) Details: ~/Library/Logs/Myolica/server.log")
       } else {
-        self?.webView.load(URLRequest(url: server.url))
+        self?.started = true
+        if self?.closed == false { self?.loadDashboard() }
       }
     }
   }
@@ -165,14 +185,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
   // MARK: Window
 
   private func makeWindow() {
-    let configuration = WKWebViewConfiguration()
-    // The page's per-screen choices (useStoredState) live in localStorage, kept between launches.
-    configuration.websiteDataStore = .default()
-    configuration.userContentController.add(self, name: "theme")
-    webView = WKWebView(frame: .zero, configuration: configuration)
-    webView.navigationDelegate = self
-    webView.uiDelegate = self
-
     window = NSWindow(
       contentRect: NSRect(x: 0, y: 0, width: 1512, height: 860),
       styleMask: [.titled, .closable, .miniaturizable, .resizable],
@@ -181,14 +193,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     )
     window.title = "Myolica"
     window.isReleasedWhenClosed = false
+    window.delegate = self
     window.collectionBehavior = [.fullScreenPrimary]
-    window.contentView = webView
+    makeWebView()
     paint(Theme.saved)
     window.center()
     // Remembers its size, position and screen between launches.
     window.setFrameAutosaveName("Dashboard")
     window.makeKeyAndOrderFront(nil)
     NSApp.activate()
+  }
+
+  /// The page's view, made with the window and again each time it opens after being closed.
+  private func makeWebView() {
+    let configuration = WKWebViewConfiguration()
+    // The page's per-screen choices (useStoredState) live in localStorage, kept between launches.
+    configuration.websiteDataStore = .default()
+    for name in AppDelegate.messages { configuration.userContentController.add(self, name: name) }
+    let webView = WKWebView(frame: .zero, configuration: configuration)
+    webView.navigationDelegate = self
+    webView.uiDelegate = self
+    webView.underPageBackgroundColor = window.backgroundColor
+    window.contentView = webView
+    self.webView = webView
   }
 
   /// A short text in the window while there's no dashboard to show.
@@ -198,29 +225,117 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
       <body style="margin:0;height:100vh;display:grid;place-items:center;background:\(theme.css(theme.background));
       color:\(theme.css(theme.text));opacity:0.65;font:14px -apple-system,system-ui,sans-serif">\(html)</body>
       """
-    webView.loadHTMLString(page, baseURL: nil)
+    webView?.loadHTMLString(page, baseURL: nil)
   }
 
   /// The window's colour behind the page, seen while it loads or resizes.
   private func paint(_ theme: Theme) {
     window.backgroundColor = theme.color
-    webView.underPageBackgroundColor = theme.color
+    webView?.underPageBackgroundColor = theme.color
   }
 
-  /// The page tells its colours whenever the theme changes (src/web/theme.ts): use them now and at the next start.
+  /// What the page tells the app: its colours whenever the theme changes (src/web/theme.ts), and whether the
+  /// dashboard is ready and has unsaved work open (src/web/menu.ts).
+  private static let messages = ["theme", "ready", "busy"]
+
   func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-    guard let theme = Theme(message.body) else { return }
-    theme.save()
-    paint(theme)
+    switch message.name {
+    case "ready":
+      ready = message.body as? Bool ?? false
+      if ready, let pending = pendingAction {
+        pendingAction = nil
+        // A dashboard that took long (a layout error fixed later) doesn't get an old request.
+        if Date().timeIntervalSince(pending.at) < 10 { send(pending.event) }
+      }
+    case "busy":
+      busy = message.body as? Bool ?? false
+      if !busy, closed, waitingClose == closes, let webView {
+        waitingClose = nil
+        blank(webView)
+      }
+    default:
+      guard let theme = Theme(message.body) else { return }
+      theme.save()
+      paint(theme)
+    }
   }
 
   @objc private func showDashboard() {
+    closed = false
+    closes += 1
     window.makeKeyAndOrderFront(nil)
     NSApp.activate()
+    // A page still alive (opened again right after closing) stays as it is; one emptied or let go loads again.
+    if webView == nil || blanking != nil || !isDashboard(webView?.url) { loadDashboard() }
+  }
+
+  /// Loads the dashboard into the window (a new view if the old one was let go), once the server answers.
+  private func loadDashboard() {
+    guard let server, started else { return }
+    if webView == nil { makeWebView() }
+    blanking = nil
+    webView?.load(URLRequest(url: server.url))
+  }
+
+  /// A new page in the view: what the old one told no longer holds (a late message from it can't count either).
+  func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+    ready = false
+    busy = false
+  }
+
+  /// A closed window lets go of the page: its connection closes, so the server runs no widgets for it, and WebKit
+  /// ends the page's process with everything it held. Nothing is lost: the layout is in its file, the page's view
+  /// choices in WebKit's storage on disk, and a busy page (unsaved edits, a save on its way) is kept until it isn't.
+  func windowWillClose(_ notification: Notification) {
+    closed = true
+    closes += 1
+    pendingAction = nil
+    waitingClose = nil
+    let close = closes
+    // Only the dashboard itself: "Starting…" or a problem message stays as it is.
+    guard let webView, isDashboard(webView.url) else { return }
+    // A field losing focus saves what was typed (the note); the page then says whether anything is on its way.
+    let script = "document.activeElement?.blur(); window.myolicaBusy?.() ?? false"
+    webView.evaluateJavaScript(script) { [weak self] result, _ in
+      guard let self, self.closes == close, self.webView === webView else { return }
+      if result as? Bool == true || self.busy {
+        self.waitingClose = close
+      } else {
+        self.blank(webView)
+      }
+    }
+  }
+
+  /// WebKit keeps a let-go page's process for reuse (37 MB for a long while) when it showed a web address, but not
+  /// an empty page: empty it first, and let go once that has loaded (`didFinish`).
+  private func blank(_ webView: WKWebView) {
+    blanking = webView.loadHTMLString("", baseURL: nil)
+  }
+
+  func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+    guard let blanking, navigation === blanking else { return }
+    self.blanking = nil
+    if closed, self.webView === webView { letGo(webView) }
+  }
+
+  private func letGo(_ webView: WKWebView) {
+    let controller = webView.configuration.userContentController
+    for name in AppDelegate.messages { controller.removeScriptMessageHandler(forName: name) }
+    window.contentView = nil
+    self.webView = nil
+  }
+
+  /// The page's process ended (a crash, or memory pressure): load it again, or just let go while the window is closed.
+  func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+    ready = false
+    busy = false
+    if closed { letGo(webView) } else { loadDashboard() }
   }
 
   @objc private func reload() {
-    webView.reload()
+    // Closed, the window opens instead: a page kept for unsaved edits must not be reloaded unseen.
+    if closed || webView == nil { return showDashboard() }
+    if isDashboard(webView?.url) { webView?.reload() } else { loadDashboard() }
   }
 
   @objc private func editLayout() {
@@ -235,10 +350,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     showInPage("myolica:settings")
   }
 
-  /// Shows the window and sends the page an event (src/web/menu.ts: edit mode, Add widget, the Settings dialog).
+  /// Shows the window and sends the page an event (src/web/menu.ts: edit mode, Add widget, the Settings dialog),
+  /// or keeps it until the dashboard says it's ready (loading again, or still starting).
   private func showInPage(_ event: String) {
     showDashboard()
-    webView.evaluateJavaScript("dispatchEvent(new Event('\(event)'))")
+    if ready { send(event) } else { pendingAction = (event, Date()) }
+  }
+
+  private func send(_ event: String) {
+    webView?.evaluateJavaScript("dispatchEvent(new Event('\(event)'))")
   }
 
   // MARK: Links
@@ -249,11 +369,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     guard let url = action.request.url else { return decisionHandler(.allow) }
     // Settings → Export: the page's own data: link, saved where the user picks (see Files below).
     if action.shouldPerformDownload && url.scheme == "data" { return decisionHandler(.download) }
-    let isDashboard = url.host == server?.url.host && url.port == server?.url.port
     // The "Starting…" message is a local page with no address (about:blank).
-    if isDashboard || url.scheme == "about" { return decisionHandler(.allow) }
+    if isDashboard(url) || url.scheme == "about" { return decisionHandler(.allow) }
     openInBrowser(url)
     decisionHandler(.cancel)
+  }
+
+  private func isDashboard(_ url: URL?) -> Bool {
+    guard let url, let server else { return false }
+    return url.host == server.url.host && url.port == server.url.port
   }
 
   /// Links that open a new tab (`<WebLink>`) go to the default browser too.
