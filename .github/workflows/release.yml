@@ -19,14 +19,15 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.4
-      # The app shows package.json's version (Finder, About): the tag must say the same.
+      # The tag is package.json's version (v1.0.0), or that version with a test suffix (v1.0.0-rc.1): the app shows
+      # the tag's version (Finder, About), so a test build needs no version commit.
       - name: Tag matches package.json
         run: |
           version=$(bun -p 'require("./package.json").version')
-          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME doesn't match package.json's version $version"
-            exit 1
-          fi
+          case "$GITHUB_REF_NAME" in
+            "v$version" | "v$version"-*) echo "MYOLICA_VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV" ;;
+            *) echo "::error::Tag $GITHUB_REF_NAME doesn't match package.json's version $version"; exit 1 ;;
+          esac
       - run: bun install --frozen-lockfile
       - run: bun run lint
       - run: bun run typecheck
