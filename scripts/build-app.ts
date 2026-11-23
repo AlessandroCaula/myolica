@@ -16,8 +16,10 @@ const APP = join(ROOT, "app/macos/Myolica.app");
 const CONTENTS = join(APP, "Contents");
 /** The oldest macOS the app runs on (WebKit and AppKit APIs it uses). */
 const MIN_MACOS = "14.0";
-/** The app's version, shown in Finder and About: the one in package.json. */
-const { version } = (await Bun.file(join(ROOT, "package.json")).json()) as { version: string };
+/** The app's version, shown in Finder and About: package.json's, or MYOLICA_VERSION for a test build (the release
+ * workflow sets it from an rc tag, e.g. 1.0.0-rc.1, so a test needs no version commit). */
+const { version: packageVersion } = (await Bun.file(join(ROOT, "package.json")).json()) as { version: string };
+const version = process.env.MYOLICA_VERSION || packageVersion;
 
 /** Runs a command (from the project folder, or `cwd`), stopping the build with its output if it fails. */
 async function run(cmd: string[], cwd = ROOT) {
@@ -133,6 +135,7 @@ await Bun.write(
 `,
 );
 
-// Ad-hoc signature: Apple silicon only runs signed code (this one is signed for this Mac, not for sharing).
+// Ad-hoc signature: Apple silicon only runs signed code. It isn't Apple's (no developer account), so a downloaded
+// copy needs Open Anyway once (README); one built on the Mac that runs it opens directly.
 await run(["codesign", "--force", "--sign", "-", APP]);
 console.log(`Built ${APP.slice(ROOT.length + 1)}`);
