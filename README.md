@@ -112,8 +112,6 @@ Click a widget to see it at each of its sizes.
 
 </details>
 
-<br>
-
 <details>
 <summary><b>Clock</b> · The time and date, here or in another time zone.</summary>
 
@@ -129,8 +127,6 @@ Click a widget to see it at each of its sizes.
 
 </details>
 
-<br>
-
 <details>
 <summary><b>Countdown</b> · Days left until a date you care about.</summary>
 
@@ -145,8 +141,6 @@ Click a widget to see it at each of its sizes.
 
 </details>
 
-<br>
-
 <details>
 <summary><b>CPU</b> · CPU usage now, its recent history and the load per core.</summary>
 
@@ -156,8 +150,6 @@ Click a widget to see it at each of its sizes.
 **Sizes:** small 1×1, medium 2×1, large 2×2
 
 </details>
-
-<br>
 
 <details>
 <summary><b>Currency</b> · Exchange rates over the last 30 days, with a converter.</summary>
@@ -174,8 +166,6 @@ Click a widget to see it at each of its sizes.
 
 </details>
 
-<br>
-
 <details>
 <summary><b>Daylight</b> · Sunrise, sunset and how long the day is.</summary>
 
@@ -189,8 +179,6 @@ Click a widget to see it at each of its sizes.
 | Location | A place, with the country when the name is ambiguous; empty for your location (Settings → General). |
 
 </details>
-
-<br>
 
 <details>
 <summary><b>Electricity</b> · Hourly European electricity prices before taxes, cheapest hours.</summary>
@@ -206,8 +194,6 @@ Click a widget to see it at each of its sizes.
 | Show prices in | The zone's own currency (e.g. PLN for Poland), converted at the European Central Bank's daily rate, or euro, the currency prices are set in. |
 
 </details>
-
-<br>
 
 <details>
 <summary><b>Focus timer</b> · Focus and break periods, started with a click (Pomodoro).</summary>
@@ -225,8 +211,6 @@ Click a widget to see it at each of its sizes.
 
 </details>
 
-<br>
-
 <details>
 <summary><b>Football</b> · Your team's results, next matches and league table.</summary>
 
@@ -242,8 +226,6 @@ Click a widget to see it at each of its sizes.
 
 </details>
 
-<br>
-
 <details>
 <summary><b>Memory</b> · Memory in use, as Activity Monitor counts it, and its history.</summary>
 
@@ -253,8 +235,6 @@ Click a widget to see it at each of its sizes.
 **Sizes:** small 1×1, medium 2×1, large 2×2
 
 </details>
-
-<br>
 
 <details>
 <summary><b>Music charts</b> · The most played songs, worldwide or by country.</summary>
@@ -270,8 +250,6 @@ Click a widget to see it at each of its sizes.
 
 </details>
 
-<br>
-
 <details>
 <summary><b>Network</b> · Download and upload speed, IP address and history.</summary>
 
@@ -281,8 +259,6 @@ Click a widget to see it at each of its sizes.
 **Sizes:** small 1×1, medium 2×1, large 2×2
 
 </details>
-
-<br>
 
 <details>
 <summary><b>News</b> · The latest headlines from your feeds; click one to open it.</summary>
@@ -298,8 +274,6 @@ Click a widget to see it at each of its sizes.
 
 </details>
 
-<br>
-
 <details>
 <summary><b>Note</b> · A note you type straight into the panel.</summary>
 
@@ -308,8 +282,6 @@ Click a widget to see it at each of its sizes.
 **Sizes:** small 1×1, large 2×2
 
 </details>
-
-<br>
 
 <details>
 <summary><b>Pull requests</b> · Your pull requests, review requests and issues.</summary>
@@ -326,8 +298,6 @@ Click a widget to see it at each of its sizes.
 | Merged (days) | Your pull requests merged in the last days; 0 hides them. |
 
 </details>
-
-<br>
 
 <details>
 <summary><b>Site monitor</b> · Whether your sites and services are up, and how fast.</summary>
@@ -346,8 +316,6 @@ Click a widget to see it at each of its sizes.
 
 </details>
 
-<br>
-
 <details>
 <summary><b>Stocks</b> · Prices and changes of stocks, funds and currencies, today or over time.</summary>
 
@@ -363,8 +331,6 @@ Click a widget to see it at each of its sizes.
 
 </details>
 
-<br>
-
 <details>
 <summary><b>System</b> · Your computer: model, chip, memory, uptime, disk and battery.</summary>
 
@@ -374,8 +340,6 @@ Click a widget to see it at each of its sizes.
 **Sizes:** small 1×1, medium 2×1, large 2×2, full 4×2
 
 </details>
-
-<br>
 
 <details>
 <summary><b>Time progress</b> · How much of today, this week, month and year has passed.</summary>
@@ -391,8 +355,6 @@ Click a widget to see it at each of its sizes.
 
 </details>
 
-<br>
-
 <details>
 <summary><b>To-do list</b> · Tasks you add, tick off and reorder in the panel.</summary>
 
@@ -401,8 +363,6 @@ Click a widget to see it at each of its sizes.
 **Sizes:** small 1×1, tall 1×2, medium 2×1, large 2×2
 
 </details>
-
-<br>
 
 <details>
 <summary><b>Weather</b> · Weather now, by the hour and for the next days.</summary>

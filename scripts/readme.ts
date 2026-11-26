@@ -147,7 +147,7 @@ function section(type: string): string {
 }
 
 // GitHub draws the collapsed widgets with no space between them: a <br> between each two gives one empty line.
-const generated = [START, types.map(section).join("\n\n<br>\n\n"), END].join("\n\n");
+const generated = [START, types.map(section).join("\n\n"), END].join("\n\n");
 
 const readme = await Bun.file(README).text();
 const start = readme.indexOf(START);
