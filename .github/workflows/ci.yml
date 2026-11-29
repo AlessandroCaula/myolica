@@ -1,5 +1,5 @@
 # Checks every push and pull request: formatting and lint, the widget registry, typecheck, tests and the page build.
-# Linux always; macOS (the main target, but 10× the minutes on a private repo) only for main.
+# On Linux and on macOS (the main target), for every branch: Actions minutes are free for a public repository.
 name: CI
 
 on:
@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ github.ref == 'refs/heads/main' && fromJSON('["ubuntu-latest", "macos-latest"]') || fromJSON('["ubuntu-latest"]') }}
+        os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:

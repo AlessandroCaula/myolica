@@ -77,11 +77,13 @@ You need [Bun](https://bun.sh) 1.4 or later.
 git clone https://github.com/AlessandroCaula/myolica.git
 cd myolica
 bun install
-bun run start              # then open http://127.0.0.1:7777, full screen on the spare monitor
+bun run start              # then open http://127.0.0.1:7777, in a window or full screen on a second monitor
 ```
 
 Your layout is saved in `config/dashboard.json`. To build the Mac app yourself, run `bun run app` (it needs Xcode's
 Command Line Tools: `xcode-select --install`); a locally built app opens without the warning above.
+
+Linux should work but hasn't been tested yet; a Linux download is planned.
 
 ## Using it
 
