@@ -403,4 +403,4 @@ its data. `bun run new my-widget` creates a working one. The [contributor guide]
 
 ## Licence
 
-[MIT](LICENSE)
+[MIT](LICENSE). Built with the help of [Claude Code](https://claude.com/claude-code).
