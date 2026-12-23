@@ -1,6 +1,4 @@
 import {
-  DOT_INDENT,
-  Dot,
   defineSettings,
   defineWidget,
   FailedNote,
@@ -14,6 +12,7 @@ import {
   useNow,
   WebLink,
 } from "@myolica/sdk";
+import { Icon, type IconName } from "./icons";
 import { GROUP_NAMES, GROUPS, type Group, type Groups, type Item, needsFix, waiting } from "./items";
 import type { PullRequestsData } from "./server";
 
@@ -116,6 +115,13 @@ function byUrgency(shown: Section[]): Row[] {
   return shown.flatMap((section) => section.rows).sort((a, b) => rank(a) - rank(b));
 }
 
+/** What the row is; its colour says what it needs. */
+function iconOf({ item, group }: Row): IconName {
+  if (group === "assigned") return "issue";
+  if (group === "merged") return "merged";
+  return item.draft ? "draft" : "pull";
+}
+
 const repoName = (repo: string) => repo.slice(repo.indexOf("/") + 1);
 
 /** Where it is and its state in full; when it was last updated, except a merged one ("Merged 2 d ago" says when). */
@@ -149,11 +155,11 @@ function Title({ item }: { item: Item }) {
   );
 }
 
-/** The dot, the title (a link to it) and the state on one line. */
+/** The icon, the title (a link to it) and the state on one line. */
 function Line({ row: r, now }: { row: Row; now: number }) {
   return (
     <div {...tip(hover(r, now))} style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
-      <Dot tone={r.tone} />
+      <Icon name={iconOf(r)} tone={r.tone} />
       <Title item={r.item} />
       <State row={r} />
     </div>
@@ -172,15 +178,17 @@ function TwoLines({ row: r, now }: { row: Row; now: number }) {
   return (
     <div {...tip(hover(r, now))} style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
-        <Dot tone={r.tone} />
+        <Icon name={iconOf(r)} tone={r.tone} />
         <Title item={item} />
       </div>
-      {/* Under the title, past the dot. */}
-      <div className="sdk-text-xs" style={{ display: "flex", gap: 8, minWidth: 0, paddingLeft: DOT_INDENT }}>
-        <span className="sdk-list-meta" style={{ flex: 1 }}>
-          {meta}
-        </span>
-        {r.group === "mine" && <State row={r} />}
+      {/* Under the title: indented in the first line's text size, past its icon (1em) and gap. */}
+      <div style={{ paddingLeft: "calc(1em + 6px)", minWidth: 0 }}>
+        <div className="sdk-text-xs" style={{ display: "flex", gap: 8, minWidth: 0 }}>
+          <span className="sdk-list-meta" style={{ flex: 1 }}>
+            {meta}
+          </span>
+          {r.group === "mine" && <State row={r} />}
+        </div>
       </div>
     </div>
   );
