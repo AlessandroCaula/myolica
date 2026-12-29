@@ -1,9 +1,11 @@
-# Checks every push and pull request: formatting and lint, the widget registry, typecheck, tests and the page build.
-# On Linux and on macOS (the main target), for every branch: Actions minutes are free for a public repository.
+# Checks every pull request and every push to main: formatting and lint, the widget registry, typecheck, tests and the
+# page build. On Linux and on macOS (the main target). Not every push to a branch: with an open pull request the same
+# commit would run twice, and GitHub is often short of Macs.
 name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 jobs:
