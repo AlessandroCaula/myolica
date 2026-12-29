@@ -89,8 +89,8 @@ comment in `src/sdk/` saying how to use it. The main ones:
   - Clicks and links: `TextButton`, `NextButton`, `WebLink`.
   - Problems: `FailedNote`.
 - **Hooks:** `useNow(step)`, `useElementSize()`, `useStoredState`, `useChoice`.
-- **Helpers:** `formatBytes` / `formatPercent` / `formatChange` / `formatDuration` / `formatAge`, `localDay`,
-  `tip(text)`, `parseNamedList`, `toneFor`, `growingSize`.
+- **Helpers:** `formatBytes` / `formatPercent` / `formatChange` / `formatDuration` / `formatAge` /
+  `formatTime` (always 24-hour), `localDay`, `tip(text)`, `parseNamedList`, `toneFor`, `growingSize`.
 - **CSS classes:** `sdk-text-xs` … `sdk-text-2xl`, `sdk-muted`, `sdk-faint`, `sdk-row`, `sdk-col`, `sdk-spread`,
   `sdk-fill`, `sdk-list-fill`, `sdk-ellipsis`, `sdk-hover` + `sdk-hover-only`.
 - **Server:**

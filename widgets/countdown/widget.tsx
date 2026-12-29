@@ -1,4 +1,4 @@
-import { defineSettings, defineWidget, SIZES, Stat, useNow } from "@myolica/sdk";
+import { defineSettings, defineWidget, formatTime, SIZES, Stat, useNow } from "@myolica/sdk";
 import { inWeeks, needsMinutes, parseTarget, remaining } from "./target";
 
 const settings = defineSettings({
@@ -25,7 +25,6 @@ const LONG_DATE = new Intl.DateTimeFormat(undefined, {
   year: "numeric",
 });
 const SHORT_DATE = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short" });
-const TIME = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
 
 export default defineWidget()({
   title: "Countdown",
@@ -44,7 +43,7 @@ export default defineWidget()({
     if (!target) return <div className="sdk-muted sdk-text-sm">Set a date in the settings, e.g. "2026-12-24".</div>;
 
     const { value, unit } = remaining(target, now);
-    const time = target.timed ? ` ${TIME.format(target.date)}` : "";
+    const time = target.timed ? ` ${formatTime(target.date)}` : "";
     if (size.name === "small") return <Stat fill value={value} unit={unit} label={settings.name} />;
     if (size.name === "medium") {
       return (

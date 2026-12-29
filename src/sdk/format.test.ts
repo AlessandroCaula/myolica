@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { parseDuration } from "./duration";
-import { formatAge, formatBytes, formatChange, formatDuration, formatPercent, localDay } from "./format";
+import { formatAge, formatBytes, formatChange, formatDuration, formatPercent, formatTime, localDay } from "./format";
 
 describe("formatBytes", () => {
   test("binary units, whole bytes", () => {
@@ -60,4 +60,12 @@ describe("parseDuration", () => {
     // @ts-expect-error: not a Duration
     expect(() => parseDuration("soon")).toThrow("Invalid duration");
   });
+});
+
+test("formatTime is 24-hour, in the time zone asked for", () => {
+  const evening = Date.parse("2026-12-29T21:15:00Z");
+  expect(formatTime(evening, "UTC")).toMatch(/^21.15$/);
+  expect(formatTime(evening, "Asia/Tokyo")).toMatch(/^06.15$/);
+  // Midnight is 00, not 24.
+  expect(formatTime(new Date("2026-12-29T00:05:00Z"), "UTC")).toMatch(/^00.05$/);
 });

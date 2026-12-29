@@ -5,6 +5,7 @@ import {
   defineWidget,
   FailedNote,
   formatPercent,
+  formatTime,
   type InferSettings,
   SIZES,
   Stat,
@@ -80,11 +81,10 @@ interface Row {
   checking?: true;
 }
 
-const TIME = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
 const ms = (value: number) => (value < 1000 ? `${value} ms` : `${(value / 1000).toFixed(1)} s`);
 
 function siteRow(name: string, site: Site): Row {
-  const since = site.downSince === undefined ? "" : ` · down since ${TIME.format(site.downSince)}`;
+  const since = site.downSince === undefined ? "" : ` · down since ${formatTime(site.downSince)}`;
   const detail = site.up ? ms(site.ms) : site.reason;
   return {
     key: `site:${site.address}`,
@@ -250,7 +250,7 @@ function Summary({ site }: { site: Site }) {
       style={{ flex: 1, textAlign: "right", fontVariantNumeric: "tabular-nums" }}
     >
       {site.downSince !== undefined ? (
-        <span style={{ color: toneColor("crit") }}>down since {TIME.format(site.downSince)}</span>
+        <span style={{ color: toneColor("crit") }}>down since {formatTime(site.downSince)}</span>
       ) : (
         `${percent} up${average !== undefined ? ` · avg ${ms(average)}` : ""}`
       )}

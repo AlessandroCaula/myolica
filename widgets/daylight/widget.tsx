@@ -2,6 +2,7 @@ import {
   defineSettings,
   defineWidget,
   formatDuration,
+  formatTime,
   growingSize,
   type InferSettings,
   KeyValue,
@@ -120,8 +121,7 @@ export default defineWidget<DaylightData>()({
     // Only the large layout shows anything that moves with the clock.
     const now = useNow(size.name === "large" ? 60_000 : 3_600_000).getTime();
     const { today, timeZone } = data;
-    const time = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone });
-    const at = (ms: number | undefined) => (ms === undefined ? "—" : time.format(ms));
+    const at = (ms: number | undefined) => (ms === undefined ? "—" : formatTime(ms, timeZone));
     const change = today.length - data.yesterday;
     // The times and the day's length are the widget's big numbers, bigger in a bigger panel.
     const big = { fontSize: size.name === "large" ? growingSize("xl", 9, 8) : growingSize("lg", 26, 25) };

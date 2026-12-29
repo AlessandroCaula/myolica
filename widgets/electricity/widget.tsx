@@ -1,6 +1,7 @@
 import {
   defineSettings,
   defineWidget,
+  formatTime,
   growingSize,
   type InferSettings,
   KeyValue,
@@ -48,13 +49,12 @@ const WINDOW = 3;
 const BAR_PX = 20;
 
 // 24-hour times: "10–13" fits where "10:00 AM–01:00 PM" doesn't.
-const TIME = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const HH = new Intl.DateTimeFormat(undefined, { hour: "2-digit", hourCycle: "h23" });
 const WEEKDAY = new Intl.DateTimeFormat(undefined, { weekday: "short" });
 /** A price with 3 significant digits, in any unit: "12.3" cents, "0.62" PLN, "0.05" cents, "41" HUF. */
 const amount = (price: number) => price.toLocaleString(undefined, { maximumSignificantDigits: 3 });
 /** An hour's hover text: "15:00 · 2.1 PLN/kWh". */
-const hourTip = (h: Hour, unit: string) => tip(`${TIME.format(h.time)} · ${amount(h.price)} ${unit}`);
+const hourTip = (h: Hour, unit: string) => tip(`${formatTime(h.time)} · ${amount(h.price)} ${unit}`);
 
 /** The local day of a time ("2026-10-25"); a day has 23 or 25 hours when the clocks change. */
 const dayOf = (time: number) => new Date(time).toLocaleDateString("sv");
@@ -297,7 +297,7 @@ export default defineWidget<ElectricityData>()({
     const peak = upcoming.reduce((max, h) => (h.price > max.price ? h : max));
     const items: (readonly [string, string])[] = [
       ...(cheapestRow ? [cheapestRow] : []),
-      ["Highest", `${TIME.format(peak.time)} · ${amount(peak.price)}`],
+      ["Highest", `${formatTime(peak.time)} · ${amount(peak.price)}`],
     ];
     const full = size.name === "full";
     if (full) {

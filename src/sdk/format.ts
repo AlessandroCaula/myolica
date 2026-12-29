@@ -50,3 +50,16 @@ export function formatAge(ms: number): string {
   if (minutes < 24 * 60) return `${Math.floor(minutes / 60)} h`;
   return `${Math.floor(minutes / (24 * 60))} d`;
 }
+
+/** By time zone ("" is this computer's): making a formatter is slow, using one isn't. */
+const timeFormats = new Map<string, Intl.DateTimeFormat>();
+
+/** A time as "21:15", always 24-hour (a US browser would say "09:15 PM"), in this computer's time zone or another. */
+export function formatTime(time: number | Date, timeZone?: string): string {
+  let format = timeFormats.get(timeZone ?? "");
+  if (!format) {
+    format = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone });
+    timeFormats.set(timeZone ?? "", format);
+  }
+  return format.format(time);
+}

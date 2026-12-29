@@ -1,4 +1,15 @@
-import { defineSettings, defineWidget, Meter, SIZES, Stat, type Tone, tip, useNow, useStoredState } from "@myolica/sdk";
+import {
+  defineSettings,
+  defineWidget,
+  formatTime,
+  Meter,
+  SIZES,
+  Stat,
+  type Tone,
+  tip,
+  useNow,
+  useStoredState,
+} from "@myolica/sdk";
 import { type ReactNode, useEffect, useRef } from "react";
 import { chime, soundOff, soundOn } from "./chime";
 import { PauseIcon, PlayIcon, ResetIcon, SkipIcon } from "./icons";
@@ -36,8 +47,6 @@ const settings = defineSettings({
   },
 });
 
-const TIME = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
-
 /** Focus sessions finished, on one day (`Date.toDateString()`). */
 interface Count {
   day: string;
@@ -67,7 +76,7 @@ interface View {
  */
 function describe(timer: Timer, focusMinutes: number, breakMinutes: number): Pick<View, "state" | "tone" | "next"> {
   if (timer.breakEnded !== undefined)
-    return { state: "Break over", tone: "warn", next: `Since ${TIME.format(timer.breakEnded)}` };
+    return { state: "Break over", tone: "warn", next: `Since ${formatTime(timer.breakEnded)}` };
   if (timer.endsAt === undefined) {
     return {
       state: idle(timer) ? "Focus" : "Paused",
@@ -75,7 +84,7 @@ function describe(timer: Timer, focusMinutes: number, breakMinutes: number): Pic
       next: `${focusMinutes} min focus · ${breakMinutes} min break`,
     };
   }
-  const at = TIME.format(timer.endsAt);
+  const at = formatTime(timer.endsAt);
   return timer.phase === "focus"
     ? { state: "Focus", tone: "info", next: `Break at ${at}` }
     : { state: "Break", tone: "ok", next: `Back at ${at}` };

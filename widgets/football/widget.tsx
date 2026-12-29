@@ -1,6 +1,7 @@
 import {
   defineSettings,
   defineWidget,
+  formatTime,
   growingSize,
   type InferSettings,
   SIZES,
@@ -35,7 +36,6 @@ const sizes = { ...SIZES.compactTallWide, full: { w: 4, h: 2 } };
 const DAY = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short" });
 /** "Sun 25": short enough to leave room for the opponent. */
 const SHORT_DAY = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric" });
-const TIME = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
 const versus = (m: Match) => `${m.home ? "vs" : "at"} ${m.opponent}`;
 /** "3–1", from the team's side. */
 const score = (m: Match) => m.goals?.join("–");
@@ -198,7 +198,7 @@ function Block({ label, value, detail, first }: BlockProps & { first: boolean })
 /** A coming match: its day, the kick-off time, the opponent (and the competition, if `withCompetition`). */
 const fixtureBlock = (m: Match, withCompetition = false): BlockProps => ({
   label: DAY.format(m.time),
-  value: TIME.format(m.time),
+  value: formatTime(m.time),
   detail: withCompetition ? `${versus(m)} · ${m.competition}` : versus(m),
 });
 
@@ -234,7 +234,7 @@ export default defineWidget<FootballData>()({
         >
           <span className="sdk-muted sdk-text-xs">{data.live ? "Live" : DAY.format(match.time)}</span>
           <span style={{ fontSize: growingSize("lg", 20, 14), fontWeight: 500 }}>
-            {data.live ? score(match) : TIME.format(match.time)}
+            {data.live ? score(match) : formatTime(match.time)}
           </span>
           <span className="sdk-text-sm">{versus(match)}</span>
         </div>
@@ -255,7 +255,7 @@ export default defineWidget<FootballData>()({
                 <span className="sdk-muted sdk-text-xs">{DAY.format(match.time)}</span>
               )}
               <span className="sdk-text-xl" style={{ fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>
-                {data.live ? score(match) : TIME.format(match.time)}
+                {data.live ? score(match) : formatTime(match.time)}
               </span>
               <span className="sdk-ellipsis sdk-text-sm">{versus(match)}</span>
               <span className="sdk-faint sdk-ellipsis sdk-text-xs">{match.competition}</span>
@@ -316,7 +316,7 @@ export default defineWidget<FootballData>()({
             key={m.time}
             lead={SHORT_DAY.format(m.time)}
             opponent={versus(m)}
-            when={full ? `${TIME.format(m.time)} · ${m.competition}` : TIME.format(m.time)}
+            when={full ? `${formatTime(m.time)} · ${m.competition}` : formatTime(m.time)}
           />
         ));
     const liveRow = data.live && (
