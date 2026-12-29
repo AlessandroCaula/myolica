@@ -290,14 +290,16 @@ Click a widget to see it at each of its sizes.
 
 <img src=".github/readme/widgets/pull-requests.webp" alt="The Pull requests widget at each of its sizes">
 
-**Data:** GitHub<br>
+**Data:** GitHub or Codeberg<br>
 **Sizes:** small 1×1, tall 1×2, medium 2×1, large 2×2, full 4×2<br>
-**API key:** [GitHub](https://github.com/settings/personal-access-tokens/new) (`MYOLICA_GITHUB_TOKEN` in `.env`), needed. A fine-grained, read-only token: Pull requests, Issues, Actions and Commit statuses.
+**API key:** [GitHub](https://github.com/settings/personal-access-tokens/new) (`MYOLICA_GITHUB_TOKEN` in `.env`), needed for GitHub. A fine-grained, read-only token: Pull requests, Issues, Actions and Commit statuses.<br>
+**API key:** [Codeberg](https://codeberg.org/user/settings/applications) (`MYOLICA_CODEBERG_TOKEN` in `.env`), needed for Codeberg. An access token with two permissions, both Read: issue and repository.
 
 | Setting | What it does |
 |---|---|
+| Service | Where your pull requests are. |
 | Assigned issues | Open issues assigned to you, besides the pull requests. |
-| Merged (days) | Your pull requests merged in the last days; 0 hides them. |
+| Merged in the last (days) | Shows your recently merged pull requests, up to 90 days back. |
 
 </details>
 

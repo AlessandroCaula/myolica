@@ -94,16 +94,19 @@ comment in `src/sdk/` saying how to use it. The main ones:
 - **CSS classes:** `sdk-text-xs` … `sdk-text-2xl`, `sdk-muted`, `sdk-faint`, `sdk-row`, `sdk-col`, `sdk-spread`,
   `sdk-fill`, `sdk-list-fill`, `sdk-ellipsis`, `sdk-hover` + `sdk-hover-only`.
 - **Server:**
-  - Fetching: `fetchJson(url, signal, headers?)`, `fetchText`, `postJson` (they throw `HttpError` with its `status`),
-    `BROWSER_HEADERS`.
+  - Fetching: `fetchJson(url, signal, headers?)`, `fetchJsonPage` (one page of a longer list, with the total),
+    `fetchText`, `postJson` (they throw `HttpError` with its `status`), `BROWSER_HEADERS`.
   - Commands: `run(cmd, signal)`.
-  - Several sources and places: `parseNamedList`, `loadEach`, `findPlace`, `rememberSearches`.
+  - Several sources (or several requests to one) and places: `parseNamedList`, `loadEach`, `findPlace`, `rememberSearches`.
   - Images and region: `proxyImage`, `localZone()`.
   - Demos: `seededRandom(seed)` (see `demo` below).
 
 ## The rules
 
 They keep the widgets looking and behaving alike, and the dashboard light.
+
+**The SDK first.** Before writing a helper, look in `src/sdk/` for one that already does it, and use that. When a
+second widget needs the same code, move it into the SDK instead of copying it.
 
 ### Texts
 
@@ -130,11 +133,12 @@ They keep the widgets looking and behaving alike, and the dashboard light.
   `optionLabel`; `type: "timeZone"` for time zones.
 - **A place:** turned into coordinates with `findPlace`. Leave the widget's own place empty by default, and use the
   dashboard's location (`ctx.location`) then.
-- **API keys:** declared in the widget's `keys` by a name nobody has set for something else (not `GITHUB_TOKEN`,
-  which many shells already export: `MYOLICA_GITHUB_TOKEN`), with `service`, `purpose`, `signup` (a link) and
-  `required` when the widget can't work without it (see `widgets/pull-requests/`). The user enters it in Settings → API
-  keys. Read it with `ctx.secret(name)`, never `process.env`, and call `ctx.reportKey(name, false)` when the service
-  refuses it (`true` when it works). Never send a key, or anything containing it, to the browser, and never log it.
+- **API keys:** declared in the widget's `keys` by a name nobody has set for something else (not `GITHUB_TOKEN`, which
+  many shells already export: `MYOLICA_GITHUB_TOKEN`), with `service`, `purpose`, `signup` (a link) and `required` when
+  the widget can't work without it, and `onlyWith` when only some settings use it (see `widgets/pull-requests/`). The
+  user enters it in Settings → API keys. Read it with `ctx.secret(name)`, never `process.env`, and call
+  `ctx.reportKey(name, false)` when the service refuses it (`true` when it works). Never send a key, or anything
+  containing it, to the browser, and never log it.
 
 ### Data
 

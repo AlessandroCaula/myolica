@@ -64,7 +64,7 @@ export function SettingsDialog(props: {
         {entry?.server && fields.length > 0 && (
           <p className="edit-help">Settings that change the data (e.g. a new location) apply after you save.</p>
         )}
-        {definition?.keys && <KeyNote keys={definition.keys} onOpen={props.onOpenKeys} />}
+        {definition?.keys && <KeyNote keys={definition.keys} settings={values} onOpen={props.onOpenKeys} />}
         {definition?.source && <p className="edit-source">Data: {definition.source}</p>}
         {entry?.server && <LastFailure id={instance.id} />}
         <footer>
@@ -78,8 +78,8 @@ export function SettingsDialog(props: {
   );
 }
 
-/** The API keys the widget can use, and whether each is set: they're entered in Settings, shared by every widget. */
-function KeyNote(props: { keys: Record<string, KeySpec>; onOpen: () => void }) {
+/** The API keys the widget can use with its settings, and whether each is set: they're entered in Settings, shared by every widget. */
+function KeyNote(props: { keys: Record<string, KeySpec>; settings: Record<string, unknown>; onOpen: () => void }) {
   const { status } = useKeyStatus();
   if (!status) return null;
   const open = (text: string) => (
@@ -87,9 +87,12 @@ function KeyNote(props: { keys: Record<string, KeySpec>; onOpen: () => void }) {
       {text}
     </button>
   );
+  const used = Object.entries(props.keys).filter(([, { onlyWith = {} }]) =>
+    Object.entries(onlyWith).every(([setting, value]) => props.settings[setting] === value),
+  );
   return (
     <>
-      {Object.entries(props.keys).map(([name, spec]) => {
+      {used.map(([name, spec]) => {
         const key = status[name] ?? NOT_SET;
         if (key.set === "missing") {
           return (

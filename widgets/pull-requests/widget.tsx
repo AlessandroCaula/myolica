@@ -1,6 +1,4 @@
 import {
-  DOT_INDENT,
-  Dot,
   defineSettings,
   defineWidget,
   FailedNote,
@@ -14,10 +12,28 @@ import {
   useNow,
   WebLink,
 } from "@myolica/sdk";
-import { GROUP_NAMES, GROUPS, type Group, type Groups, type Item, needsFix, waiting } from "./items";
+import { Icon, type IconName } from "./icons";
+import {
+  GROUP_NAMES,
+  GROUPS,
+  type Group,
+  type Groups,
+  type Item,
+  needsFix,
+  SERVICES,
+  serviceOf,
+  waiting,
+} from "./items";
 import type { PullRequestsData } from "./server";
 
 const settings = defineSettings({
+  service: {
+    type: "select",
+    default: "GitHub",
+    options: SERVICES,
+    label: "Service",
+    description: "Where your pull requests are. One service per widget: add another widget for more.",
+  },
   issues: {
     type: "boolean",
     default: true,
@@ -28,19 +44,20 @@ const settings = defineSettings({
     type: "number",
     default: 7,
     min: 0,
-    max: 30,
-    label: "Merged (days)",
-    description: "Your pull requests merged in the last days; 0 hides them.",
+    max: 90,
+    label: "Merged in the last (days)",
+    description: "Shows your recently merged pull requests, up to 90 days back.",
   },
 });
 
 export type PullRequestsSettings = InferSettings<typeof settings>;
 
 /**
- * The token's name in Settings → API keys and `.env`. Not `GITHUB_TOKEN`: many shells and CI runs already set that,
+ * The tokens' names in Settings → API keys and `.env`. Not `GITHUB_TOKEN`: many shells and CI runs already set that,
  * usually with far more than read access, and Myolica would use it without the user ever entering it.
  */
 export const GITHUB_KEY = "MYOLICA_GITHUB_TOKEN";
+export const CODEBERG_KEY = "MYOLICA_CODEBERG_TOKEN";
 
 /** "just now", "3 h ago". */
 const ago = (ms: number) => {
@@ -116,6 +133,13 @@ function byUrgency(shown: Section[]): Row[] {
   return shown.flatMap((section) => section.rows).sort((a, b) => rank(a) - rank(b));
 }
 
+/** What the row is; its colour says what it needs. */
+function iconOf({ item, group }: Row): IconName {
+  if (group === "assigned") return "issue";
+  if (group === "merged") return "merged";
+  return item.draft ? "draft" : "pull";
+}
+
 const repoName = (repo: string) => repo.slice(repo.indexOf("/") + 1);
 
 /** Where it is and its state in full; when it was last updated, except a merged one ("Merged 2 d ago" says when). */
@@ -149,11 +173,11 @@ function Title({ item }: { item: Item }) {
   );
 }
 
-/** The dot, the title (a link to it) and the state on one line. */
+/** The icon, the title (a link to it) and the state on one line. */
 function Line({ row: r, now }: { row: Row; now: number }) {
   return (
     <div {...tip(hover(r, now))} style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
-      <Dot tone={r.tone} />
+      <Icon name={iconOf(r)} tone={r.tone} />
       <Title item={r.item} />
       <State row={r} />
     </div>
@@ -172,15 +196,17 @@ function TwoLines({ row: r, now }: { row: Row; now: number }) {
   return (
     <div {...tip(hover(r, now))} style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
-        <Dot tone={r.tone} />
+        <Icon name={iconOf(r)} tone={r.tone} />
         <Title item={item} />
       </div>
-      {/* Under the title, past the dot. */}
-      <div className="sdk-text-xs" style={{ display: "flex", gap: 8, minWidth: 0, paddingLeft: DOT_INDENT }}>
-        <span className="sdk-list-meta" style={{ flex: 1 }}>
-          {meta}
-        </span>
-        {r.group === "mine" && <State row={r} />}
+      {/* Under the title: indented in the first line's text size, past its icon (1em) and gap. */}
+      <div style={{ paddingLeft: "calc(1em + 6px)", minWidth: 0 }}>
+        <div className="sdk-text-xs" style={{ display: "flex", gap: 8, minWidth: 0 }}>
+          <span className="sdk-list-meta" style={{ flex: 1 }}>
+            {meta}
+          </span>
+          {r.group === "mine" && <State row={r} />}
+        </div>
       </div>
     </div>
   );
@@ -261,24 +287,39 @@ function Message({ text, tone = "muted" }: { text: string; tone?: Tone }) {
 }
 
 /** The 1×1: how many things wait for you, in the rows' colours (red: yours to fix, blue: reviews), and what they are. */
-function Waiting({ groups }: { groups: Groups }) {
+function Waiting({ groups, failed }: { groups: Groups; failed: readonly string[] }) {
   const { reviews, toFix } = waiting(groups);
+  // Something that counts here is missing: there may be more, and "nothing" isn't known.
+  const partial = failed.some((name) => name !== GROUP_NAMES.assigned && name !== GROUP_NAMES.merged);
   const parts = [reviews && `${reviews} review${reviews > 1 ? "s" : ""}`, toFix && `${toFix} to fix`].filter(Boolean);
   const open = groups.mine?.total ?? 0;
   const label = parts.length ? parts.join(" · ") : open ? `nothing waiting · ${open} open` : "nothing waiting";
-  return <Stat fill value={reviews + toFix} tone={toFix ? "crit" : reviews ? "info" : "ok"} label={label} />;
+  const count = reviews + toFix;
+  if (partial) {
+    const tone = toFix ? "crit" : reviews ? "info" : "muted";
+    return <Stat fill value={count ? `${count}+` : "?"} tone={tone} label={parts.join(" · ") || "couldn't load all"} />;
+  }
+  return <Stat fill value={count} tone={toFix ? "crit" : reviews ? "info" : "ok"} label={label} />;
 }
 
 export default defineWidget<PullRequestsData>()({
   title: "Pull requests",
   description: "Your pull requests, review requests and issues.",
-  source: "GitHub",
+  source: "GitHub or Codeberg",
   keys: {
     [GITHUB_KEY]: {
       service: "GitHub",
       purpose: "A fine-grained, read-only token: Pull requests, Issues, Actions and Commit statuses.",
       signup: "https://github.com/settings/personal-access-tokens/new",
       required: true,
+      onlyWith: { service: "GitHub" },
+    },
+    [CODEBERG_KEY]: {
+      service: "Codeberg",
+      purpose: "An access token with two permissions, both Read: issue and repository.",
+      signup: "https://codeberg.org/user/settings/applications",
+      required: true,
+      onlyWith: { service: "Codeberg" },
     },
   },
   sizes: { ...SIZES.compactTall, full: { w: 4, h: 2 } },
@@ -287,14 +328,17 @@ export default defineWidget<PullRequestsData>()({
 
   // small: how many things wait for you · medium: one line each, what waits for you first · tall, large: the groups
   // one under the other, two lines each · full: the groups side by side.
-  Component({ data, size }) {
+  Component({ data, settings, size }) {
     // Only for the ages ("3 h"): a minute is fine enough.
     const now = useNow(60_000).getTime();
+    // Just switched to another service: what's here is still the old one's.
+    const service = serviceOf(settings);
+    if (data.service !== service) return <Message text={`Nothing from ${service} yet`} />;
     // The same words as the widget's settings.
-    if (data.token === "missing") return <Message text="Needs a GitHub key: add it in Settings → API keys" />;
+    if (data.token === "missing") return <Message text={`Needs a ${service} key: add it in Settings → API keys`} />;
     if (data.token === "refused")
-      return <Message tone="crit" text="GitHub refused your key: check it in Settings → API keys" />;
-    if (size.name === "small") return <Waiting groups={data.groups} />;
+      return <Message tone="crit" text={`${service} refused your key: check it in Settings → API keys`} />;
+    if (size.name === "small") return <Waiting groups={data.groups} failed={data.failed} />;
 
     const shown = sections(data.groups, now);
     return (

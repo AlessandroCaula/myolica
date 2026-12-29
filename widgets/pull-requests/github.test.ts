@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { type Answer, combine, groupsOf, PER_GROUP, query, runResult, searches } from "./github";
-import { waiting } from "./items";
+import { type Answer, groupsOf, query, runResult, searches } from "./github";
+import { combine, PER_GROUP, waiting } from "./items";
 
 const pr = (fields: Record<string, unknown> = {}) => ({
   __typename: "PullRequest",
@@ -107,7 +107,7 @@ test("merged ones: the most recently merged first, at most PER_GROUP of the more
   const { merged } = groupsOf({ data: { merged: { issueCount: 30, nodes } } }, ["merged"]).groups;
   expect(merged?.items.map((item) => item.number)).toEqual(Array.from({ length: PER_GROUP }, (_, i) => 29 - i));
   expect(merged?.total).toBe(30);
-  expect(query({ merged: "is:merged" })).toContain("first: 30");
+  expect(query({ merged: "is:merged" })).toContain("first: 100");
 });
 
 describe("checks without the rollup (a fine-grained token)", () => {

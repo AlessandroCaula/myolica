@@ -51,7 +51,7 @@ export function Stat(props: { value: ReactNode; unit?: string; label?: ReactNode
   );
 }
 
-/** A small round mark in a status colour, before a row's text (a site that's up, a pull request that's failing). */
+/** A small round mark in a status colour, before a row's text (a site that's up). */
 export function Dot({ tone }: { tone: Tone }) {
   return (
     <span style={{ flex: "none", width: "0.6em", height: "0.6em", borderRadius: "50%", background: toneColor(tone) }} />

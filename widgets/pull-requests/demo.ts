@@ -2,7 +2,7 @@
 // token, and a real token would show its owner's work. Repositories and people are made up.
 
 import type { DemoContext } from "@myolica/sdk/server";
-import { type Groups, type Item, shownGroups } from "./items";
+import { type Groups, type Item, serviceOf, shownGroups } from "./items";
 import type { Result } from "./server";
 import type { PullRequestsSettings } from "./widget";
 
@@ -70,6 +70,7 @@ export function demo({ settings, now }: DemoContext<PullRequestsSettings>): Resu
   all.merged = { total: merged.length, items: merged };
   // Only the groups the settings show, as the real data.
   return {
+    service: serviceOf(settings),
     token: "ok",
     groups: Object.fromEntries(shownGroups(settings).map((group) => [group, all[group]])),
     failed: [],

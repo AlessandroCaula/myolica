@@ -72,6 +72,20 @@ export async function fetchJson<T>(url: string | URL, signal?: AbortSignal, head
   return JSON.parse(await fetchText(url, signal, headers)) as T;
 }
 
+/**
+ * `fetchJson` for one page of a longer list, with how many there are in all where the service says so in the usual
+ * `X-Total-Count` header.
+ */
+export async function fetchJsonPage<T>(
+  url: string | URL,
+  signal?: AbortSignal,
+  headers?: HeadersInit,
+): Promise<{ data: T; total: number | undefined }> {
+  const res = await request(url, { signal, headers });
+  const total = Number.parseInt(res.headers.get("x-total-count") ?? "", 10);
+  return { data: JSON.parse(await text(res)) as T, total: Number.isNaN(total) ? undefined : total };
+}
+
 /** POSTs `body` as JSON and parses the JSON answer (e.g. a GraphQL API). Throws a short `HttpError` on HTTP errors. */
 export async function postJson<T>(
   url: string | URL,
