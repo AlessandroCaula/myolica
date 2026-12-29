@@ -121,7 +121,7 @@ function section(type: string): string {
       .join(", ")}`,
     ...Object.entries(definition.keys ?? {}).map(
       ([name, key]) =>
-        `**API key:** [${key.service}](${key.signup}) (\`${name}\` in \`.env\`), ${key.required ? "needed" : "optional"}. ${key.purpose}`,
+        `**API key:** [${key.service}](${key.signup}) (\`${name}\` in \`.env\`), ${key.required ? `needed${key.onlyWith ? ` for ${key.service}` : ""}` : "optional"}. ${key.purpose}`,
     ),
   ].filter(Boolean);
   return [

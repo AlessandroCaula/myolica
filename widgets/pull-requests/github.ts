@@ -3,17 +3,24 @@
 // that only to apps), so your pull requests' checks come from their GitHub Actions runs and commit statuses instead.
 
 import { fetchJson, HttpError, postJson } from "@myolica/sdk/server";
-import type { Checks, Group, Groups, Item, Review } from "./items";
+import {
+  type Checks,
+  combine,
+  type Group,
+  type Groups,
+  type Item,
+  PER_GROUP,
+  RefusedToken,
+  type Review,
+} from "./items";
 
 const API = "https://api.github.com";
 
-/** The newest items sent per group: more than any layout shows. */
-export const PER_GROUP = 10;
 /**
  * Merged ones asked for: search can't sort by merge date, only by last update (a comment after merging counts), so
  * more are fetched and the most recently merged `PER_GROUP` kept.
  */
-const MERGED_FETCHED = 30;
+const MERGED_FETCHED = 100;
 
 /** The search for each group (GitHub's search syntax; `@me` is the token's owner). */
 export function searches(groups: readonly Group[], mergedSince: Date): Partial<Record<Group, string>> {
@@ -100,12 +107,6 @@ const REVIEWS: Record<string, Review> = {
   REVIEW_REQUIRED: "waiting",
 };
 
-/** Several results as one: failed if any failed, else running if any still runs, else passed. */
-export function combine(results: readonly (Checks | undefined)[]): Checks | undefined {
-  for (const result of ["fail", "pending", "pass"] as const) if (results.includes(result)) return result;
-  return undefined;
-}
-
 /** A GitHub Actions run: `conclusion` once it's `completed`. */
 interface Run {
   status?: string;
@@ -179,9 +180,6 @@ export function groupsOf(answer: Answer, groups: readonly Group[]): { groups: Gr
   }
   return { groups: found, failed };
 }
-
-/** Thrown when GitHub refuses the token (wrong, expired or revoked). */
-export class RefusedToken extends Error {}
 
 /** "owner/name" as GitHub writes it, safe in an address. */
 const REPO = /^[\w.-]+\/[\w.-]+$/;

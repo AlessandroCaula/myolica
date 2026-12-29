@@ -49,6 +49,8 @@ export interface KeySpec {
   signup: string;
   /** The widget can't work without it (it's not just better with it): Settings says so. */
   required?: boolean;
+  /** Only used with these settings, e.g. `{ service: "Codeberg" }`: with others, a widget's settings don't ask for it. */
+  onlyWith?: Record<string, unknown>;
 }
 
 export interface WidgetDefinition<D = undefined, S extends SettingsSchema = {}, Z extends SizeMap = SizeMap> {

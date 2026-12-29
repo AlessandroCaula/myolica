@@ -8,7 +8,7 @@ export { proxyImage } from "../server/images";
 /** This computer's time zone ("Europe/Berlin"), when it's a place: for defaults that follow the region. */
 export { localZone } from "../shared/location";
 export type { Duration } from "./duration";
-export { BROWSER_HEADERS, fetchJson, fetchText, HttpError, postJson } from "./http";
+export { BROWSER_HEADERS, fetchJson, fetchJsonPage, fetchText, HttpError, postJson } from "./http";
 export type { Place } from "./places";
 export { parseNamedList } from "./settings";
 

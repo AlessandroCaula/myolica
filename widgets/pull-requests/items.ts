@@ -1,5 +1,18 @@
-// What the widget shows, the same for any code-hosting service: each service's file (github.ts) turns its own
-// answers into these, so another service (Codeberg, GitLab) is one more small file, not another widget.
+// What the widget shows, the same for any code-hosting service: each service's file (github.ts, forgejo.ts) turns its own
+// answers into these, so another service (GitLab) is one more small file, not another widget.
+
+/** The services to choose from. */
+export const SERVICES = ["GitHub", "Codeberg"] as const;
+export type Service = (typeof SERVICES)[number];
+/** The service a widget's settings name. */
+export const serviceOf = (settings: { service: string }): Service =>
+  settings.service === "Codeberg" ? "Codeberg" : "GitHub";
+
+/** The newest items sent per group: more than any layout shows. */
+export const PER_GROUP = 10;
+
+/** Thrown when the service refuses the token (wrong, expired or revoked). */
+export class RefusedToken extends Error {}
 
 /** The groups, in the order they're shown: what needs you first. */
 export const GROUPS = ["review", "mine", "assigned", "merged"] as const;
@@ -14,6 +27,12 @@ export const GROUP_NAMES = {
 
 /** How an open pull request's checks went. */
 export type Checks = "pass" | "pending" | "fail";
+/** Several results as one: failed if any failed, else running if any still runs, else passed. */
+export function combine(results: readonly (Checks | undefined)[]): Checks | undefined {
+  for (const result of ["fail", "pending", "pass"] as const) if (results.includes(result)) return result;
+  return undefined;
+}
+
 /** What the reviews of an open pull request say. */
 export type Review = "approved" | "changes" | "waiting";
 
@@ -40,6 +59,10 @@ export interface ItemGroup {
   total: number;
   items: Item[];
 }
+
+/** What can fail to load on its own: a group, or the checks, reviews and conflicts of your pull requests. */
+export type Part = Group | "state";
+export const PART_NAMES = { ...GROUP_NAMES, state: "Checks and reviews" } as const satisfies Record<Part, string>;
 
 /** The groups the settings ask for; one switched off is left out. */
 export type Groups = Partial<Record<Group, ItemGroup>>;
